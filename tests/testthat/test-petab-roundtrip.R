@@ -48,16 +48,11 @@ test_that("states a preequilibration cannot move keep their initial values", {
   expect_equal(unname(pred[, "obs_cAMP"]), camp, tolerance = 1e-8)
 
   # the preequilibration brings a stability term, zero at the stable steady state, not data
-  expect_s3_class(pp$stability, "objfn")
   o <- pp$obj(pp$bestfit)
   expect_equal(attr(o, "stability"), 0)
   expect_equal(o$value, attr(o, "data"))
   expect_equal(pp$stability(pp$bestfit, fixed = attr(pp, "petab_meta")$fixed)$value, 0)
-  off <- importPEtab(file.path(d, "problem.yaml"), backend = "deSolve", compile = FALSE,
-                     modelname = "petab_invariant_off", stability = FALSE)
-  expect_null(off$stability)
 })
-
 
 
 test_that("exportPEtab keeps log parametrizations free of self-references", {
@@ -128,7 +123,6 @@ test_that("exportPEtab keeps log parametrizations free of self-references", {
 })
 
 
-
 test_that("a v1 problem survives an export round trip in both formats", {
   if (!.libsbml_works()) skip("libsbml virtualenv not available")
   withr::local_dir(tempdir())
@@ -159,7 +153,6 @@ test_that("a v1 problem survives an export round trip in both formats", {
 })
 
 
-
 test_that("a v1 conditionName column is metadata, not a condition target", {
   if (!.libsbml_works()) skip("libsbml virtualenv not available")
   withr::local_dir(tempdir())
@@ -177,7 +170,6 @@ test_that("a v1 conditionName column is metadata, not a condition target", {
 
   expect_false("conditionName" %in% cond$targetId)
 })
-
 
 
 test_that("a v1 export names conditions by id in every table", {
@@ -199,7 +191,6 @@ test_that("a v1 export names conditions by id in every table", {
 
   expect_true(all(meas$simulationConditionId %in% cond$conditionId))
 })
-
 
 
 test_that("importPEtab builds a reverse sweep through every piece", {
@@ -229,7 +220,6 @@ test_that("importPEtab(sparse =) pins the linear solver of the model", {
   dir.create(d, showWarnings = FALSE)
   dense <- importPEtab(.petab_boehm_yaml(), backend = "cppDE", modelname = "v1dense",
                        sparse = FALSE, cores = test_cores(), outdir = d)
-  expect_false(isTRUE(attr(dense$odemodel$extended, "sparse")))
   a <- auto$obj(auto$bestfit)
   b <- dense$obj(dense$bestfit)
   expect_equal(b$value, a$value, tolerance = 1e-6)

@@ -741,7 +741,7 @@ normal coordinates, and in EC groups they enter the Gaussian exactly, without si
 
 SAEM draws the indicators by the collapsed moves of [SAEM](methods-nlme.html#spike-and-slab-random-effects) with the spike at $\alpha$ and the
 slab mean $\mu_0$. At $\alpha = -\infty$ the line of a move holds the other slab values, and the move
-into the slab proposes from $\mathcal{N}(\hat x, 2 / f'')$, $\hat x$ the minimum of the data term plus
+into the slab proposes from $\mathcal{N}(\hat x, 2 / (\partial^2 f/\partial x^2))$, $\hat x$ the minimum of the data term plus
 slab prior in the coordinate by Newton steps on the model; the Metropolis-Hastings step on the exact
 posterior keeps the chain exact.
 

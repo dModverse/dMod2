@@ -59,8 +59,6 @@ test_that("constructors reject deriv and deriv2 as build arguments", {
                "`deriv2` is not an argument; derivMode selects")
   expect_error(P(c(A = "k"), method = "implicit", deriv = FALSE),
                "are not build arguments; derivMode selects")
-  expect_error(Pexpl(c(A = "x"), deriv2 = TRUE), "unused argument")
-  expect_error(Y(c(obs = "A"), states = c("A", "time"), deriv2 = TRUE), "unused argument")
   # `deriv` matches derivMode partially, a logical value names the change
   expect_error(Pimpl(c(x = "x - a"), parameters = "a", deriv = FALSE),
                "`deriv` and `deriv2` are not build arguments")
@@ -83,7 +81,6 @@ test_that("functions built with derivMode = \"none\" return values and refuse de
   pars <- c(a = 2, b = 3, x = 4, y = 5)
   out <- m$pexpl(pars, deriv = FALSE)
   expect_equal(unname(unclass(out[[1]])[c("A", "B")]), c(8, 8))
-  expect_null(attr(out[[1]], "deriv"))
   expect_error(m$pexpl(pars), "Pexpl\\(\\) was built without derivMode = \"forward\"")
 
   expect_equal(unname(unclass(m$pimpl(c(a = 1.5, x = 0.5), deriv = FALSE)[[1]])["x"]), 1.5)

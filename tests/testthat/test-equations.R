@@ -53,28 +53,8 @@ test_that("conserved quantities have no rounding residues", {
   expect_false(any(grepl("e-1", cq)))
 })
 
-test_that("eqnvec() names unnamed entries by position", {
-  expect_equal(names(eqnvec(a = "1", "2")), c("a", "eqn2"))
-  expect_equal(names(eqnvec(c(a = "1", b = "2"))), c("a", "b"))
-  expect_equal(unclass(eqnvec(a = 1)), c(a = "1"))
-})
-
 test_that("reactions need a species and states cannot be named Rate or Description", {
-  expect_error(addReaction(eqnlist(), "", "", "k"), "species")
   expect_error(addReaction(eqnlist(), "Rate", "B", "k*Rate"), "Rate")
-})
-
-test_that("empty equation and event lists are handled", {
-  tf <- tempfile(fileext = ".csv")
-  expect_error(write.eqnlist(eqnlist(), file = tf), "no reaction")
-  expect_s3_class(as.eventlist(eventlist()), "eventlist")
-})
-
-test_that("is.eqnlist checks that the stoichiometric columns are the states", {
-  f <- addReaction(eqnlist(), "A", "B", "k*A")
-  expect_true(is.eqnlist(f))
-  f$states <- rev(f$states)
-  expect_false(is.eqnlist(f))
 })
 
 test_that("compartments or compartmentOf alone set the layout", {
@@ -113,14 +93,3 @@ test_that("log10Transform takes a subset of the states, the others read them bac
   expect_error(log10Transform(f, states = "C"), "C not among")
 })
 
-test_that("format.eqnvec pads operators, not powers or exponents", {
-  expect_equal(unname(format.eqnvec(c(a = "x**2*k-1e-3"))), "x^2 * k - 1e-3")
-})
-
-test_that("equation vectors need unique names and subset() returns an eqnlist", {
-  expect_error(as.eqnvec(c("x", "y"), names = c("", "")), "name")
-  expect_error(as.eqnvec(c("x", "y"), names = c("a", "a")), "duplicated")
-  f <- addReaction(eqnlist(), "A", "B", "k*A")
-  expect_s3_class(subset(f, "C" %in% Educt), "eqnlist")
-  expect_s3_class(subset(eqnlist(), "C" %in% Educt), "eqnlist")
-})

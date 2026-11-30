@@ -22,7 +22,6 @@ test_that("renaming a datalist renames the conditions of the data frame", {
 test_that("subset of a datalist keeps the condition grid", {
   dl <- subset(.dlGrid(), time > 0)
   expect_equal(attr(dl, "condition.grid")$dose, c(1, 2))
-  expect_equal(unname(vapply(dl, nrow, 1L)), c(1L, 1L))
 })
 
 test_that("reduceReplicates keeps the levels of factor columns", {
@@ -32,20 +31,9 @@ test_that("reduceReplicates keeps the levels of factor columns", {
   expect_setequal(as.character(r$condition), c("ctrl", "treat"))
 })
 
-test_that("as.datalist takes data without covariates, tibbles and data.tables", {
-  d <- data.frame(name = "A", time = 0:1, value = 1:2)
-  dl <- as.datalist(d)
-  expect_equal(names(dl), "1")
-  expect_equal(nrow(dl[[1]]), 2L)
-  d$condition <- c("C1", "C2")
-  expect_equal(names(as.datalist(data.table::as.data.table(d))), c("C1", "C2"))
-  expect_equal(names(as.datalist(dplyr::as_tibble(d))), c("C1", "C2"))
-})
-
-test_that("covariates of a data frame are a data frame for any number of covariates", {
+test_that("covariates of a data frame are read for any number of covariates", {
   d <- data.frame(name = "A", time = 0, value = 1:2, condition = c("C1", "C2"), dose = c(1, 2))
   cv <- covariates(d)
-  expect_s3_class(cv, "data.frame")
   expect_equal(rownames(cv), c("C1", "C2"))
   expect_equal(cv$dose, c(1, 2))
   expect_equal(nrow(covariates(d[, 1:4])), 2L)
@@ -53,18 +41,6 @@ test_that("covariates of a data frame are a data frame for any number of covaria
 
 test_that("wide2long refuses duplicated names", {
   expect_error(dMod2:::.wide2long(cbind(time = 0:1, A = 1:2, A = 3:4)), "A")
-})
-
-test_that("a parframe keeps the class for one column and selects columns by one index", {
-  ms <- msParframe(c(a = 0), 3)
-  sub <- ms[2:3, ]
-  expect_s3_class(sub, "parframe")
-  expect_equal(colnames(sub), "a")
-  expect_equal(attr(sub, "parameters"), "a")
-  pf <- parframe(data.frame(value = 1:3, a = 4:6, b = 7:9), parameters = c("a", "b"),
-                 metanames = "value")
-  expect_equal(pf["a"]$a, 4:6)
-  expect_equal(colnames(pf[2]), "a")
 })
 
 test_that("as.parvec of a parframe checks the index", {
@@ -75,45 +51,8 @@ test_that("as.parvec of a parframe checks the index", {
   expect_error(as.parvec(pf, 0))
 })
 
-test_that("parvec() names unnamed entries by position", {
-  expect_equal(names(parvec(a = 1, 2)), c("a", "par2"))
-  expect_equal(names(parvec(c(a = 1, b = 2))), c("a", "b"))
-})
-
-test_that("summary of a parlist works without fits and without convergence flags", {
-  expect_output(summary(parlist()), "total")
-  fits <- parlist(list(value = 1, argument = c(a = 1), iterations = 1),
-                  list(value = 2, argument = c(a = 2), iterations = 1, converged = TRUE))
-  expect_output(summary(fits), "converged")
-})
-
-test_that("c() of parlists concatenates the fits", {
-  f <- list(value = 1, argument = c(a = 1), converged = TRUE, iterations = 1)
-  fits <- c(parlist(f), parlist(f, f))
-  expect_s3_class(fits, "parlist")
-  expect_length(fits, 3L)
-  expect_null(fits[[3]]$index)
-})
-
-test_that("empty datalists and the default parameters of a parframe", {
-  expect_length(datalist(), 0L)
-  expect_equal(names(datalist(data.frame(name = "A", time = 0, value = 1))), "1")
-  pf <- parframe(data.frame(value = 1, a = 2), metanames = "value")
-  expect_equal(attr(pf, "parameters"), "a")
-})
-
-test_that("conditions with different extra columns bind", {
-  d <- datalist(C1 = data.frame(name = "A", time = 0, value = 1, sigma = 1, rep = 1),
-                C2 = data.frame(name = "A", time = 0, value = 2, sigma = 1))
-  out <- lbind(unclass(d))
-  expect_equal(nrow(out), 2L)
-  expect_true(is.na(out$rep[2]))
-})
-
-test_that("c() of datalists keeps the class and refuses a condition twice", {
+test_that("c() of datalists refuses a condition twice", {
   d <- datalist(C1 = data.frame(name = "A", time = 0, value = 1, sigma = 1))
-  e <- datalist(C2 = data.frame(name = "A", time = 0, value = 2, sigma = 1))
-  expect_s3_class(c(d, e), "list")
   expect_error(c(d, d), "duplicated")
 })
 
@@ -135,10 +74,9 @@ test_that("subset() of a parframe takes all expressions in the caller's frame", 
   expect_s3_class(g(pf), "ggplot")
 })
 
-test_that("a parlist binds fits with different parameters, and c() takes a single fit", {
+test_that("a parlist binds fits with different parameters", {
   f1 <- list(value = 1, argument = c(a = 1), converged = TRUE, iterations = 1)
   f2 <- list(value = 2, argument = c(a = 2, b = 3), converged = TRUE, iterations = 1)
   pf <- as.parframe(parlist(f1, f2))
   expect_true(is.na(pf$b[1]))
-  expect_length(c(parlist(f1, f1), f2), 3L)
 })

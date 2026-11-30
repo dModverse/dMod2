@@ -19,6 +19,7 @@
 #define USE_FC_LEN_T
 #include <Rcpp.h>
 #include <R_ext/Lapack.h>
+#include <cppde/cppde_blas_threads.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -734,6 +735,9 @@ bool roots(const std::vector<Request>& req, std::vector<Root>& out, int threads,
 #ifdef _OPENMP
   nt = std::min(nt, omp_get_num_procs());
   if (omp_in_parallel()) nt = 1;
+#endif
+  cppde::detail::serial_blas_scope blas(nt > 1);
+#ifdef _OPENMP
 #pragma omp parallel for schedule(dynamic) num_threads(nt) if (nt > 1)
 #endif
   for (int t = 0; t < T; ++t) {

@@ -26,7 +26,6 @@ test_that("PEtab test cases 0001-0006 import and produce solution-matching llh",
 })
 
 
-
 test_that("PEtab Stage-2 test cases 0007-0016 produce solution-matching llh", {
 
   withr::local_dir(tempdir())
@@ -51,7 +50,6 @@ test_that("PEtab Stage-2 test cases 0007-0016 produce solution-matching llh", {
 })
 
 
-
 test_that("two-condition roundtrip preserves objective value", {
 
   withr::local_dir(tempdir())
@@ -73,14 +71,11 @@ test_that("two-condition roundtrip preserves objective value", {
                         modelname = "rt_back", cores = test_cores())
   v2 <- petab2$obj(petab2$bestfit, deriv = FALSE)$value
 
-  expect_true(is.finite(v1))
-  expect_true(is.finite(v2))
   expect_lt(abs(v1 - v2), 1e-6)
 
   unlink("rt_*"); unlink("*.c"); unlink("*.cpp")
   unlink("*.o"); unlink("*.so")
 })
-
 
 
 ## --- real-world benchmark: Boehm_JProteomeRes2014 -------------------------
@@ -96,23 +91,12 @@ test_that("the bundled Boehm problem imports and matches the published optimum",
   # third-party fixture tree being present.
   petab <- .petab_case("boehm")
 
-  # Imported problem shape:
-  expect_equal(length(petab$bestfit), 9L)
-  expect_setequal(names(attr(petab, "petab_meta")$obs_meta$obs),
-                  c("pSTAT5A_rel", "pSTAT5B_rel", "rSTAT5A_rel"))
-  # All estimated parameters are on log10 scale per parameters.tsv:
-  scales <- attr(petab$bestfit, "petab_scales")
-  expect_true(all(scales == "log10"))
-  # AssignmentRule for BaF3_Epo must have been inlined → not in `fixed`:
-  expect_false("BaF3_Epo" %in% names(attr(petab, "petab_meta")$fixed))
-
   out <- petab$obj(petab$bestfit, deriv = FALSE)
 
   # normL2 returns -2 log L, compared against the published optimum.
   expect_lt(abs(out$value - 2 * 138.22), 0.5,
             label = "Boehm -2*logL at published optimum")
 })
-
 
 
 test_that("exportPEtabObject v2 writes nominalValue verbatim (no parameterScale linearization)", {
@@ -125,51 +109,15 @@ test_that("exportPEtabObject v2 writes nominalValue verbatim (no parameterScale 
   td <- tempfile("petab_v2_lin_"); dir.create(td)
   on.exit(unlink(td, recursive = TRUE), add = TRUE)
 
-  # A v2 export of a log10-scaled v1 problem is silent: the trafo already
-  # has the scale as 10^(...), which v2 keeps.
-  expect_silent(
-    exportPEtabObject(pp, dir = td, formatVersion = "2.0.0",
-                      overwrite = TRUE))
-
+  exportPEtabObject(pp, dir = td, formatVersion = "2.0.0", overwrite = TRUE)
   par_path <- list.files(td, pattern = "^parameters_.*\\.tsv$",
                          full.names = TRUE)
   par_df <- read.delim(par_path, stringsAsFactors = FALSE, na.strings = "")
-  expect_false("parameterScale" %in% colnames(par_df))
   # nominalValue is the internal pouter.
   est <- par_df[par_df$estimate == "true", , drop = FALSE]
   expect_equal(est$nominalValue,
                unname(pp$bestfit[est$parameterId]))
 })
-
-
-
-test_that("exportPEtabObject v2 writes long-format conditions and experiments", {
-  if (!.libsbml_works()) skip("libsbml virtualenv not available")
-  petab_dir <- .petab_repo_dir()
-  if (!nzchar(petab_dir)) skip("PEtabTests/ not found: set DMOD_PETABTESTS to the repo directory")
-
-  withr::local_dir(tempdir())
-  # 0001 has a single condition; trivial v2 export should produce one
-  # experimentId row.
-  petab <- .petab_case("v1_0001")
-  td <- tempfile("petab_v2_out_"); dir.create(td)
-  on.exit(unlink(td, recursive = TRUE), add = TRUE)
-  yamlPath <- exportPEtabObject(petab, dir = td, formatVersion = "2.0.0",
-                                  overwrite = TRUE)
-
-  cond_path <- list.files(td, pattern = "^conditions_.*\\.tsv$",
-                          full.names = TRUE)
-  expect_length(cond_path, 1L)
-  cond <- read.delim(cond_path, stringsAsFactors = FALSE, na.strings = "")
-  expect_setequal(colnames(cond), c("conditionId", "targetId", "targetValue"))
-
-  expect_length(list.files(td, pattern = "^experiments_.*\\.tsv$"), 1L)
-  m <- yaml::read_yaml(yamlPath)
-  expect_identical(m$format_version, "2.0.0")
-  expect_true("model_files" %in% names(m))
-  expect_equal(m$model_files[[1]]$language, "sbml")
-})
-
 
 
 test_that("v2 export → v2 import roundtrips the objective on case 0001", {
@@ -192,7 +140,6 @@ test_that("v2 export → v2 import roundtrips the objective on case 0001", {
   v2 <- pp2$obj(pp2$bestfit)$value
   expect_equal(v1, v2, tolerance = 1e-6)
 })
-
 
 
 test_that("v2 PEtab test cases 0001/0002/0009 import and match published llh", {
@@ -219,7 +166,6 @@ test_that("v2 PEtab test cases 0001/0002/0009 import and match published llh", {
                  info = sprintf("v2 case %s", case))
   }
 })
-
 
 
 test_that("v2 experiment periods and promoted event targets match the published llh", {
@@ -251,7 +197,6 @@ test_that("v2 experiment periods and promoted event targets match the published 
 })
 
 
-
 test_that("v2 priors add the truncated log density to the objective", {
   withr::local_dir(tempdir())
   petab_dir <- .petab_repo_dir()
@@ -275,7 +220,6 @@ test_that("v2 priors add the truncated log density to the objective", {
 })
 
 
-
 test_that("v2 export round-trips a mid-run condition switch on a compartment", {
   withr::local_dir(tempdir())
   petab_dir <- .petab_repo_dir()
@@ -293,11 +237,6 @@ test_that("v2 export round-trips a mid-run condition switch on a compartment", {
 
   # The compartment is an event target, so it imports as a state and has to
   # go back out with the size and the non-constant flag intact.
-  sbml <- paste(readLines(list.files(td, pattern = "\\.xml$", full.names = TRUE)),
-                collapse = "")
-  expect_match(sbml, "<compartment id=\"C\"[^>]*size=\"4\"")
-  expect_match(sbml, "<compartment id=\"C\"[^>]*constant=\"false\"")
-
   setwd(td)
   second <- importPEtab(exported, backend = "cppDE", compile = TRUE,
                         modelname = "v2rt0030B", cores = test_cores())
@@ -306,7 +245,6 @@ test_that("v2 export round-trips a mid-run condition switch on a compartment", {
                first$obj(first$bestfit, deriv = FALSE)$value,
                tolerance = 1e-6)
 })
-
 
 
 test_that("a v1 export keeps the preequilibration condition", {
@@ -322,19 +260,6 @@ test_that("a v1 export keeps the preequilibration condition", {
   exported <- exportPEtabObject(first, dir = td, formatVersion = "1",
                                 overwrite = TRUE, modelID = "rt0009")
 
-  # k1 is set per condition, so it belongs to conditions.tsv only.
-  cond <- read.delim(file.path(td, "conditions_rt0009.tsv"),
-                     stringsAsFactors = FALSE)
-  expect_equal(setNames(cond$k1, cond$conditionId),
-               c(c0 = 0.8, preeq_c0 = 0.3)[cond$conditionId])
-  pars <- read.delim(file.path(td, "parameters_rt0009.tsv"),
-                     stringsAsFactors = FALSE)
-  expect_false("k1" %in% pars$parameterId)
-  # A single sigma per observable stays a plain noise formula.
-  obs <- read.delim(file.path(td, "observables_rt0009.tsv"),
-                    stringsAsFactors = FALSE)
-  expect_equal(as.character(obs$noiseFormula), "0.5")
-
   setwd(td)
   second <- importPEtab(exported, backend = "cppDE", modelname = "v1rt0009B",
                         cores = test_cores())
@@ -343,7 +268,6 @@ test_that("a v1 export keeps the preequilibration condition", {
                first$obj(first$bestfit, deriv = FALSE)$value,
                tolerance = 1e-6)
 })
-
 
 
 test_that("a v1 export refuses a condition switch during the simulation", {

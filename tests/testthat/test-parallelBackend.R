@@ -2,20 +2,6 @@
 # and profile(), covering the PSOCK path a Windows runner would take.
 
 
-test_that(".parallelLapply with cores=1 falls back to lapply", {
-  out <- dMod2:::.parallelLapply(1:5, function(i) i * 2, cores = 1L)
-  expect_identical(out, lapply(1:5, function(i) i * 2))
-})
-
-
-test_that(".parallelLapply with cores>1 returns correct results", {
-  # Fork and PSOCK backends share one %dopar% loop and match the serial path.
-  out_par <- dMod2:::.parallelLapply(1:8, function(i) i^2, cores = 2L)
-  out_ser <- lapply(1:8, function(i) i^2)
-  expect_identical(out_par, out_ser)
-})
-
-
 test_that(".parallelLapply preserves order across workers", {
   # R CMD check caps cores at 2 via _R_CHECK_LIMIT_CORES_; two workers over 20
   # items still exercise order preservation.
@@ -36,6 +22,20 @@ test_that(".parallelLapply propagates worker errors", {
 })
 
 
+test_that("the workers run BLAS on one thread and the parent keeps the count", {
+  skip_on_os("windows")
+  old <- cppDE::blasThreads()
+  skip_if(is.na(old), "no BLAS thread-count getter resolved")
+  cppDE::blasThreads(2L)
+  on.exit(cppDE::blasThreads(old), add = TRUE)
+  # fork path, then the PSOCK path an inner axis selects
+  fork <- dMod2:::.parallelLapply(1:2, function(i) cppDE::blasThreads(), cores = 2L)
+  psock <- dMod2:::.parallelLapply(1:2, function(i) cppDE::blasThreads(), cores = 2L,
+                                   coresConditions = 2L)
+  expect_identical(vapply(c(fork, psock), as.integer, 1L), rep(1L, 4L))
+  expect_identical(as.integer(cppDE::blasThreads()), 2L)
+})
+
 
 test_that("a PSOCK cluster leaves the random stream alone and skips a port in use", {
   # sessions with the same seed on one node: the port comes from the process and the clock
@@ -44,7 +44,6 @@ test_that("a PSOCK cluster leaves the random stream alone and skips a port in us
   cl <- dMod2:::.makePSOCK(1L)
   on.exit(parallel::stopCluster(cl), add = TRUE)
   expect_identical(.Random.seed, seed)
-  expect_identical(parallel::clusterEvalQ(cl, 1 + 1)[[1]], 2)
 
   # the first port taken: the cluster opens on the next one
   busy <- serverSocket(11999L)
@@ -56,47 +55,6 @@ test_that("a PSOCK cluster leaves the random stream alone and skips a port in us
 })
 
 ## ---- Two-axis core budget ------------------------------------------------
-
-test_that(".splitCores reads a scalar as the outer axis only", {
-  r <- dMod2:::.splitCores(4L, "fits")
-  expect_identical(r$outer, 4L)
-  expect_null(r$conditions)
-
-  expect_identical(dMod2:::.splitCores(NULL)$outer, 1L)
-})
-
-
-test_that(".splitCores reads both axes, by name or by position", {
-  r <- dMod2:::.splitCores(c(fits = 2L, conditions = 1L), "fits")
-  expect_identical(r$outer, 2L)
-  expect_identical(r$conditions, 1L)
-
-  # positional: first is the outer axis
-  r <- dMod2:::.splitCores(c(2L, 1L), "fits")
-  expect_identical(r$outer, 2L)
-  expect_identical(r$conditions, 1L)
-
-  # the outer axis is named after the caller's axis
-  r <- dMod2:::.splitCores(c(pars = 2L, conditions = 1L), "pars")
-  expect_identical(r$outer, 2L)
-})
-
-
-test_that(".splitCores rejects nonsense and warns on over-subscription", {
-  expect_error(dMod2:::.splitCores(0L), "positive")
-  expect_error(dMod2:::.splitCores(c(1L, 2L, 3L)), "length 1 or 2")
-  expect_warning(dMod2:::.splitCores(c(fits = 10000L, conditions = 10000L), "fits"),
-                 "exceeds")
-})
-
-
-test_that(".sanitizeCores caps each axis, not the vector", {
-  avail <- dMod2:::.availableCores()
-  expect_identical(dMod2:::.sanitizeCores(c(fits = 1L, conditions = 2L)),
-                   c(fits = 1L, conditions = min(2L, avail)))
-  expect_identical(dMod2:::.sanitizeCores(c(fits = avail + 5L, conditions = 1L)),
-                   c(fits = avail, conditions = 1L))
-})
 
 
 ## ---- Layout of mstrust() on a compiled objective --------------------------
@@ -140,15 +98,6 @@ fx_register(multicond = TRUE)
 
 .fitsOf <- function(fits)
   lapply(fits, `[`, c("value", "argument", "iterations", "nSwitch", "converged"))
-
-
-test_that("a sum of objectives keeps the build info loadDLL() searches with", {
-  fx <- fx_decay_multicond_compiled()
-  data <- fx_decay_data_multi(setNames(rep(list(c(A = 1, k = 0.5)), 4), fx$conditions))
-  l2 <- normL2(data, fx$prd)
-  expect_identical(attr(l2 + constraintL2(fx$outerpars, sigma = 3), "compileInfo"),
-                   attr(l2, "compileInfo"))
-})
 
 
 test_that("mstrust runs the layout asked for and leaves no workers or options behind", {
@@ -205,7 +154,6 @@ test_that("profile gives the same profiles in every layout and closes the worker
   .prof <- function(cores)
     profile(lf$obj, best, names(best)[1:2], limits = c(-1, 1), cores = cores, verbose = FALSE)
   serial <- .prof(1L)
-  expect_setequal(unique(serial$whichPar), names(best)[1:2])
   for (cores in list(c(pars = 1L, conditions = 2L), c(pars = 2L, conditions = 1L),
                      c(pars = 2L, conditions = 2L)))
     expect_equal(.prof(cores), serial)

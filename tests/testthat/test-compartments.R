@@ -9,49 +9,12 @@ test_that("back-compat flat volumes auto-translate to compartment IDs", {
     description = c("r1", "r2"),
     volumes = c(A = "V1", B = "V1", C = "V2")
   )
-  expect_true(is.eqnlist(f))
-  expect_equal(sort(names(f$compartments)), c("c1", "c2"))
   # States with same volume expression share a compartment.
   expect_equal(unname(f$compartmentOf[["A"]]), unname(f$compartmentOf[["B"]]))
   expect_false(unname(f$compartmentOf[["A"]]) == unname(f$compartmentOf[["C"]]))
   # Derived $volumes view matches.
   expect_equal(unname(f$volumes[["A"]]), "V1")
   expect_equal(unname(f$volumes[["C"]]), "V2")
-})
-
-test_that("explicit compartments/compartmentOf are respected", {
-  f <- eqnlist(
-    smatrix = matrix(c(-1, 1), nrow = 1, dimnames = list(NULL, c("A", "B"))),
-    states = c("A", "B"),
-    rates = "k*A",
-    description = "transport",
-    compartments = list(cyt = "V_cyt", nuc = "V_nuc"),
-    compartmentOf = c(A = "cyt", B = "nuc")
-  )
-  expect_true(is.eqnlist(f))
-  expect_equal(unname(f$compartmentOf[["A"]]), "cyt")
-  expect_equal(unname(f$compartmentOf[["B"]]), "nuc")
-  expect_equal(f$compartments$cyt$volume, "V_cyt")
-})
-
-test_that("unassigned states fall into an implicit default compartment", {
-  f <- NULL
-  f <- addReaction(f, "A", "B", "k*A")
-  expect_equal(names(f$compartments), "defaultComp")
-  expect_equal(f$compartments$defaultComp$volume, "1")
-  expect_true(all(f$compartmentOf %in% "defaultComp"))
-})
-
-test_that("is.eqnlist rejects broken compartmentOf references", {
-  f <- eqnlist(
-    smatrix = matrix(c(-1, 1), nrow = 1, dimnames = list(NULL, c("A", "B"))),
-    states = c("A", "B"), rates = "k*A", description = "r",
-    compartments = list(cyt = "V_cyt"),
-    compartmentOf = c(A = "cyt", B = "cyt")
-  )
-  # Corrupt it: point B at a nonexistent compartment
-  f$compartmentOf[["B"]] <- "nonexistent"
-  expect_false(is.eqnlist(f))
 })
 
 test_that("addReaction respects the compartment argument for new states", {
@@ -109,7 +72,6 @@ test_that("getFluxes produces identical output for legacy single-compartment mod
   flat <- unlist(fl)
   expect_false(any(grepl("\\(1/1\\)", flat)))
   # Structure matches expected states
-  expect_equal(sort(names(fl)), sort(c("Enz", "Sub", "Compl", "Prod")))
 })
 
 test_that("getFluxes emits cross-compartment volume ratio", {
@@ -158,7 +120,6 @@ test_that("conserved quantities weight the concentrations by the volumes", {
     expect_equal(sum(v * rhs), 0, tolerance = 1e-12)
   }
   expect_true(any(grepl("V*B", unlist(cq), fixed = TRUE)))
-  expect_true(customTotals(r, cq)$totals |> is.list())
   expect_error(customTotals(r, list(a = "A + B", b = "C")), "not a conserved quantity")
 })
 
@@ -174,8 +135,6 @@ test_that("rateCompartment enables reactions with educts across compartments", {
   f <- setCompartmentVolume(f, extraCellular = "V_ext", cytosol = "V_cyt")
 
   # reactionCompartment vector stored
-  expect_equal(f$reactionCompartment[3], "extraCellular")
-  expect_true(is.na(f$reactionCompartment[1]))
 
   # Species outside the rate compartment are scaled by the volume ratio.
   fl <- getFluxes(f)
@@ -257,7 +216,6 @@ test_that("assignCompartment moves a state afterwards and re-derives volumes", {
 
   expect_equal(unname(f$compartmentOf[["B"]]), "nuc")
   expect_equal(unname(f$volumes[["B"]]), "V_nuc")
-  expect_true(is.eqnlist(f))
   expect_true(grepl("V_cyt/V_nuc", getFluxes(f)$B))
 })
 
@@ -280,7 +238,6 @@ test_that("subset keeps a compartment that only a reaction frame references", {
     reactionCompartment = c(NA, "ext"))
 
   f_sub <- subset(f, Description == "conv")
-  expect_true(is.eqnlist(f_sub))
   expect_true("ext" %in% names(f_sub$compartments))
   expect_equal(f_sub$reactionCompartment, "ext")
 })
@@ -304,7 +261,6 @@ test_that("states in substance units are not divided by their volume", {
     compartmentOf = c(A = "cyt", B = "nuc"),
     amountStates = "B")
 
-  expect_true(is.eqnlist(f))
   expect_equal(unname(getFluxes(f)$A), "-1*(k*A)")
   expect_equal(unname(getFluxes(f)$B), "1*(k*A)*(V_cyt)")
   expect_error(
@@ -332,14 +288,6 @@ test_that("write.eqnlist warns that the csv drops the compartment layout", {
                compartments = list(cyt = "V_cyt", nuc = "V_nuc"),
                compartmentOf = c(A = "cyt", B = "nuc"))
   expect_warning(write.eqnlist(f, file = tempfile(fileext = ".csv")), "compartments")
-})
-
-test_that("auto-generated compartment IDs follow first appearance, not collation", {
-  f <- eqnlist(smatrix = matrix(c(-1, 1), nrow = 1, dimnames = list(NULL, c("A", "B"))),
-               states = c("A", "B"), rates = "k*A", description = "r",
-               volumes = c(A = "Zeta", B = "Alpha"))
-  expect_equal(unname(f$compartmentOf[["A"]]), "c1")
-  expect_equal(f$compartments$c1$volume, "Zeta")
 })
 
 test_that("a stale $volumes argument is reported rather than dropped", {

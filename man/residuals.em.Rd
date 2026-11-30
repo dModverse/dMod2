@@ -19,7 +19,7 @@
 error model), \code{"IRES"} (data minus individual prediction), \code{"CWRES"}
 (conditional weighted residuals of the FOCE linearization at the modes:
 per group the residual of the group data against \eqn{f(\eta^*) - G \eta^*},
-whitened by \eqn{G \Omega G' + \Sigma}, \eqn{G} the sensitivities in the
+whitened by \eqn{G \Omega G^\top + \Sigma}, \eqn{G} the sensitivities in the
 normal random effects; without those equal to IWRES), \code{"PRES"} or
 \code{"PWRES"} (against the population prediction), \code{"NPDE"} (normalized
 prediction distribution errors from \code{nsim} simulated data sets,

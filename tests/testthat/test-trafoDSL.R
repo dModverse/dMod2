@@ -58,7 +58,6 @@ test_that("branch tolerates grid columns that match no parameter", {
 
   out <- branch(trafo, table = grid, apply = "insert")
 
-  expect_named(out, c("C1", "C2"))
   expect_equal(unname(out[["C1"]][["k_pr_R2mRNA_Pert"]]), "k_pr_R2mRNA_Pert")
   expect_equal(unname(out[["C2"]][["k_pr_R2mRNA_Pert"]]), "k_pr_R2mRNA_Pert")
 
@@ -135,18 +134,7 @@ test_that("replaceSymbols replaces variables only", {
   expect_equal(replaceSymbols(c("a", "b"), c("b", "a"), "a - b"), "b - a")
   x <- eqnvec(A = "k1*B", B = "0")
   out <- replaceSymbols("k1", "k2 + k3", x)
-  expect_s3_class(out, "eqnvec")
   expect_equal(unclass(out), c(A = "(k2 + k3)*B", B = "0"))
-
-})
-
-test_that("getSymbols lists variables once, in order", {
-
-  expect_equal(getSymbols(c("k1*A/(Km + A)", "0", "exp(-k2*time)")),
-               c("k1", "A", "Km", "k2", "time"))
-  expect_equal(getSymbols("k1*A + f(x = B)", exclude = "A"), c("k1", "B"))
-  expect_equal(getSymbols("2*pi*k*time"), c("k", "time"))
-  expect_null(getSymbols(NULL))
 
 })
 

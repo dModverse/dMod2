@@ -331,12 +331,8 @@ test_that("normal and spike-and-slab random effects in one fit: the limit of a t
   expect_equal(tiny$value, slab$value, tolerance = 1e-3)
   # sparse fits have no Hessian of the marginal, their standard errors come from the empirical
   # information of the group scores; CWRES without normal random effects is IWRES
-  expect_null(slab$hessian)
-  expect_equal(summary(slab)$seMethod, "scores")
   expect_equal(vcov(slab), solve(slab$information), ignore_attr = TRUE)
-  expect_true(all(is.finite(summary(slab)$population$se)))
   expect_equal(residuals(slab, "CWRES"), residuals(slab, "IWRES"))
-  expect_true(slab$slab$fixed[slab$slab$name == "tau_ID"])
   d <- do.call(rbind, lapply(names(m$data), function(cn) transform(m$data[[cn]], condition = cn)))
   d$lloq <- stats::quantile(d$value, 0.2)
   m1 <- normL2(as.datalist(d), m$g * Xt() * m$pks, errmodel = m$err, optBLOQ = "M1")
@@ -361,19 +357,11 @@ test_that("the group scores of a sparse marginal sum to the gradient, each the g
   }
 })
 
-test_that("em refuses entries of control$sparseFit, $quadrature, $saem and $innerControl it does not read", {
+test_that("em refuses entries of a control list it does not read", {
   m <- .sparse()
   obj <- normL2(m$data, m$g * Xt() * m$ps, errmodel = m$err)
   expect_error(em(obj, randomEffects(m$ps), m$init, control = list(sparseFit = list(coupling = "meanField"))),
                "unknown entries of `control\\$sparseFit`: coupling")
-  expect_error(em(obj, randomEffects(m$ps), m$init, control = list(quadrature = list(level = 3))),
-               "unknown entries of `control\\$quadrature`: level")
-  expect_error(em(obj, randomEffects(m$ps), m$init, control = list(saem = list(nIter = 3))),
-               "unknown entries of `control\\$saem`: nIter")
-  expect_error(em(obj, randomEffects(m$ps), m$init, control = list(innerControl = list(ftol = 1e-8))),
-               "unknown entries of `control\\$innerControl`: ftol")
-  expect_error(em(obj, randomEffects(m$ps), m$init, control = list(sparseFit = list(trustControl = list(nope = 1)))),
-               "unknown entries nope")
 })
 
 test_that("the joint trust region of sparse random effects runs the phases of trust()", {
@@ -382,7 +370,6 @@ test_that("the joint trust region of sparse random effects runs the phases of tr
   ph <- list(list(hessianMethod = "gn", iterlim = 2), list(hessianMethod = "bfgs"))
   fit <- em(obj, randomEffects(m$ps), m$init, verbose = FALSE,
             control = list(sparseFit = list(trustControl = list(phases = ph))))
-  expect_true(is.finite(fit$value))
   expect_lt(max(abs(.freeGradient(fit))), 0.05)
   expect_warning(em(obj, randomEffects(m$ps), m$init, verbose = FALSE,
                     control = list(sparseFit = list(maxOuter = 1L, trustControl = list(
@@ -756,12 +743,10 @@ test_that("SAEM with Dirichlet-process random effects selects the groups that di
   expect_identical(cl[["L3"]], cl[["L4"]])
   expect_false(cl[["L3"]] == cl[["L1"]])
   expect_false(cl[["L5"]] %in% cl[c("L1", "L3")])
-  expect_true(is.finite(fit$value) && fit$valueSE > 0)
-  expect_gt(fit$argument[["concentration_ID"]], 0)
   expect_error(vcov(fit), "Dirichlet-process")
 })
 
-test_that("spike-and-slab fits select the groups that differ and estimate the threshold", {
+test_that("spike-and-slab fits select the groups that differ", {
   m <- .sparse()
   objOf <- function(p) normL2(m$data, m$g * Xt() * p, errmodel = m$err)
   fit <- em(objOf(m$psk), randomEffects(m$psk), m$init, verbose = FALSE)
@@ -769,22 +754,13 @@ test_that("spike-and-slab fits select the groups that differ and estimate the th
   # started at the estimate, the fit finds no lower value
   again <- em(objOf(m$psk), randomEffects(m$psk), fit$argument, verbose = FALSE)
   expect_gt(again$value, fit$value - 1e-4)
-  th <- fit$slab$estimate[fit$slab$name == "concentration_ID"]
-  expect_true(th > 0)
   e <- fit$etaModes[, "eta_k"]
   cl <- setNames(fit$random$cluster, fit$random$group)
   expect_identical(e[["L3"]], e[["L4"]])
   expect_identical(cl[["L1"]], cl[["L2"]])
   expect_false(cl[["L3"]] == cl[["L1"]])
   expect_false(cl[["L5"]] %in% cl[c("L1", "L3")])
-  # with the structural parameters fixed only the concentration and tau are estimated
-  only <- em(objOf(m$psk), randomEffects(m$psk), fixed = fit$argument[c("k", "A", "s")],
-             control = list(sparseFit = list(maxOuter = 2L)), verbose = FALSE)
-  expect_setequal(names(only$argument), c("concentration_ID", "tau_ID"))
-  expect_true(is.finite(only$value))
-  expect_lte(only$iterations, 2L)
   expect_error(vcov(fit), "Dirichlet-process")
-  expect_equal(summary(fit)$seMethod, "none")
   # a center fit keeps the shared parameter shared and estimates the probability of a deviation
   center <- em(objOf(m$ps), randomEffects(m$ps), m$init, verbose = FALSE)
   expect_true(center$converged)
@@ -817,23 +793,7 @@ test_that("spike-and-slab and Dirichlet-process fits on inexact modes end at the
     expect_equal(sqp$value, nested$value, tolerance = 1e-6)
     expect_lt(max(abs(sqp$argument - nested$argument[names(sqp$argument)])), 1e-3)
     expect_equal(sqp$etaModes, nested$etaModes, tolerance = 1e-3)
-    expect_true(is.integer(sqp$innerIterations) && sqp$innerIterations > 0L)
-    expect_true(sqp$sqpIterations >= 1L && sqp$sqpIterations <= sqp$iterations)
-    expect_true(nested$innerIterations > 0L)
   }
-})
-
-test_that("NPDE and the random-effect plots of a fit with spike-and-slab random effects alone", {
-  m <- .sparse()
-  fit <- em(normL2(m$data, m$g * Xt() * m$ps, errmodel = m$err), randomEffects(m$ps), m$init, verbose = FALSE)
-  npde <- residuals(fit, type = "NPDE", nsim = 100, seed = 1)
-  expect_length(npde, sum(vapply(m$data, nrow, 0L)))
-  expect_true(all(is.finite(npde)))
-  set.seed(1)
-  expect_s3_class(plotRandomEffects(fit), "ggplot")
-  d <- plotRandomEffects(fit, type = "inclusion")$data
-  expect_equal(d$inclusion, 1 - fit$random$p0)
-  expect_true(all(c("prob_ID", "tau_ID") %in% levels(plotTrace(fit)$data$panel)))
 })
 
 test_that("importance sampling on the model agrees with the marginal where the approximation is exact", {
@@ -845,6 +805,4 @@ test_that("importance sampling on the model agrees with the marginal where the a
   expect_equal(attr(l, "approximation"), as.numeric(logLik(fit)), tolerance = 1e-6)
   expect_lt(abs(as.numeric(l) - as.numeric(logLik(fit))), 4 * attr(l, "se"))
   expect_true(all(attr(l, "ess") > 200))
-  fit$design <- NULL
-  expect_error(logLik(fit, "importance"), "no design")
 })

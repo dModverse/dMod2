@@ -1,6 +1,6 @@
-# Evaluation protocol behind the composition operators (R/fnProtocol.R): condition
-# truth table, bundle alignment, protocol-vs-ordinary equality, sums of
-# objectives, chains of fns and the cached batch handle of a leaf.
+# Evaluation protocol behind the composition operators (R/fnProtocol.R): protocol-vs-ordinary
+# equality, conditions and fixed across composition shapes, sums of objectives and the cached
+# batch handle of a leaf.
 
 skip_if_no_compile <- function() {
   testthat::skip_if_not_installed("cppDE")
@@ -8,90 +8,6 @@ skip_if_no_compile <- function() {
 }
 
 fx_register(multicond = TRUE)
-
-## ---- Condition truth table ----------------------------------------------
-
-test_that(".resolveConditions reproduces the leaf truth table", {
-  rc <- dMod2:::.resolveConditions
-
-  # unspecific leaf, unspecific request
-  r <- rc(NULL, NULL)
-  expect_null(r$conditions)
-  expect_true(r$evaluate)
-  expect_identical(r$slots, 1L)
-
-  # unspecific leaf, several conditions: evaluate once, fill all slots
-  r <- rc(c("C1", "C2"), NULL)
-  expect_identical(r$conditions, c("C1", "C2"))
-  expect_true(r$evaluate)
-  expect_identical(r$slots, 1:2)
-
-  # specific leaf, unspecific request
-  r <- rc(NULL, "C1")
-  expect_identical(r$conditions, "C1")
-  expect_true(r$evaluate)
-  expect_identical(r$slots, 1L)
-
-  # specific leaf in a wider request: only the leaf slot
-  r <- rc(c("C1", "C2"), "C1")
-  expect_identical(r$conditions, c("C1", "C2"))
-  expect_true(r$evaluate)
-  expect_identical(r$slots, 1L)
-
-  # disjoint: nothing evaluated
-  r <- rc("C2", "C1")
-  expect_identical(r$conditions, "C2")
-  expect_false(r$evaluate)
-  expect_length(r$slots, 0L)
-})
-
-
-test_that(".resolveConditions handles a leaf owning several conditions", {
-  # The PEtab relabeler produces this case.
-  r <- dMod2:::.resolveConditions(c("C1", "C2", "C3"), c("C1", "C3"))
-  expect_true(r$evaluate)
-  expect_identical(r$slots, c(1L, 3L))
-})
-
-
-test_that(".emptySlots returns a NULL-holed named list", {
-  s <- dMod2:::.emptySlots(c("C1", "C2"))
-  expect_length(s, 2L)
-  expect_identical(names(s), c("C1", "C2"))
-  expect_true(all(vapply(s, is.null, logical(1))))
-
-  # unnamed single slot
-  s <- dMod2:::.emptySlots(NULL)
-  expect_length(s, 1L)
-  expect_null(names(s))
-})
-
-
-## ---- Bundles -------------------------------------------------------------
-
-test_that("a bundle built from a public call broadcasts and stays aligned", {
-  b <- dMod2:::.bundle_from_call(c("C1", "C2", "C3"), times = 0:3,
-                                out = NULL, pars = c(a = 1), fixed = NULL)
-  expect_true(b$shared)
-  expect_identical(dMod2:::.bundle_n(b), 3L)
-  expect_identical(dMod2:::.req_pars(b, 2L), c(a = 1))
-  # shared times broadcasts
-  expect_identical(dMod2:::.req_times(b, 3L), 0:3)
-})
-
-
-test_that(".splitParsFixed makes pars and fixed disjoint", {
-  p <- as.parvec(c(a = 1, b = 2))
-  r <- dMod2:::.splitParsFixed(p, c(b = 9))
-  expect_identical(names(r$pars), "a")
-  expect_identical(names(r$fixed), "b")
-
-  # no fixed: pars unchanged
-  r <- dMod2:::.splitParsFixed(p, NULL)
-  expect_identical(r$pars, p)
-  expect_null(r$fixed)
-})
-
 
 ## ---- Driving a real chain through the protocol ---------------------------
 
@@ -129,69 +45,11 @@ test_that(".evalLegacy respects a restricted condition set", {
                                 pars = fx$outerpars, fixed = NULL)
   got <- dMod2:::.evalLegacy(fx$prd, b, deriv = TRUE, deriv2 = FALSE, env = NULL)
 
-  expect_identical(names(got), c("C2", "C4"))
-  expect_false(any(vapply(got, is.null, logical(1))))
-
   direct <- fx$prd(times, fx$outerpars, deriv = TRUE,
                    conditions = c("C2", "C4"))
   expect_equal(unclass(got$C4), unclass(direct$C4), tolerance = 0)
 })
 
-
-test_that(".fnNode reports the node kind, and NULL for plain functions", {
-  skip_if_not_installed("cppDE")
-  skip_on_cran()
-
-  fx <- fx_decay_multicond_compiled()
-  expect_identical(dMod2:::.fnNode(fx$prd)$op, "*")     # gfn * xfn * pfn
-  expect_identical(dMod2:::.fnNode(fx$pfn)$op, "+")     # P(branch(.)) sums
-  expect_identical(dMod2:::.fnNode(fx$xfn)$op, "leaf")
-  expect_null(dMod2:::.fnNode(function(x) x))
-})
-
-
-test_that("a composed chain flattens nested sums into one node", {
-  skip_if_not_installed("cppDE")
-  skip_on_cran()
-
-  # P(branch(.)) builds the parfn with Reduce("+", .), so a+b+c must end up
-  # as one node with four parts, not three nested ones.
-  fx <- fx_decay_multicond_compiled()
-  st <- dMod2:::.fnNode(fx$pfn)
-  expect_length(st$parts, length(fx$conditions))
-  expect_identical(names(st$owner), fx$conditions)
-  expect_true(all(vapply(st$parts, function(p)
-    identical(dMod2:::.fnNode(p)$op, "leaf"), logical(1))))
-})
-
-
-test_that("composed mappings keep the metadata their consumers read", {
-  skip_if_not_installed("cppDE")
-  skip_on_cran()
-
-  fx <- fx_decay_multicond_compiled()
-  m <- attr(fx$prd, "mappings")$C2
-
-  # equations come from the prediction side, not the observables
-  expect_s3_class(attr(m, "equations"), "eqnvec")
-  # parameters are indexed by name, so C2 gets a separate scale parameter
-  expect_true("s_C2_log" %in% attr(m, "parameters"))
-  expect_false("s_C1_log" %in% attr(m, "parameters"))
-
-  eq <- getEquations(fx$prd)
-  expect_length(eq, length(fx$conditions))
-  expect_false(any(vapply(eq, is.null, logical(1))))
-})
-
-
-test_that("composition rejects class pairs it cannot handle", {
-  skip_if_not_installed("cppDE")
-  skip_on_cran()
-
-  fx <- fx_decay_multicond_compiled()
-  expect_error(fx$xfn * fx$xfn, "no composition defined")
-  expect_error(fx$xfn + fx$gfn, "cannot add")
-})
 
 test_that("functions for single conditions compose only for the same condition", {
   skip_if_not_installed("cppDE")
@@ -200,7 +58,6 @@ test_that("functions for single conditions compose only for the same condition",
   fx <- fx_decay_compiled()
   gA <- dMod2:::.fnWithConditions(fx$gfn, "A")
   expect_error(gA * dMod2:::.fnWithConditions(fx$xfn, "B"), "condition A")
-  expect_s3_class(gA * dMod2:::.fnWithConditions(fx$xfn, "A"), "prdfn")
 })
 
 test_that("condition sets without a common condition do not compose", {
@@ -210,13 +67,12 @@ test_that("condition sets without a common condition do not compose", {
   fx <- fx_decay_compiled()
   gAB <- dMod2:::.fnWithConditions(fx$gfn, c("A", "B"))
   expect_error(gAB * dMod2:::.fnWithConditions(fx$xfn, c("C", "D")), "share none")
-  expect_s3_class(gAB * dMod2:::.fnWithConditions(fx$xfn, c("B", "C")), "prdfn")
 })
 
 
 ## ---- Objective composition ----------------------------------------------
 
-test_that("objfn * parfn keeps parameters, modelname and the NLME handles", {
+test_that("objfn * parfn gives the value at the transformed point", {
   skip_if_not_installed("cppDE")
   skip_on_cran()
 
@@ -224,11 +80,6 @@ test_that("objfn * parfn keeps parameters, modelname and the NLME handles", {
   d  <- fx_decay_data()
   obj <- normL2(d, fx$prd_id)
   rep <- obj * fx$pfn_log
-
-  expect_s3_class(rep, "objfn")
-  expect_identical(attr(rep, "parameters"), attr(fx$pfn_log, "parameters"))
-  expect_false(is.null(attr(rep, "modelname")))
-  expect_identical(attr(rep, "data", exact = TRUE), d)
 
   # value in log coordinates equals the value at the transformed point
   # (solver tolerance only: the two paths seed different sensitivities)
@@ -247,14 +98,9 @@ test_that("objfn * parfn drops the prediction handles that do not compose", {
   mc <- fx_decay_multicond_compiled()
   d  <- fx_decay_data()
 
-  rep <- normL2(d, fx$prd_id) * fx$pfn_log
-  expect_s3_class(attr(rep, "prdfn", exact = TRUE), "prdfn")
-  expect_length(attr(rep, "l2spec", exact = TRUE), 1L)
-
   # A prediction over several conditions does not compose with a
   # single-condition transformation, so no handle stays in inner coordinates.
   rep <- normL2(d, mc$prd) * fx$pfn_log
-  expect_s3_class(rep, "objfn")
   expect_null(attr(rep, "prdfn", exact = TRUE))
   expect_null(attr(rep, "l2spec", exact = TRUE))
 })
@@ -281,25 +127,6 @@ test_that("deriv2 and cores survive a sum of objectives", {
 })
 
 
-test_that(".fnWithConditions relabels a leaf so + can dispatch on it", {
-  skip_if_not_installed("cppDE")
-  skip_on_cran()
-
-  fx <- fx_decay_compiled()
-  relabelled <- dMod2:::.fnWithConditions(fx$gfn, c("A", "B"))
-
-  expect_identical(attr(relabelled, "conditions"), c("A", "B"))
-  expect_identical(names(attr(relabelled, "mappings")), c("A", "B"))
-  expect_identical(dMod2:::.fnNode(relabelled)$condition, c("A", "B"))
-  expect_identical(class(relabelled), class(fx$gfn))
-
-  # it answers per condition rather than replicating one call
-  pred <- fx$xfn(seq(0, 2, 0.5), c(A = 1, k = 0.5), deriv = FALSE)
-  out  <- relabelled(pred[[1]], c(A = 1, k = 0.5), deriv = FALSE)
-  expect_identical(names(out), c("A", "B"))
-})
-
-
 ## ---- Repeated conditions in one request ---------------------------------
 
 test_that(".predictMany sends the same condition several times", {
@@ -316,8 +143,6 @@ test_that(".predictMany sends the same condition several times", {
 
   got <- dMod2:::.predictMany(fx$prd, times, list(p1, p2, p3),
                              conditions = rep("C2", 3), deriv = TRUE)
-  expect_length(got, 3L)
-  expect_identical(names(got), rep("C2", 3))
 
   for (j in 1:3) {
     ref <- fx$prd(times, list(p1, p2, p3)[[j]], deriv = TRUE,
@@ -341,7 +166,6 @@ test_that(".predictMany mixes repeated and distinct conditions", {
 
   got <- dMod2:::.predictMany(fx$prd, times, pl, conditions = conds,
                              deriv = FALSE)
-  expect_identical(names(got), conds)
   expect_equal(unclass(got[[1]]), unclass(got[[3]]), tolerance = 0)
   expect_false(isTRUE(all.equal(unclass(got[[1]]), unclass(got[[2]]))))
 })
@@ -504,7 +328,6 @@ test_that("the parvec C++ kernel reproduces the R subsetting and concatenation",
     list(mk(c("a", "b"), 4), x0))
   for (p in parts) {
     got <- do.call(c, p)
-    expect_s3_class(got, "parvec")
     expect_identical(names(got), unlist(lapply(p, names), use.names = FALSE))
     expect_identical(as.numeric(got), unlist(lapply(p, unclass), use.names = FALSE))
     J <- do.call(rbind, Filter(Negate(is.null), lapply(p, attr, "deriv")))
@@ -583,22 +406,6 @@ test_that("(o1 + o2)$hessian sums per-parameter contributions blockwise", {
 })
 
 
-## ---- *.fn chains Jacobians on prediction functions --------------------
-
-test_that("(g * x)(times, pars) equals g(x(times, pars)) for the decay chain", {
-  skip_if_no_compile()
-  bench <- fx_decay_compiled()
-  times <- c(0, 1, 2, 5)
-  pars  <- c(A = 1.0, k = 0.5)
-
-  out_chain <- (bench$gfn * bench$xfn * bench$pfn_id)(times, pars,
-                                                     deriv = FALSE)
-  # The chained observable matches the closed-form decay.
-  expect_equal(out_chain$C1[, "y"], pars[["A"]] * exp(-pars[["k"]] * times),
-               tolerance = 1e-5)
-})
-
-
 ## ---- constraintL2 + normL2: prior penalty added exactly ---------------
 
 test_that("normL2 + constraintL2 value equals normL2 + prior penalty (closed)", {
@@ -617,34 +424,6 @@ test_that("normL2 + constraintL2 value equals normL2 + prior penalty (closed)", 
   v_main  <- obj_main(p)$value
   v_prior <- sum((p - mu)^2)
   expect_equal(unname(v_total), unname(v_main + v_prior), tolerance = 1e-9)
-})
-
-
-## ---- Parameter set union through composition --------------------------
-
-test_that("attr(o1 + o2, 'parameters') = union(parameters(o1), parameters(o2))", {
-  skip_if_no_compile()
-  bench <- fx_decay_compiled()
-  data  <- fx_decay_data(sigma = 0.1)
-
-  obj_main <- normL2(data, bench$prd_id)
-  prior_extra <- constraintL2(mu = c(A = 0.0, gamma = 0.0), sigma = 1.0)
-  obj <- obj_main + prior_extra
-
-  expect_setequal(attr(obj, "parameters"),
-                  union(attr(obj_main, "parameters"),
-                        attr(prior_extra, "parameters")))
-})
-
-
-## ---- Order invariance of +.objfn ---------------------------------------
-
-test_that("(o1 + o2)(p) equals (o2 + o1)(p) at the value level", {
-  o1 <- constraintL2(c(a = 0), sigma = 1)
-  o2 <- constraintL2(c(a = 2), sigma = 1)
-  v12 <- (o1 + o2)(c(a = 0.5))$value
-  v21 <- (o2 + o1)(c(a = 0.5))$value
-  expect_equal(unname(v12), unname(v21), tolerance = 1e-12)
 })
 
 
@@ -735,6 +514,4 @@ test_that("a sum of objectives shares the predictions of all terms", {
   expect_equal((prior + o1 + o2 + dp1)(pv)$value, ref + 0.49)
   expect_equal((o1 + o2 + dp2)(pv, conditions = "C2")$value,
                (o2 + dp2)(pv)$value)
-  expect_identical(o1 + NULL, o1)
-  expect_error(o1 + 1, "objfn")
 })

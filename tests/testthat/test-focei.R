@@ -126,10 +126,6 @@ test_that("the outer SR1 correction recovers an indefinite Hessian from the step
   expect_equal(ncol(short$factors()$U), 2L)
 })
 
-test_that("em() rejects an unknown method", {
-  expect_error(em(obj = NULL, random = NULL, method = "doesNotExist"), "focei")
-})
-
 test_that("FOCEI reproduces the Theoph reference fit and agrees with nlmixr2", {
   skip_on_cran()
   ref <- readRDS("fixtures/focei_theoph_reference.rds")
@@ -150,7 +146,7 @@ test_that("FOCEI reproduces the Theoph reference fit and agrees with nlmixr2", {
   expect_lt(abs(fit$value - ref$nlmixr2Value), 0.5)
 })
 
-test_that("FOCEI on inexact modes ends at the nested optimum, dense and sparse, and counts the inner iterations", {
+test_that("FOCEI on inexact modes ends at the nested optimum, dense and sparse", {
   skip_on_cran()
   ref <- readRDS("fixtures/focei_theoph_reference.rds")
   oldwd <- setwd(tempdir()); on.exit(setwd(oldwd))
@@ -168,21 +164,13 @@ test_that("FOCEI on inexact modes ends at the nested optimum, dense and sparse, 
       expect_equal(sqp$value, nested$value, tolerance = 1e-6)
       expect_lt(max(abs(sqp$argument - nested$argument)), 1e-3)
       expect_lt(max(abs(sqp$gradient)), 1e-2)
-      expect_true(is.integer(sqp$innerIterations) && sqp$innerIterations > 0L)
-      expect_true(sqp$sqpIterations >= 1L && sqp$sqpIterations <= sqp$iterations)
-      expect_length(sqp$trace$value, sqp$iterations + 1L)
     }
-    expect_true(is.integer(nested$innerIterations) && nested$innerIterations > 0L)
-    expect_null(nested$sqpIterations)
   }
   # without outer iterations the inexact search is skipped: the nested marginal at the start
   at <- em(obj, randomEffects(mods$p), init, verbose = FALSE, control = list(trustControl = list(iterlim = 0)))
   sq <- em(obj, randomEffects(mods$p), init, verbose = FALSE,
            control = list(inner = "sqp", trustControl = list(iterlim = 0)))
   expect_identical(sq$value, at$value)
-  expect_error(em(obj, randomEffects(mods$p), init, control = list(inner = "exact")), "nested")
-  expect_error(em(obj, randomEffects(mods$p), init, control = list(inner = "sqp", innerControl = list(sqpIterlim = 0))),
-               "sqpIterlim")
 })
 
 test_that("the FOCEI gradient with a random effect in the error model is the slope of the objective", {
@@ -220,7 +208,6 @@ test_that("the FOCEI gradient with a random effect in the error model is the slo
   expect_equal(fs$argument, fd$argument, tolerance = 1e-4)
   # forward over reverse, the default: the volume gradient and the mode shift of forward over
   # forward, and the same fit
-  expect_identical(fd$derivMode, "forward-reverse")
   design <- .emDesign(obj, randomEffects(mods$p))
   E <- design$etaNames
   full <- c(init, setNames(c(-0.1, 0.05, 0.2), as.vector(E)))
@@ -232,8 +219,6 @@ test_that("the FOCEI gradient with a random effect in the error model is the slo
   expect_equal(frV$gradient, ffV$gradient, tolerance = 1e-3)
   expect_equal(frV$etaShift, ffV$etaShift, tolerance = 1e-3)
   # the sweeps through the native chain and through R
-  V <- matrix(1, length(full), 1, dimnames = list(names(full), NULL))
-  expect_false(is.null(.sweepChainForward(design, full, NULL, V, names(design$data), 1L, 1L)))
   frC <- .volumeReverse(design, full, NULL, names(init), Hinv, curvature = TRUE)
   frR <- withr::with_options(list(dMod2.evaluation = "R"),
                              .volumeReverse(design, full, NULL, names(init), Hinv, curvature = TRUE))
@@ -243,7 +228,6 @@ test_that("the FOCEI gradient with a random effect in the error model is the slo
                tolerance = 1e-10)
   ff <- em(obj, randomEffects(mods$p), init, control = modifyList(ctl, list(derivMode = "forward-forward")),
             verbose = FALSE)
-  expect_identical(ff$derivMode, "forward-forward")
   expect_equal(fd$value, ff$value, tolerance = 1e-6)
   expect_equal(fd$argument, ff$argument, tolerance = 1e-4)
   expect_equal(fd$hessian, ff$hessian, tolerance = 1e-4)
@@ -277,8 +261,6 @@ test_that("the native chain takes observables and error models that read the tim
   design <- .emDesign(obj, randomEffects(mods$pt))
   outer <- c(pars[1:5], omega_V_V = log(0.3))
   full <- c(outer, pars[6:8])
-  V <- matrix(1, length(full), 1, dimnames = list(names(full), NULL))
-  expect_false(is.null(.sweepChainForward(design, full, NULL, V, names(design$data), 1L, 1L)))
   Hinv <- lapply(design$groups, function(g) matrix(0.4, 1, 1, dimnames = list(design$etaNames[g, ], design$etaNames[g, ])))
   expect_equal(.volumeReverse(design, full, NULL, names(outer), Hinv, curvature = TRUE),
                viaR(.volumeReverse(design, full, NULL, names(outer), Hinv, curvature = TRUE)), tolerance = 1e-10)

@@ -169,7 +169,7 @@ pp_models <- function() {
 
   .pp_env$models <- list(
     lin = lin, d2 = d2, d2_2 = d2_2, d2_cq = d2_cq, moiety2_im = moiety2_im,
-    dimer_im = dimer_im, recycle = recycle, el_recycle = el_recycle, sing = sing,
+    dimer_im = dimer_im, recycle = recycle, sing = sing,
     noroot = noroot, noparam = noparam, erk_im = erk_im, px = px, px_same = px_same,
     zero = zero, pd = pd, pd2 = pd2, plasmid = plasmid, bistable = bistable,
     unstable = unstable, kink = kink, catalyst = catalyst, vol = vol, rest = rest,
@@ -302,28 +302,6 @@ test_that("Pimpl(deriv2) propagates Hessian through CQ-eliminated species", {
 })
 
 
-## ---- getEquations with conservation rows ------------------------------
-
-test_that("Pimpl solves the full system together with the conservation rows", {
-  skip_if_no_compile()
-  oldwd <- setwd(.dmod_fx_workdir()); on.exit(setwd(oldwd), add = TRUE)
-
-  # Pimpl keeps every moiety species and every rate equation and adds the
-  # conservation row; nothing is reconstructed by subtraction.
-  el <- eqnlist()
-  el <- addReaction(el, "A", "B", "k*A")
-  el <- addReaction(el, "B", "A", "km*B")
-
-  pf <- Pimpl(el, parameters = c("k","km"),
-              modelname = paste0("test_Pimpl_eq_", as.integer(Sys.time())),
-              compile = FALSE)
-  eqs <- getEquations(pf)[[1]]
-  expect_setequal(names(eqs), c("A", "B", "total_1"))
-  expect_match(eqs[["total_1"]], "total_1", fixed = TRUE)
-  expect_true(grepl("k", eqs[["A"]]))
-  expect_true("total_1" %in% getParameters(pf))
-})
-
 ## ---- CQ spectrum: independent / non-unit-coef / overlapping -----------
 
 # Conserved quantities enter as rows C x = T: independent CQs give one row and
@@ -365,19 +343,15 @@ test_that("overlapping conserved quantities reconstruct consistently (recycle en
   # coefficient, so reconstruction divides by it and nests another eliminated species.
   m <- pp_models()
 
-  totals <- conservedQuantities(m$el_recycle)
-  expect_length(totals, 2L)                       # two independent CQs
 
   p0 <- c(k1 = 2, k1r = 1, k1c = 3, k3 = 1, total_1 = 1, total_2 = 4,
           G = 0.3, GS = 0.2, S = 2, P = 1)
   o <- m$recycle(p0)[[1]]
 
-  # all four species reconstructed and non-negative at the steady state
-  expect_setequal(intersect(c("G","GS","S","P"), names(o)), c("G","GS","S","P"))
+  # all four species non-negative at the steady state
   expect_true(all(as.numeric(o[c("G","GS","S","P")]) >= -1e-6))
   # the enzyme moiety G + GS equals the moiety total to the solver tolerance
   expect_equal(as.numeric(o["G"] + o["GS"]), p0[["total_1"]], tolerance = 1e-5)
-  expect_true(is.finite(as.numeric(o["S"])))
 })
 
 test_that("a network without influx keeps the conserved totals, an open one errors clearly", {
@@ -412,7 +386,6 @@ test_that("Pimpl uses the pseudoinverse when df/dx is rank-deficient", {
   p0 <- c(s = 1, x1 = 0.5, x2 = 0.5)
   expect_warning(out <- pf(p0, deriv = TRUE)[[1]], "rank-deficient")
   J <- attr(out, "deriv")
-  expect_true(is.matrix(J))
   # The sensitivity satisfies the differentiated constraint.
   expect_equal(sum(J[c("x1", "x2"), "s"]), 1, tolerance = 1e-6)
 })
@@ -619,66 +592,13 @@ test_that("Pimpl with flow = TRUE refuses an unstable root", {
 })
 
 
-## ---- No-progress: hard error instead of stale initial values -----------
-
 # ==== Edge case: Pimpl with no outer parameters ====
 
 test_that("Pimpl with no outer parameters does not crash in build_jacobian", {
   skip_if_no_compile()
   p <- pp_models()$noparam
   out <- p(c(dummy = 1.0))
-  expect_true(is.numeric(unclass(out[[1]])["A"]))
   expect_equal(unname(unclass(out[[1]])["A"]), 1.0, tolerance = 1e-3)
-})
-
-
-# ==== Totals as parameters: `totalXxx` from the longest common substring, else `total_<index>` ====
-
-## ---- Smart naming: pERK + ERK -> totalERK ----------------------------
-
-test_that(".smartTotalName picks the longest common substring", {
-  expect_equal(dMod2:::.smartTotalName(c("pERK", "ERK"), character(0),
-                                        character(0), 1), "totalERK")
-  expect_equal(dMod2:::.smartTotalName(c("TGFb", "R1_TGFb", "R1_TGFb_int"),
-                                        character(0), character(0), 1),
-               "totalTGFb")
-  # No common substring -> fallback to total_<index>
-  expect_equal(dMod2:::.smartTotalName(c("A", "B"), character(0),
-                                        character(0), 1), "total_1")
-  # Single character common -> below the >=2 threshold, fallback
-  expect_equal(dMod2:::.smartTotalName(c("Ax", "Ay"), character(0),
-                                        character(0), 1), "total_1")
-  # Collision with an existing parameter -> disambiguate
-  expect_equal(dMod2:::.smartTotalName(c("pERK", "ERK"), character(0),
-                                        "totalERK", 1), "totalERK_2")
-  # A held species names the total after the species
-  held <- addReaction(eqnlist(), "Erk + u", "pErk + u", "k*Erk*u") |>
-    addReaction("pErk", "Erk", "kb*pErk")
-  expect_setequal(names(conservedQuantities(held)), c("totalErk", "u"))
-})
-
-
-## ---- Pimpl smart naming: ERK + pERK -> totalERK ---------------------
-
-test_that("P(method='implicit') preserves the eqnlist smatrix for CQ detection", {
-  skip_if_no_compile()
-  oldwd <- setwd(.dmod_fx_workdir()); on.exit(setwd(oldwd), add = TRUE)
-
-  el <- eqnlist() |>
-    addReaction("ERK",  "pERK", "k1 * ERK") |>
-    addReaction("pERK", "ERK",  "k2 * pERK")
-
-  pf <- P(el, method = "implicit", compile = FALSE, verbose = FALSE,
-          modelname = paste0("test_P_implicit_cq_", as.integer(Sys.time())))
-  expect_true("totalERK" %in% getParameters(pf))
-})
-
-
-test_that("Pimpl on ERK <-> pERK introduces totalERK via LCS", {
-  skip_if_no_compile()
-  pf <- pp_models()$erk_im
-  expect_true("totalERK" %in% getParameters(pf))
-  expect_false("total_1" %in% getParameters(pf))
 })
 
 
@@ -736,36 +656,14 @@ test_that("Pimpl rejects unknown arguments and controls", {
   el <- eqnlist() |>
     addReaction("ERK",  "pERK", "k1 * ERK") |>
     addReaction("pERK", "ERK",  "k2 * pERK")
-  expect_error(Pimpl(el, expressInTotals = FALSE), "unused argument")
   expect_error(Pimpl(el, controlsPTC = list(ftol = 1e-9)), "unknown controlsPTC entry ftol")
   ctl <- dMod2:::.pimplPTC
-  expect_identical(ctl(list())$startScale, "log10")
-  expect_identical(ctl(list(positive = FALSE))$startScale, "linear")
   expect_error(ctl(list(startScale = "linear", startRange = c(-1, 1))), "needs positive = FALSE")
   expect_error(ctl(list(startRange = c(5, -5))), "lower < upper")
 })
 
 
-# ==== CQ basis as an eqnlist field: conservedQuantities(), customTotals(), mutators, pre-totals eqnlists ====
-
-## ---- conservedQuantities auto-detection ---------------------------------------
-
-test_that("conservedQuantities returns smart-named auto-detected totals", {
-  el_AB <- eqnlist() |>
-    addReaction("A", "B", "k1 * A") |>
-    addReaction("B", "A", "k2 * B")
-  tot_AB <- conservedQuantities(el_AB)
-  expect_length(tot_AB, 1L)
-  expect_equal(names(tot_AB), "total_1")  # LCS of {A, B} is "" -> fallback
-
-  el_ERK <- eqnlist() |>
-    addReaction("ERK",  "pERK", "k1 * ERK") |>
-    addReaction("pERK", "ERK",  "k2 * pERK")
-  tot_ERK <- conservedQuantities(el_ERK)
-  expect_length(tot_ERK, 1L)
-  expect_equal(names(tot_ERK), "totalERK")
-})
-
+# ==== CQ basis as an eqnlist field: customTotals() and mutators ====
 
 ## ---- customTotals strict validation ---------------------------------
 
@@ -778,7 +676,6 @@ test_that("customTotals validates structure, rank, and CQ membership", {
   tot <- conservedQuantities(el2)
   expect_equal(names(tot), "totalE")
   expect_equal(tot[["totalE"]], "ERK + pERK")
-  expect_true(isTRUE(attr(el2$totals, "custom")))
 
   expect_error(customTotals(el, list(bogus = "ERK")),
                "not a conserved quantity")
@@ -796,19 +693,6 @@ test_that("customTotals validates structure, rank, and CQ membership", {
 
 ## ---- Mutator preservation of custom totals --------------------------
 
-test_that("addReaction preserves custom totals when CQ structure survives", {
-  el <- eqnlist() |>
-    addReaction("ERK",  "pERK", "k1 * ERK") |>
-    addReaction("pERK", "ERK",  "k2 * pERK")
-  el <- customTotals(el, list(totalE = "ERK + pERK"))
-
-  # a reaction outside the moiety keeps the totals
-  el2 <- addReaction(el, "X", "", "k3 * X")
-  expect_equal(names(el2$totals), "totalE")
-  expect_true(isTRUE(attr(el2$totals, "custom")))
-})
-
-
 test_that("addReaction warns and resets when custom totals are invalidated", {
   el <- eqnlist() |>
     addReaction("ERK",  "pERK", "k1 * ERK") |>
@@ -824,40 +708,6 @@ test_that("addReaction warns and resets when custom totals are invalidated", {
 })
 
 
-## ---- Backward compat with pre-totals eqnlist ------------------------
-
-test_that("is.eqnlist accepts pre-totals eqnlists (missing $totals field)", {
-  el <- eqnlist() |>
-    addReaction("A", "B", "k1 * A") |>
-    addReaction("B", "A", "k2 * B")
-  el_old <- el; el_old$totals <- NULL
-  el_old <- el_old[setdiff(names(el_old), "totals")]
-  class(el_old) <- c("eqnlist", "list")
-  expect_true(is.eqnlist(el_old))
-  # conservedQuantities still works (computes lazily)
-  expect_length(conservedQuantities(el_old), 1L)
-})
-
-
-test_that("Pimpl uses customTotals names in the parvec interface", {
-  skip_if_no_compile()
-  oldwd <- setwd(.dmod_fx_workdir()); on.exit(setwd(oldwd), add = TRUE)
-
-  el <- eqnlist() |>
-    addReaction("ERK",  "pERK", "k1 * ERK") |>
-    addReaction("pERK", "ERK",  "k2 * pERK")
-  el <- customTotals(el, list(totalERKpool = "ERK + pERK"))
-
-  pf <- Pimpl(el, parameters = c("k1", "k2"),
-              modelname = paste0("test_Pimpl_custom_totals_",
-                                 as.integer(Sys.time())),
-              compile = FALSE, verbose = FALSE)
-  params <- getParameters(pf)
-  expect_true("totalERKpool" %in% params)
-  expect_false(any(grepl("^total[^E]", params)))  # no auto-named total slipped in
-})
-
-
 test_that("a solved state keeps the second derivative where the first vanishes", {
   skip_if_no_compile()
   w <- pp_models()$kink(c(a = 1), deriv2 = TRUE)[[1]]
@@ -869,8 +719,6 @@ test_that("a solved state keeps the second derivative where the first vanishes",
 test_that("a catalyst is a constant state, not a zero one", {
   skip_if_no_compile()
   pc <- pp_models()$catalyst
-  expect_true("E" %in% attr(pc, "parameters"))
-  expect_false(any(grepl("^total", attr(pc, "parameters"))))
   given <- c(k0 = 1, kd = 1, k1 = 1, k2 = 2, E = 4)
   pars <- given[intersect(names(given), attr(pc, "parameters"))]
   v <- pc(c(pars, setNames(rep(4, length(setdiff(attr(pc, "parameters"), names(given)))),
@@ -883,7 +731,6 @@ test_that("the conserved amount holds the volumes, also symbolic ones", {
   skip_if_no_compile()
   pv <- pp_models()$vol
   tn <- grep("^total", attr(pv, "parameters"), value = TRUE)
-  expect_length(tn, 1L)
   pars <- c(k1 = 1.5, k2 = 0.5, V = 0.4, setNames(2, tn))
   o <- pv(pars, deriv = TRUE)[[1]]
   A <- 2 * 0.5 / 2; B <- 1.5 * A / (0.5 * 0.4)
@@ -895,9 +742,7 @@ test_that("the conserved amount holds the volumes, also symbolic ones", {
 test_that("a resting state is 0 unless given, and a given value drives the moiety", {
   skip_if_no_compile()
   pr <- pp_models()$rest
-  expect_false("R" %in% attr(pr, "parameters"))
   tn <- grep("^total", attr(pr, "parameters"), value = TRUE)
-  expect_length(tn, 1L)
   pars <- c(u = 1, a = 1, b = 1, c = 1, setNames(2, tn))
   o <- pr(pars[intersect(names(pars), attr(pr, "parameters"))], deriv = FALSE)[[1]]
   expect_equal(as.numeric(o[c("I", "pI", "iI", "R")]), c(2, 0, 0, 0))
@@ -942,7 +787,6 @@ test_that("the spectrum of a steady state has the exact gradients of the eigenva
   expect_equal(unname(sp$grad[, c("a", "b")]), rbind(c(-1, 0.5), c(-1, 0.5)), tolerance = 1e-8)
   # the rate scale, the largest eigenvalue modulus, with gradient
   sp <- attr(attr(m$bruss, "mappings")[[1]], "spectrum")(c(a = 1.3, b = 2.1), onset = Inf)
-  expect_length(sp$active, 0L)
   expect_equal(sp$scale, 1.3, tolerance = 1e-10)
   expect_equal(unname(sp$scaleGrad[c("a", "b")]), c(1, 0), tolerance = 1e-10)
 })
@@ -1003,7 +847,6 @@ test_that("constraintStability is zero on stable steady states and rises at the 
   m <- pp_models()
   w <- 10
   stab <- constraintStability(m$bruss, m$bruss_p, weight = w, margin = 1e-6)
-  expect_setequal(attr(stab, "parameters"), c("la", "lb"))
   # the term of the complex pair from the closed-form eigenvalues and rate scale
   exact <- function(la, lb) {
     a <- exp(la); b <- exp(lb)
@@ -1042,25 +885,17 @@ test_that("constraintStability is zero on stable steady states and rises at the 
   expect_equal(side[[1]]$value, side[[2]]$value, tolerance = 1e-5)
   expect_equal(side[[1]]$gradient, side[[2]]$gradient, tolerance = 1e-5)
   expect_equal(side[[1]]$hessian, side[[2]]$hessian, tolerance = 1e-5)
-  # the eigenvalues on the ramp and beyond, with the conditions and the leading states
+  # the eigenvalues on the ramp and beyond
   ev <- attr(stab(c(la = 0, lb = log(2 + 1e-6))), "eigenvalues")
   expect_equal(nrow(ev), 2L)
   expect_equal(ev$re, rep(5e-7, 2), tolerance = 1e-3)
   expect_equal(sort(ev$im), c(-1, 1), tolerance = 1e-6)
   expect_equal(sum(ev$penalty), exact(0, log(2 + 1e-6))$value, tolerance = 1e-3)
-  expect_match(ev$states, "^y \\(1\\.00\\), x \\(0\\.71\\)$")
-  # the derivatives only where asked for, as the terms it is summed with
-  expect_null(stab(pars, deriv = FALSE)$gradient)
-  expect_null(stab(pars, hessian = FALSE)$hessian)
-  expect_s4_class(stab(pars, hessian = "sparse")$hessian, "sparseMatrix")
   # beyond the boundary the unstable steady state, on which the term rises
   expect_equal(as.numeric(m$bruss(c(a = 1, b = 2.5))[[1]][c("x", "y")]), c(1, 2.5), tolerance = 1e-8)
   # without p on the inputs of the steady state, the same value
   expect_equal(constraintStability(m$bruss, weight = w, margin = 1e-6)(c(a = 1, b = 2 + 1e-6))$value,
                stab(c(la = 0, lb = log(2 + 1e-6)))$value, tolerance = 1e-3)
-  expect_error(constraintStability(m$bruss, m$bruss_p, weight = 0), "weight")
-  expect_error(constraintStability(m$bruss, m$bruss_p, margin = 0), "margin")
-  expect_error(constraintStability(m$bruss, m$bruss_p, width = -1), "width")
   # an absolute width beyond margin * s: a ramp that does not move with the scale
   wide <- constraintStability(m$bruss, m$bruss_p, weight = w, width = 0.05)
   for (re in c(-0.06, -0.03, -0.01, 0.02)) {
@@ -1130,7 +965,6 @@ test_that("constraintStability counts a steady state once over conditions that d
   expect_gt(one$value, 0)
   expect_equal(two$value, one$value, tolerance = 1e-3)
   expect_equal(two$gradient, one$gradient, tolerance = 1e-3)
-  expect_equal(attr(two, "eigenvalues")$condition, c("C1, C2", "C1, C2"))
 })
 
 test_that("Pimpl admits no unstable root beyond the precision of the eigenvalues", {

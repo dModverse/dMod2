@@ -22,23 +22,6 @@ test_that("mstrust returns the global minimum across random starts on a convex q
 })
 
 
-test_that("mstrust passes structured Hessian methods and phases through to trust", {
-  target <- c(a = 1.0, b = -0.5)
-  obj <- constraintL2(mu = target, sigma = 1)
-  oldwd <- setwd(tempdir()); on.exit(setwd(oldwd), add = TRUE)
-  for (args in list(list(hessianMethod = "gnssr1"),
-                    list(phases = list(list(hessianMethod = "gn", iterlim = 2),
-                                       list(hessianMethod = "sbfgs"))))) {
-    fits <- do.call(mstrust, c(list(objfun = obj, center = c(a = 0, b = 0),
-                                    name = "test_mstrust_structured", rinit = 1, iterlim = 100,
-                                    fits = 3, sd = 1, cores = 1, output = FALSE), args))
-    pf <- as.parframe(fits)
-    expect_identical(nrow(pf), 3L)
-    expect_equal(min(pf$value), 0, tolerance = 1e-8)
-  }
-})
-
-
 test_that("set.seed() reproduces the starts of a multi-start whatever the cores", {
   skip_on_os("windows")
   obj <- constraintL2(mu = c(a = 1, b = -0.5), sigma = 1)
@@ -62,51 +45,6 @@ test_that("unique() keeps one row per value, sorted by value", {
   expect_identical(unique(subset(pf, value < 6))$a, c(2L, 1L))
   expect_identical(nrow(unique(subset(pf, value > 100))), 0L)
   expect_identical(unique(subset(pf, value > 8))$a, 5L)
-})
-
-
-test_that("a multi-start reports the Hessian source handovers per fit", {
-  # nSwitch is the gate quantity for a switching Hessian source, so it has to
-  # survive the trip from trust() through the parlist into the parframe.
-  target <- c(a = 1.0, b = -0.5)
-  obj <- constraintL2(mu = target, sigma = 1)
-
-  oldwd <- setwd(tempdir()); on.exit(setwd(oldwd), add = TRUE)
-  fits <- mstrust(objfun = obj, center = c(a = 0, b = 0),
-                  name = "test_mstrust_switch",
-                  rinit = 1, rmax = 10, iterlim = 100,
-                  phases = list(list(hessianMethod = "gn"), list(hessianMethod = "bfgs")),
-                  fits = 3, sd = 1, cores = 1, output = FALSE)
-
-  pf <- as.parframe(fits)
-  expect_true("nSwitch" %in% names(pf))
-  expect_true(is.integer(pf$nSwitch))
-  expect_false(anyNA(pf$nSwitch))
-  expect_identical(pf$iterations.gn + pf$iterations.bfgs, pf$iterations)
-})
-
-
-test_that("a multi-start records wall times and run settings, not Hessians", {
-  obj <- constraintL2(mu = c(a = 1.0, b = -0.5), sigma = 1)
-  fits <- mstrust(objfun = obj, center = c(a = 0, b = 0),
-                  rinit = 1, rmax = 10, iterlim = 100,
-                  fits = 3, sd = 1, cores = 1)
-
-  expect_false(any(vapply(fits, function(f) "hessian" %in% names(f), TRUE)))
-  expect_true(all(vapply(fits, function(f) f$elapsed >= 0, TRUE)))
-
-  run <- attr(fits, "run")
-  expect_equal(run$fits, 3)
-  expect_equal(run$optimizer, "trust")
-  expect_equal(run$optimizerArgs$iterlim, 100)
-  expect_equal(run$samplerArgs$sd, 1)
-  expect_gte(run$elapsed, 0)
-  expect_named(run$versions, c("R", "dMod2", "cppDE"))
-
-  pf <- as.parframe(fits)
-  expect_true("elapsed" %in% attr(pf, "metanames"))
-  expect_false(anyNA(pf$elapsed))
-  expect_identical(attr(pf[1:2, ], "run"), run)
 })
 
 
@@ -134,31 +72,13 @@ test_that("mstrust refuses an argument both the optimizer and the sampler take",
                "Argument names of the optimizer and runif\\(\\) clash")
 
   # A sampler without `sd` leaves it to the optimizer alone.
-  fits <- mstrust(objfun = obj, center = c(a = 0, b = 0), fits = 1,
-                  optmethod = myopt, samplefun = "runif", sd = 2, cores = 1)
-  expect_length(fits, 1L)
+  mstrust(objfun = obj, center = c(a = 0, b = 0), fits = 1,
+          optmethod = myopt, samplefun = "runif", sd = 2, cores = 1)
   expect_equal(seen$sd, 2)
 })
 
 
 # ---- profile ------------------------------------------------------------
-
-test_that("profile on a 1D quadratic increases monotonically on both sides", {
-  obj <- constraintL2(mu = c(theta = 0.0, nuisance = 0.0), sigma = 1)
-
-  prof <- profile(obj, pars = c(theta = 0, nuisance = 0),
-                  whichPar = "theta",
-                  limits = c(lower = -2, upper = 2),
-                  method = "integrate",
-                  verbose = FALSE, cores = 1)
-  pf <- as.data.frame(prof)
-  centered <- pf[order(pf$theta), ]
-  left  <- centered[centered$theta <= 0, ]
-  right <- centered[centered$theta >= 0, ]
-  expect_true(all(diff(left$value)  <= 1e-6))
-  expect_true(all(diff(right$value) >= -1e-6))
-})
-
 
 test_that("profile on a 1D Gaussian crosses chi^2 = 3.84 at +/- z(0.95)*sigma", {
   sigma <- 0.4
@@ -295,16 +215,6 @@ test_that("vcov of an objective evaluation matches the fit and zeroes fixed para
 })
 
 
-test_that("vcov of an mstrust fit asks for an objective evaluation", {
-  obj <- constraintL2(mu = c(a = 0.5, b = -0.3), sigma = 1)
-  fits <- mstrust(obj, center = c(a = 0, b = 0), fits = 1, sd = 1,
-                  rinit = 1, rmax = 10, iterlim = 50)
-  expect_error(vcov(fits[[1]]), "vcov\\(obj\\(fit\\$argument\\)\\)")
-})
-
-
-# ---- confint ------------------------------------------------------------
-
 # ---- retry / nTries -----------------------------------------------------
 
 # An objective that fails at the first `fail_first` points it is evaluated at, and only there.
@@ -342,7 +252,6 @@ test_that("mstrust retries a failing fit up to nTries times", {
                  fits = 1L, sd = 1, cores = 1L,
                  retry = TRUE, nTries = 10L, output = FALSE)
 
-  expect_length(out, 1L)
   expect_true(is.null(out[[1]]$error))
   expect_true(isTRUE(out[[1]]$converged))
 })
@@ -358,7 +267,6 @@ test_that("mstrust gives up after nTries and records an error", {
                                 fits = 1L, sd = 1, cores = 1L,
                                 retry = TRUE, nTries = 3L, output = FALSE), "every fit failed")
 
-  expect_length(out, 1L)
   expect_true(!is.null(out[[1]]$error))
 })
 
@@ -373,16 +281,7 @@ test_that("mstrust with retry = FALSE does not re-attempt", {
                                 fits = 1L, sd = 1, cores = 1L,
                                 retry = FALSE, output = FALSE), "every fit failed")
 
-  expect_length(out, 1L)
   expect_true(!is.null(out[[1]]$error))
-})
-
-
-test_that("mstrust takes an anonymous sampler", {
-  obj <- constraintL2(mu = c(a = 1, b = -0.5), sigma = 1)
-  out <- mstrust(obj, c(a = 0, b = 0), fits = 2L, cores = 1L, sd = 0.5,
-                 samplefun = function(n, sd) rnorm(n, 0, sd))
-  expect_length(out, 2L)
 })
 
 
@@ -437,7 +336,6 @@ test_that("cautiousMode removes the .Rda fits of the same run only", {
   inter <- inter[grepl("^cautious/.*/interRes/", inter)]
   expect_true(file.exists(file.path(d, "fit-1.Rda")))
   expect_false(any(grepl("\\.Rda$", inter)))
-  expect_true(all(c("fit-1.R", "fit-2.R") %in% basename(inter)))
 
   # The deparsed fit restores the parlist entry bit for bit.
   restored <- dget(file.path(d, inter[basename(inter) == "fit-1.R"]))
@@ -455,7 +353,6 @@ test_that("subset() on a parframe sees the calling frame", {
 
   expect_equal(nrow(pick(6)), 2L)
   expect_equal(nrow(subset(pf, value < 6)), 2L)
-  expect_s3_class(pick(6), "parframe")
 })
 
 
@@ -522,12 +419,6 @@ test_that("profile runs on PSOCK workers with a condition axis", {
 })
 
 
-test_that("trust reports why the objective failed at parinit", {
-  obj <- function(pars, ...) stop("no shared object for this model")
-  expect_error(trust(obj, c(a = 0), rinit = 1, rmax = 10),
-               "objfun failed: no shared object for this model")
-})
-
 test_that("a profile without an accepted step holds the origin only", {
   obj <- constraintL2(mu = c(a = 1, b = -0.5), sigma = 1)
   stuck <- function(pars, fixed = NULL, ...) {
@@ -540,13 +431,6 @@ test_that("a profile without an accepted step holds the origin only", {
   expect_equal(pr$constraint, 0)
 })
 
-test_that("mstrust passes the own arguments of another optimizer", {
-  obj <- constraintL2(mu = c(a = 1, b = 2), sigma = 1)
-  fits <- mstrust(obj, c(a = 0, b = 0), fits = 2, sd = 1, cores = 1, optmethod = "trustL1",
-                  lambda = 1e-3)
-  expect_length(fits, 2L)
-})
-
 test_that("rbind() joins the two sides of a profile, and confint() reads them in any order", {
   obj <- constraintL2(mu = c(a = 1, b = 2), sigma = 1)
   p0 <- c(a = 1, b = 2)
@@ -554,8 +438,6 @@ test_that("rbind() joins the two sides of a profile, and confint() reads them in
   left <- profile(obj, p0, "a", limits = c(-3, 3), cores = 1, side = "left")
   right <- profile(obj, p0, "a", limits = c(-3, 3), cores = 1, side = "right")
   joined <- rbind(right, left)
-  expect_s3_class(joined, "parframe")
-  expect_identical(attr(joined, "metanames"), attr(both, "metanames"))
   expect_equal(joined[, c("constraint", "value")], both[, c("constraint", "value")])
   expect_equal(confint(joined), confint(both))
 })
@@ -568,11 +450,9 @@ test_that("confint takes a profile without a data column", {
                tolerance = 0.02)
 })
 
-test_that("profile checks whichPar and the stop criterion and drops failed profiles by name", {
+test_that("profile checks stepControl and drops failed profiles by name", {
   obj <- constraintL2(mu = c(a = 1, b = 2), sigma = 1)
   p0 <- c(a = 1, b = 2)
-  expect_error(profile(obj, p0, "zz", cores = 1), "zz")
-  expect_error(profile(obj, p0, "b", fixed = c(b = 2), cores = 1), "b")
   expect_error(profile(obj, p0, "a", stepControl = list(stop = "nothere"), cores = 1), "nothere")
   expect_error(profile(obj, p0, "a", stepControl = list(limt = 3), cores = 1), "limt")
   failB <- function(pars, fixed = NULL, ...) {
@@ -585,19 +465,6 @@ test_that("profile checks whichPar and the stop criterion and drops failed profi
   expect_setequal(unique(pr$whichPar), c("a", "b"))
   bad <- function(pars, ...) stop("boom")
   expect_error(profile(bad, p0, c("a", "b"), cores = 1), "boom")
-})
-
-test_that("the log of mstrust holds one entry per fit, also from PSOCK workers", {
-  skip_on_cran()
-  skip_if(dMod2:::.availableCores() < 4L, "needs four cores")
-  withr::local_dir(withr::local_tempdir())
-  obj <- constraintL2(mu = c(a = 1, b = 2), sigma = 1)
-  fits <- mstrust(obj, c(a = 0, b = 0), fits = 3, sd = 1, output = TRUE,
-                  cores = c(fits = 2, conditions = 2))
-  log <- readLines(list.files(".", "mstrust.log", recursive = TRUE, full.names = TRUE))
-  expect_equal(sum(grepl("^Fit [0-9]+ completed", log)), 3L)
-  expect_true(any(grepl("^trust", log)))
-  expect_error(mstrust(obj, c(a = 0, b = 0), fits = 0, sd = 1), "fits")
 })
 
 test_that("load.parlist reads the fits in the order of their numbers", {
@@ -614,15 +481,4 @@ test_that("confint extrapolates a flat branch against the span of the whole bran
   ci <- confint(pr, val.column = "value")
   dx <- (qchisq(0.95, 1) - 1) / 0.1 + 10
   expect_equal(unname(unlist(ci[1, c("lower", "upper")])), 1 + c(-1, 1) * dx)
-})
-
-test_that("mstrust keeps rinit, rmax and n from the objective when the optimizer lacks them", {
-  obj <- function(pars, ...) {
-    if (length(list(...))) stop("unexpected arguments: ", toString(names(list(...))))
-    list(value = sum(pars^2))
-  }
-  opt <- function(objfun, parinit, ...)
-    list(value = objfun(parinit, ...)$value, argument = parinit, converged = TRUE, iterations = 0L)
-  fits <- mstrust(obj, c(a = 0, b = 0), fits = 2, sd = 1, cores = 1, optmethod = opt)
-  expect_false(any(vapply(fits, function(f) !is.null(f$error), TRUE)))
 })

@@ -1211,7 +1211,9 @@ distributedComputing <- function(expr, tasks = NULL, on = localNode(), jobname =
 
   unpack <- paste0("if [ -f workspace.RData.zst ]; then zstd -dqf workspace.RData.zst && ",
                    "rm -f workspace.RData.zst; fi && ")
-  setup <- paste0(.remoteLibs(libs), "export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1; ")
+  # MKL on the compatible code path unless the host sets MKL_CBWR
+  setup <- paste0(.remoteLibs(libs), "export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 ",
+                  "MKL_CBWR=\"${MKL_CBWR:-COMPATIBLE}\"; ")
 
   if (slurm) {
     filled <- .fillJobscript(jobscript, list(
@@ -1435,9 +1437,20 @@ slurmTemplate <- function(login = NULL, from = login, edit = interactive(),
 }
 
 
+# BLAS on one thread while `expr` runs, the count restored after; a BLAS without a getter is left
+# as it is.
+.withSerialBlas <- function(expr) {
+  n <- cppDE::blasThreads()
+  if (is.na(n) || n <= 1L) return(expr)
+  cppDE::blasThreads(1L)
+  on.exit(cppDE::blasThreads(n), add = TRUE)
+  expr
+}
+
 # Cross-platform parallel-apply. Unix forks via doParallel; Windows uses a
 # PSOCK cluster with the library paths of the session. Driven through
-# foreach::%dopar% so the caller body is the same on both platforms.
+# foreach::%dopar% so the caller body is the same on both platforms. The workers run BLAS on one
+# thread: forks inherit the setting of the parent, PSOCK workers set it at start.
 .parallelLapply <- function(X, FUN, cores = 1L, coresConditions = NULL) {
 
   cores <- max(1L, as.integer(cores))
@@ -1461,7 +1474,10 @@ slurmTemplate <- function(login = NULL, from = login, edit = interactive(),
     }, add = TRUE)
     doParallel::registerDoParallel(cl = cluster)
     parallel::clusterCall(cl = cluster, function(x) .libPaths(x), .libPaths())
-    parallel::clusterEvalQ(cluster, suppressMessages(library(dMod2)))
+    parallel::clusterEvalQ(cluster, {
+      suppressMessages(library(dMod2))
+      cppDE::blasThreads(1L)
+    })
   } else {
     doParallel::registerDoParallel(cores = cores)
     on.exit(doParallel::stopImplicitCluster(), add = TRUE)
@@ -1470,13 +1486,12 @@ slurmTemplate <- function(login = NULL, from = login, edit = interactive(),
   i <- NULL  # silence R CMD check NSE warning
   loaded_packages <- .packages()
   kcond <- if (is.null(coresConditions)) NULL else as.integer(coresConditions)
-  out <- foreach::foreach(i = seq_along(X),
-                          .packages = loaded_packages,
-                          .options.multicore = list(preschedule = FALSE)) %dopar% {
+  .withSerialBlas(foreach::foreach(i = seq_along(X),
+                                   .packages = loaded_packages,
+                                   .options.multicore = list(preschedule = FALSE)) %dopar% {
     if (!is.null(kcond)) options(dMod2.cores = kcond)
     FUN(X[[i]])
-  }
-  out
+  })
 }
 
 

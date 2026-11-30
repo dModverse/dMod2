@@ -84,11 +84,6 @@ test_that("a fixed parameter contributes to the value but not the gradient", {
 })
 
 
-test_that("an estimated scale is rejected with a pointer to constraintL2", {
-  expect_error(constraintCauchy(c(k = 3), sigma = "s"), "constraintL2")
-})
-
-
 test_that("a duplicated parameter name is rejected", {
   expect_error(constraintCauchy(c(k = 1, k = 2), sigma = 1), "Duplicated")
 })

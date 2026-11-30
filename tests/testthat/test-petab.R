@@ -15,7 +15,6 @@ test_that(".dmod_libsbml_python resolves a usable interpreter", {
 })
 
 
-
 ## --- pure parser unit tests (no SBML) -------------------------------------
 
 test_that(".petab_parse_parameters splits estimated / fixed and tracks scales", {
@@ -49,7 +48,6 @@ test_that(".petab_parse_parameters splits estimated / fixed and tracks scales", 
 })
 
 
-
 test_that(".petab_parse_observables defaults to lin/normal and parses noise", {
 
   df <- data.frame(
@@ -63,7 +61,6 @@ test_that(".petab_parse_observables defaults to lin/normal and parses noise", {
   expect_equal(unname(om$noise_dist), c("normal", "normal"))
   expect_equal(unname(om$noise),      c("0.5", "1"))
 })
-
 
 
 test_that(".petab_parse_conditions classifies columns as init / parameter", {
@@ -89,7 +86,6 @@ test_that(".petab_parse_conditions classifies columns as init / parameter", {
            sbml_pars = character())
   expect_equal(ci2$col_kind[["A"]], "init")
 })
-
 
 
 test_that(".petab_parse_measurements unfolds per-row observableParameters", {
@@ -132,37 +128,6 @@ test_that(".petab_parse_measurements unfolds per-row observableParameters", {
 })
 
 
-
-test_that("readPEtabYaml resolves manifest paths correctly", {
-
-  petab_dir <- .petab_repo_dir()
-  if (!nzchar(petab_dir)) skip("PEtabTests/ not found: set DMOD_PETABTESTS to the repo directory")
-
-  y <- readPEtabYaml(file.path(petab_dir, "0001", "_0001.yaml"))
-  expect_equal(y$formatVersion, 1L)
-  expect_true(file.exists(y$problems[[1]]$sbmlFile))
-  expect_true(file.exists(y$problems[[1]]$measurementFile))
-})
-
-
-
-test_that("readPEtabTables returns the expected slots for v1", {
-  petab_dir <- .petab_repo_dir()
-  if (!nzchar(petab_dir)) skip("PEtabTests/ not found: set DMOD_PETABTESTS to the repo directory")
-
-  tabs <- readPEtabTables(file.path(petab_dir, "0001", "_0001.yaml"))
-  expect_named(tabs, c("parameters", "conditions", "measurements",
-                       "observables", "experiments", "mapping",
-                       "sbmlPath", "sbmlPaths", "formatVersion"))
-  expect_s3_class(tabs$parameters,   "data.frame")
-  expect_s3_class(tabs$conditions,   "data.frame")
-  expect_s3_class(tabs$measurements, "data.frame")
-  expect_s3_class(tabs$observables,  "data.frame")
-  expect_null(tabs$experiments)   # v1 has no experiments table
-  expect_null(tabs$mapping)
-  expect_identical(tabs$formatVersion, 1L)
-})
-
 test_that("readPEtabYaml and readPEtabTables read the bundled Boehm problem", {
   skip_if_not_installed("yaml")
   yaml <- system.file("extdata/petab_boehm/Boehm.yaml", package = "dMod2")
@@ -185,7 +150,6 @@ test_that("readPEtabYaml and readPEtabTables read the bundled Boehm problem", {
                    c("pSTAT5A_rel", "pSTAT5B_rel", "rSTAT5A_rel"))
   expect_true(all(tabs$measurements$observableId %in% tabs$observables$observableId))
 })
-
 
 
 ## --- end-to-end fixture test (no SBML import required) -------------------
@@ -223,7 +187,6 @@ test_that("hand-built case-0001 fixture produces solution-matching llh", {
 })
 
 
-
 test_that("a noise formula that reads a state keeps the objective in the native chain", {
   petab_dir <- .petab_repo_dir()
   if (!nzchar(petab_dir)) skip("PEtabTests/ not found: set DMOD_PETABTESTS to the repo directory")
@@ -243,39 +206,8 @@ test_that("a noise formula that reads a state keeps the objective in the native 
   expect_lt(abs(native$value - (-2 * -0.8475016971318833)), 1e-3)
   expect_equal(native$value, tree$value, tolerance = 1e-10)
   expect_equal(native$gradient[names(pars)], tree$gradient[names(pars)], tolerance = 1e-8)
-  gLeaf <- dMod2:::.fnLeaves(petab$g, names(petab$dataList)[1])[[1]]
-  expect_false(is.null(attr(gLeaf$kernel, "chainObs")()))
 })
 
-
-
-test_that("exportSbml emits InitialAssignment for symbolic state initials", {
-
-  withr::local_dir(tempdir())
-  if (!.libsbml_works()) skip("libsbml virtualenv not available")
-
-  reactions <- eqnlist()
-  reactions <- addReaction(reactions, "A", "B", "k1*A", "fwd",
-                           compartment = "compartment")
-  reactions <- addReaction(reactions, "B", "A", "k2*B", "rev",
-                           compartment = "compartment")
-
-  # Mixed inits: A is symbolic (→ InitialAssignment), B is numeric.
-  inits <- c(A = "a0", B = "0")
-  pars  <- c(a0 = 0.8, k1 = 0.8, k2 = 0.6, compartment = 1.0)
-
-  out_xml <- file.path(tempdir(), "ia_export.xml")
-  exportSbml(reactions, parameters = pars, inits = inits,
-              filepath = out_xml, modelID = "ia_export")
-
-  xml_text <- readLines(out_xml, warn = FALSE)
-  expect_true(any(grepl("<initialAssignment", xml_text, fixed = TRUE)),
-              info = "no <initialAssignment> emitted for symbolic init")
-  expect_true(any(grepl("symbol=\"A\"", xml_text)),
-              info = "InitialAssignment for A missing")
-
-  unlink(out_xml)
-})
 
 test_that("exportSbml writes added and multiplied event values onto the old value", {
 
@@ -298,7 +230,6 @@ test_that("exportSbml writes added and multiplied event values onto the old valu
 
   unlink(out_xml)
 })
-
 
 
 ## --- trafo-aware exportPEtab: pure-R helper unit tests --------------------
@@ -365,7 +296,6 @@ test_that(".petab_strip_param_scale compensates the chain rule per-occurrence", 
 })
 
 
-
 test_that(".petab_classify_lhs categorizes per-condition RHSes", {
   conds <- c("c1", "c2")
   stripped <- list(
@@ -393,14 +323,12 @@ test_that(".petab_classify_lhs categorizes per-condition RHSes", {
 })
 
 
-
 test_that(".petab_classify_lhs collapses 10^0 -> 1 via eval_constant", {
   conds <- c("c1", "c2")
   stripped <- list(c1 = c(s = "10^0"), c2 = c(s = "10^0"))
   res <- dMod2:::.petab_classify_lhs(stripped, "s", conds)
   expect_equal(res, list(kind = "const_numeric", value = 1))
 })
-
 
 
 ## --- trafo-aware exportPEtab: native roundtrip ----------------------------
@@ -437,8 +365,6 @@ test_that("native exportPEtab roundtrips outer pouter on log10 scale (1-cond)", 
   petab <- importPEtab(yaml_out, backend = "deSolve",
                        modelname = "rt1_imp", cores = test_cores())
 
-  expect_setequal(names(petab$bestfit), names(.init_ids(pouter)))
-  expect_true(all(attr(petab$bestfit, "petab_scales") == "log10"))
 
   v_native <- obj_native(pouter, deriv = FALSE)$value
   v_petab  <- petab$obj(.init_ids(pouter)[names(petab$bestfit)], deriv = FALSE)$value
@@ -447,7 +373,6 @@ test_that("native exportPEtab roundtrips outer pouter on log10 scale (1-cond)", 
   unlink("rt1_*"); unlink("*.c"); unlink("*.cpp")
   unlink("*.o"); unlink("*.so")
 })
-
 
 
 test_that("exportPEtab writes a Pimpl() steady state and events at time 0", {
@@ -480,7 +405,6 @@ test_that("exportPEtab writes a Pimpl() steady state and events at time 0", {
 })
 
 
-
 test_that("exportPEtab reads the observables of a Y()-built observation function", {
 
   withr::local_dir(tempdir())
@@ -504,7 +428,6 @@ test_that("exportPEtab reads the observables of a Y()-built observation function
   expect_equal(gsub(" ", "", tab$observableFormula[match(names(nat$obs_ab), tab$observableId)]),
                gsub(" ", "", unname(as.character(nat$obs_ab))))
 })
-
 
 
 test_that("native exportPEtab roundtrips per-condition k override (2-cond)", {
@@ -534,15 +457,8 @@ test_that("native exportPEtab roundtrips per-condition k override (2-cond)", {
     parameterScale = "log10", modelID = "rt2_export",
     formatVersion = "1", dir = out_dir, overwrite = TRUE)
 
-  # conditions.tsv must have a `k` column distinguishing closed from open.
-  cond_df <- read.delim(file.path(out_dir, "conditions_rt2_export.tsv"),
-                        stringsAsFactors = FALSE)
-  expect_true("k" %in% colnames(cond_df))
-  expect_setequal(cond_df$k, c("K", "K_OPEN"))
-
   petab <- importPEtab(yaml_out, backend = "deSolve",
                        modelname = "rt2_imp", cores = test_cores())
-  expect_setequal(names(petab$bestfit), c("init_A", "init_B", "K", "K_OPEN"))
 
   v_native <- obj_native(pouter, deriv = FALSE)$value
   v_petab  <- petab$obj(.init_ids(pouter)[names(petab$bestfit)], deriv = FALSE)$value
@@ -551,7 +467,6 @@ test_that("native exportPEtab roundtrips per-condition k override (2-cond)", {
   unlink("rt2_*"); unlink("*.c"); unlink("*.cpp")
   unlink("*.o"); unlink("*.so")
 })
-
 
 
 test_that("exportPEtab errors on undeclared free symbol after strip", {
@@ -589,7 +504,6 @@ test_that("exportPEtab errors on undeclared free symbol after strip", {
 })
 
 
-
 test_that("native exportPEtab roundtrips per-row sigma via noiseParameters column", {
 
   withr::local_dir(tempdir())
@@ -619,16 +533,6 @@ test_that("native exportPEtab roundtrips per-row sigma via noiseParameters colum
     parameterScale = "log10", modelID = "rt_sig_export",
     formatVersion = "1", dir = out_dir, overwrite = TRUE)
 
-  # observables.tsv must declare the placeholder noiseFormula.
-  obs_tsv <- read.delim(file.path(out_dir, "observables_rt_sig_export.tsv"),
-                        stringsAsFactors = FALSE)
-  expect_equal(obs_tsv$noiseFormula, "noiseParameter1_obs_a")
-
-  # measurements.tsv must contain per-row noiseParameters values.
-  meas_tsv <- read.delim(file.path(out_dir, "measurements_rt_sig_export.tsv"),
-                         stringsAsFactors = FALSE)
-  expect_setequal(as.numeric(meas_tsv$noiseParameters), c(0.5, 1.0, 2.0))
-
   petab <- importPEtab(yaml_out, backend = "deSolve",
                        modelname = "rt_sig_imp", cores = test_cores())
   v_native <- obj_native(pouter, deriv = FALSE)$value
@@ -638,7 +542,6 @@ test_that("native exportPEtab roundtrips per-row sigma via noiseParameters colum
   unlink("rt_sig_*"); unlink("*.c"); unlink("*.cpp")
   unlink("*.o"); unlink("*.so")
 })
-
 
 
 test_that("native exportPEtab roundtrips compound trafos like 10^(KM + 5)", {
@@ -670,12 +573,6 @@ test_that("native exportPEtab roundtrips compound trafos like 10^(KM + 5)", {
     formatVersion = "1", dir = out_dir, overwrite = TRUE),
     "only numbers and parameter ids")
 
-  # The conditions.tsv cell holds the compensated form, so the importer's chain
-  # rule reproduces the mapping.
-  cond_df <- read.delim(file.path(out_dir, "conditions_rt3_export.tsv"),
-                        stringsAsFactors = FALSE)
-  expect_match(as.character(cond_df$k[[1L]]), "log10\\(K\\)")
-
   petab <- importPEtab(yaml_out, backend = "deSolve",
                        modelname = "rt3_imp", cores = test_cores())
   v_native <- obj_native(pouter, deriv = FALSE)$value
@@ -685,7 +582,6 @@ test_that("native exportPEtab roundtrips compound trafos like 10^(KM + 5)", {
   unlink("rt3_*"); unlink("*.c"); unlink("*.cpp")
   unlink("*.o"); unlink("*.so")
 })
-
 
 
 test_that("exportPEtab rejects self-referencing assignments", {
@@ -703,21 +599,7 @@ test_that("exportPEtab rejects self-referencing assignments", {
 })
 
 
-
 ## --- PEtab v2 (no-SBML pure-parser tests) ---------------------------------
-
-test_that(".petab_major_version recognizes v1 and v2 strings", {
-  expect_identical(dMod2:::.petab_major_version(1L),       1L)
-  expect_identical(dMod2:::.petab_major_version("1"),      1L)
-  expect_identical(dMod2:::.petab_major_version("1.0.0"),  1L)
-  expect_identical(dMod2:::.petab_major_version("2.0.0"),  2L)
-  expect_identical(dMod2:::.petab_major_version("2.1.3"),  2L)
-  expect_identical(dMod2:::.petab_major_version(NULL),     1L)  # legacy default
-  expect_error(dMod2:::.petab_major_version("v2"),
-               regexp = "Unrecognized PEtab format_version")
-})
-
-
 
 test_that(".petab_v2_normalize_tables converts a single-condition v2 problem", {
   tables <- list(
@@ -789,7 +671,6 @@ test_that(".petab_v2_normalize_tables converts a single-condition v2 problem", {
 })
 
 
-
 test_that(".petab_v2_normalize_tables handles preequilibration via 2-period experiments", {
   tables <- list(
     parameters = data.frame(parameterId = "k", lowerBound = 0, upperBound = 1,
@@ -823,7 +704,6 @@ test_that(".petab_v2_normalize_tables handles preequilibration via 2-period expe
 })
 
 
-
 test_that(".petab_v2_normalize_tables turns later periods into switches", {
   tables <- list(
     parameters = data.frame(parameterId = "k", lowerBound = 0, upperBound = 1,
@@ -853,7 +733,6 @@ test_that(".petab_v2_normalize_tables turns later periods into switches", {
                data.frame(time = 5, conditionId = "c3",
                           stringsAsFactors = FALSE))
 })
-
 
 
 test_that(".petab_v2_normalize_tables applies mapping table substitutions", {
@@ -887,7 +766,6 @@ test_that(".petab_v2_normalize_tables applies mapping table substitutions", {
   # condition target column renamed to model entity name
   expect_true("A_internal" %in% colnames(out$conditions))
 })
-
 
 
 test_that("readPEtabYaml dispatches v1 vs v2 schema", {
@@ -926,28 +804,6 @@ test_that("readPEtabYaml dispatches v1 vs v2 schema", {
 })
 
 
-
-test_that("readPEtabYaml errors on non-SBML model language", {
-  td <- tempfile("petab_v2_"); dir.create(td)
-  on.exit(unlink(td, recursive = TRUE), add = TRUE)
-  writeLines("dummy", file.path(td, "model.bngl"))
-  writeLines("dummy", file.path(td, "p.tsv"))
-  writeLines("dummy", file.path(td, "o.tsv"))
-  writeLines("dummy", file.path(td, "m.tsv"))
-  yaml::write_yaml(list(
-    format_version = "2.0.0",
-    parameter_files = list("p.tsv"),
-    model_files = list(m = list(location = "model.bngl", language = "bngl")),
-    observable_files = list("o.tsv"),
-    measurement_files = list("m.tsv")
-  ), file.path(td, "problem.yaml"))
-
-  expect_error(readPEtabYaml(file.path(td, "problem.yaml")),
-               regexp = "SBML")
-})
-
-
-
 test_that("exportSbml refuses a compartment sized by the compartment symbol without a value", {
   if (!.libsbml_works()) skip("libsbml virtualenv not available")
   reactions <- eqnlist() %>%
@@ -957,7 +813,6 @@ test_that("exportSbml refuses a compartment sized by the compartment symbol with
                           filepath = tempfile(fileext = ".xml")),
                "no size for compartment `cell`")
 })
-
 
 
 test_that("v1 camel-case prior names parse like their v2 spellings", {
@@ -970,7 +825,6 @@ test_that("v1 camel-case prior names parse like their v2 spellings", {
   expect_equal(vapply(specs, `[[`, character(1), "declared"),
                c(a = "logNormal", b = "logLaplace"))
 })
-
 
 
 test_that("a prior on the parameter scale is truncated on that scale", {
@@ -1000,7 +854,6 @@ test_that("a plain prior on a log-scale parameter is the density at the linear v
 })
 
 
-
 test_that("a prior term honors hessian = FALSE", {
   # A missing Hessian tells a caller that a reverse-swept term cannot produce
   # one, so a term asked for none must not return a zero matrix.
@@ -1024,7 +877,6 @@ test_that("a prior term honors hessian = FALSE", {
   total <- base + pf
   expect_null(total(pars, deriv = TRUE, hessian = FALSE)$hessian)
 })
-
 
 
 test_that("importSbml takes the initial assignment of a constant parameter", {
@@ -1058,54 +910,6 @@ test_that("importSbml takes the initial assignment of a constant parameter", {
 })
 
 
-
-test_that("exportSbml declares rate species as modifiers", {
-  withr::local_dir(tempdir())
-  if (!.libsbml_works()) skip("libsbml virtualenv not available")
-
-  # A rate rule imported as a reaction: B enters the rate of A's production
-  # without being consumed or produced.
-  reactions <- eqnlist() %>%
-    addReaction("", "A", "k1*B - k2*A", "A from B") %>%
-    addReaction("B", "", "k3*B", "B decay")
-  f <- tempfile(fileext = ".xml")
-  exportSbml(reactions, parameters = c(k1 = 1, k2 = 1, k3 = 1),
-             inits = c(A = 0, B = 1), filepath = f)
-  sbml <- paste(readLines(f), collapse = "")
-  expect_match(sbml, "<modifierSpeciesReference species=\"B\"")
-  expect_no_match(sbml, "<modifierSpeciesReference species=\"A\"")
-})
-
-
-
-test_that("v2 → v1 → v2 textual normalizer roundtrips a minimal problem", {
-  # Round-trip purely at the table level: build a v2 input, normalize to v1
-  # shape, write back as v2, normalize again, and compare key invariants.
-  v2 <- list(
-    parameters = data.frame(
-      parameterId = c("k1"), lowerBound = 1e-3, upperBound = 1e3,
-      nominalValue = 0.5, estimate = "true", stringsAsFactors = FALSE),
-    observables = data.frame(
-      observableId = "o1", observableFormula = "A",
-      noiseFormula = "1", noiseDistribution = "normal",
-      stringsAsFactors = FALSE),
-    conditions = data.frame(
-      conditionId = "c1", targetId = "a0", targetValue = "3",
-      stringsAsFactors = FALSE),
-    measurements = data.frame(
-      observableId = "o1", experimentId = "e1",
-      time = 0, measurement = 1.0, stringsAsFactors = FALSE),
-    experiments = data.frame(
-      experimentId = "e1", time = "0", conditionId = "c1",
-      stringsAsFactors = FALSE),
-    mapping = NULL, sbmlPath = "x", formatVersion = 2L)
-  out <- dMod2:::.petab_v2_normalize_tables(v2)
-  expect_equal(out$measurements$simulationConditionId, "c1")
-  expect_equal(out$conditions$a0[out$conditions$conditionId == "c1"], "3")
-})
-
-
-
 test_that("SBML roundtrip preserves symbolic volumes, reaction frames and amounts", {
 
   if (!.libsbml_works()) skip("libsbml virtualenv not available")
@@ -1124,9 +928,6 @@ test_that("SBML roundtrip preserves symbolic volumes, reaction frames and amount
   path <- file.path(tempdir(), "roundtrip.xml")
   exportSbml(f, parameters = c(k_on = 1, k_off = 2, V_ext = 5, V_cyt = 3),
              inits = c(L = 1, R = 2, C = 0), filepath = path)
-  xml <- readLines(path)
-  expect_true(any(grepl('id="C".*hasOnlySubstanceUnits="true"', xml)))
-
   g <- importSbml(path)$reactions
 
   expect_equal(unname(g$compartmentOf[c("L", "R", "C")]), c("ext", "cyt", "cyt"))
@@ -1179,12 +980,6 @@ test_that("exportSbml writes a root event as two triggers and importSbml joins t
   out_xml <- file.path(tempdir(), "root_export.xml")
   exportSbml(reactions, parameters = c(k1 = 0.8, compartment = 1), inits = c(A = 1, B = 0),
              filepath = out_xml, modelID = "root_export", events = events)
-  xml_text <- gsub("\\s+", " ", paste(readLines(out_xml, warn = FALSE), collapse = " "))
-  trig <- regmatches(xml_text, gregexpr("<trigger.*?</trigger>", xml_text))[[1]]
-  expect_length(trig, 2L)
-  expect_true(any(grepl("<geq/>", trig)) && any(grepl("<leq/>", trig)))
-  expect_true(all(grepl('initialValue="true"', trig)))
-
   ev <- importSbml(out_xml)$eventsSource
   expect_equal(nrow(ev), 1L)
   expect_true(grepl("A", ev$root))

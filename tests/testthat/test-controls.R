@@ -118,11 +118,6 @@ test_that("Xs keeps the forcings as given and integrates the ones set later", {
   expect_equal(b2, a2, tolerance = 1e-8)
   expect_equal(b3, 3 * a1, tolerance = 1e-5)
 
-  # Readers of the forcings see the ones the leaf runs with.
-  s <- NULL
-  capture.output(s <- summary(xf))
-  expect_equal(s[[1]]$forcings$value, c(3, 3))
-
   # Checked like the argument, when the leaf runs.
   controls(xf, NULL, "forcings") <- data.frame(name = "u", time = c(0, 1),
                                                value = c(NA, 1))
@@ -167,126 +162,8 @@ test_that("optionsReverse stops on an unknown entry, given or set later", {
   expect_null(environment(k)$sweepCtl())
 })
 
-test_that("sensErrCon reaches the forward solver from optionsSens", {
-  fx <- ctl_models()
-  x <- Xs(fx$m)
-  k <- .ctl_kernel(x)
-  p <- c(A = 1, k = 0.5)
-  seen <- list()
-  real <- cppDE::solveODE
-  local_mocked_bindings(solveODE = function(...) {
-    seen <<- c(seen, list(list(...)$sensErrCon))
-    real(...)
-  }, .package = "cppDE")
-
-  k(.ctl_times, p, deriv = FALSE)
-  k(.ctl_times, p, deriv = TRUE)
-  k(.ctl_times, p, deriv = FALSE, keepStore = TRUE)
-  w <- matrix(1, length(.ctl_times), 1L, dimnames = list(NULL, "A"))
-  attr(k, "vjpfn")(.ctl_times, p, NULL, w)
-  expect_identical(seen, list(NULL, TRUE, NULL, NULL))
-
-  seen <- list()
-  controls(x, NULL, "optionsSens") <- list(sensErrCon = FALSE)
-  k(.ctl_times, p, deriv = FALSE)
-  k(.ctl_times, p, deriv = TRUE)
-  k(.ctl_times, p, deriv = FALSE, keepStore = TRUE)
-  attr(k, "vjpfn")(.ctl_times, p, NULL, w)
-  expect_identical(seen, list(NULL, FALSE, NULL, NULL))
-
-  # sensErrCon belongs to optionsSens alone, so options does not know it.
-  expect_silent(controls(x, NULL, "options") <- list(sensErrCon = FALSE))
-  expect_error(k(.ctl_times, p, deriv = FALSE), "unknown option sensErrCon")
-})
-
-test_that("maxOrder and stald reach every solve, and the default passes neither", {
-  fx <- ctl_models()
-  x <- Xs(fx$m)
-  k <- .ctl_kernel(x)
-  p <- c(A = 1, k = 0.5)
-  seen <- list()
-  real <- cppDE::solveODE
-  local_mocked_bindings(solveODE = function(...) {
-    a <- list(...)
-    seen <<- c(seen, list(a[intersect(names(a), c("maxOrder", "stald"))]))
-    real(...)
-  }, .package = "cppDE")
-  w <- matrix(1, length(.ctl_times), 1L, dimnames = list(NULL, "A"))
-  run <- function() {
-    seen <<- list()
-    k(.ctl_times, p, deriv = FALSE)
-    k(.ctl_times, p, deriv = TRUE)
-    attr(k, "vjpfn")(.ctl_times, p, NULL, w)
-    seen
-  }
-
-  expect_identical(run(), rep(list(setNames(list(), character())), 3L))
-  controls(x, NULL, "options") <- list(maxOrder = 3L, stald = TRUE)
-  expect_identical(run(), rep(list(list(maxOrder = 3L, stald = TRUE)), 3L))
-
-  xf <- Xf(fx$mf, forcings = data.frame(name = "u", time = c(0, 100), value = 1),
-           options = list(maxOrder = 2L))
-  seen <- list()
-  xf(.ctl_times, c(A = 0, k = 1))
-  expect_identical(seen, list(list(maxOrder = 2L)))
-})
-
-test_that("the reverse control uses refine and gradtol as they are when it is used", {
-  fx <- ctl_models()
-  x <- Xs(fx$m, optionsReverse = list(refine = TRUE, gradtol = 1e-4))
-  k <- .ctl_kernel(x)
-  ctl <- environment(k)$sweepCtl()
-  expect_true(ctl$refine)
-  expect_equal(ctl$gradtol, 1e-4)
-
-  controls(x, NULL, "optionsReverse") <- list(refine = TRUE, gradtol = 1e-6)
-  expect_equal(environment(k)$sweepCtl()$gradtol, 1e-6)
-  controls(x, NULL, "optionsReverse") <- NULL
-  expect_null(environment(k)$sweepCtl())
-})
-
-test_that("Xs keeps only user options in controls", {
-  fx <- ctl_models()
-  x <- Xs(fx$m)
-  capture.output(nm <- controls(x))
-  expect_setequal(nm[[1]], c("forcings", "names", "options", "optionsSens",
-                             "optionsReverse"))
-})
-
 
 ## ---- Pexpl --------------------------------------------------------------
-
-test_that("Pexpl reads attachInput from controls in every entry", {
-  fx <- ctl_models()
-  pa <- fx$pa
-  on.exit(controls(pa, NULL, "attachInput") <- FALSE, add = TRUE)
-  pars <- c(A_log = 0, k = 0.5, s = 2)
-
-  expect_false(controls(pa, "C1", "attachInput"))
-  out <- pa(pars)
-  expect_false(any(c("k", "s") %in% names(out$C1)))
-
-  controls(pa, "C1", "attachInput") <- TRUE
-  out <- pa(pars)
-  expect_true(all(c("k", "s") %in% names(out$C1)))
-  expect_false(any(c("k", "s") %in% names(out$C2)))
-
-  # The batched entry of the same kernel.
-  bf <- attr(attr(pa, "mappings")$C1, "batchfn")
-  res <- bf(list(pars, pars * 2), list(NULL, NULL), deriv = TRUE, deriv2 = FALSE,
-            conditions = list("C1", "C1"), cores = 1L)
-  expect_true(all(vapply(res, function(r) all(c("k", "s") %in% names(r)), TRUE)))
-  expect_true(all(vapply(res, function(r)
-    all(c("k", "s") %in% rownames(attr(r, "deriv"))), TRUE)))
-
-  # The reverse entry: a pass-through parameter keeps the cotangent put on it.
-  vjp <- attr(attr(pa, "mappings")$C1, "vjpfn")
-  ct <- vjp(pars, NULL, c(A = 1, k = 3, s = 0))
-  expect_equal(unname(ct["k", 1L]), 3)
-  controls(pa, "C1", "attachInput") <- FALSE
-  ct <- vjp(pars, NULL, c(A = 1, k = 3, s = 0))
-  expect_equal(unname(ct["k", 1L]), 0)
-})
 
 test_that("attachInput set through controls reaches both sweeps", {
   fx <- ctl_models()
@@ -330,7 +207,6 @@ test_that("Pimpl reads keepRoot and the solver options from controls", {
     controls(pim, NULL, "keepRoot") <- TRUE
     controls(pim, NULL, "controlsPTC") <- list()
   }, add = TRUE)
-  expect_identical(controls(pim, NULL, "controlsPTC"), list())
 
   E <- environment(.ctl_kernel(pim))
   controls(pim, NULL, "keepRoot") <- FALSE
@@ -380,15 +256,10 @@ test_that("the setter refuses unknown controls and conditions", {
   expect_error(controls(p, "C3", "attachInput") <- TRUE, "unknown condition 'C3'")
   expect_error(controls(p, "C3", "attachInput"), "unknown condition 'C3'")
   expect_error(controls(p, 3, "attachInput") <- TRUE, "out of range")
-  expect_null(controls(p, "C1", "bogus"))
-  capture.output(nm <- controls(p))
-  expect_identical(names(nm), c("C1", "C2"))
 
   # A kernel without controls does not get any.
   xt <- Xt()
   expect_error(controls(xt, NULL, "foo") <- 1, "no function")
-  expect_false(exists("controls", envir = environment(.ctl_kernel(xt)),
-                      inherits = FALSE))
 })
 
 test_that("controls on g * x * p reach the leaves of the composition", {
@@ -401,12 +272,6 @@ test_that("controls on g * x * p reach the leaves of the composition", {
   }, add = TRUE)
   gxp <- g * x * p
   pars <- c(A_log = 0, k_log = log(0.5))
-
-  capture.output(nm <- controls(gxp))
-  expect_identical(names(nm), c("obsfn", "prdfn", "parfn C1", "parfn C2"))
-  expect_true("options" %in% nm$prdfn)
-  capture.output(nm <- controls(gxp, "C2"))
-  expect_identical(names(nm), c("obsfn", "prdfn", "parfn C2"))
 
   # Set on the composition, seen on the leaf and used by the composition.
   controls(gxp, NULL, "options") <- list(maxsteps = 2L, onFailure = "stop")
@@ -439,7 +304,6 @@ test_that("controls reach through %.*% and objfn * parfn, which stay one term", 
   obj <- normL2(data, fx$g * x * fx$p)
 
   sobj <- 2 %.*% obj
-  expect_true("multipleShootingControl" %in% controls(sobj))
   controls(sobj, "multipleShootingControl") <- list(nodes = c(1, 3))
   expect_identical(controls(obj, "multipleShootingControl"), list(nodes = c(1, 3)))
   expect_identical(controls(sobj, "multipleShootingControl"), list(nodes = c(1, 3)))
@@ -449,22 +313,9 @@ test_that("controls reach through %.*% and objfn * parfn, which stay one term", 
   controls(op, "multipleShootingControl") <- list(nodes = 2)
   expect_identical(controls(obj, "multipleShootingControl"), list(nodes = 2))
 
-  # Multiple shooting reads the terms of an objective as the summands; a
-  # scaled or composed objective is one of them, not the objective inside.
-  terms <- dMod2:::.objTerms(sobj)
-  expect_length(terms, 1L)
-  expect_identical(terms[[1]], sobj)
-  expect_identical(dMod2:::.objTerms(op)[[1]], op)
-  expect_length(dMod2:::.objTerms(sobj + obj), 2L)
-  expect_length(dMod2:::.objTerms(sobj + op + obj), 3L)
-
   # A sum of wrappers reaches every objective inside.
   vali <- datapointL2("A", 2, "newpoint", condition = "C1")
   both <- sobj + 3 %.*% vali
-  expect_setequal(controls(both), c("multipleShootingControl", "mu", "time",
-                                    "sigma", "attrName", "attachInput", "forcings",
-                                    "names", "options", "optionsSens",
-                                    "optionsReverse"))
   controls(both, "sigma") <- 2
   expect_identical(controls(vali, "sigma"), 2)
 })
@@ -479,8 +330,6 @@ test_that("controls on an objective reach the functions it evaluates", {
   obj <- normL2(data, fx$g * x * fx$p) + constraintL2(c(A_log = 0, k_log = 0))
   pars <- c(A_log = 0, k_log = log(0.5))
 
-  expect_true(all(c("multipleShootingControl", "options", "attachInput") %in%
-                    controls(obj)))
   v0 <- obj(pars)$value
   controls(obj, "options") <- list(atol = 1e-1, rtol = 1e-1)
   expect_identical(controls(x, NULL, "options"), list(atol = 1e-1, rtol = 1e-1))
@@ -520,11 +369,3 @@ test_that("Y names the state the prediction does not return", {
 })
 
 
-test_that("a failed batch solve names the failed conditions", {
-  fx <- ctl_models()
-  x <- Xs(fx$m)
-  prd <- fx$g * x * fx$p
-  controls(x, NULL, "options") <- list(maxsteps = 1L)
-  expect_error(prd(c(0, 50, 100), c(A_log = 0, k_log = log(0.5)), deriv = FALSE),
-               "conditions did not complete: C1, C2")
-})

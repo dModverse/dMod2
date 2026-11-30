@@ -1,7 +1,7 @@
 Package: dMod2
 Type: Package
 Title: Parameter Estimation in Dynamical Models
-Version: 0.18.0
+Version: 0.18.1
 Date: 2026-11-25
 Authors@R: c(
     person("Simon", "Beyer", email = "simon.beyer@fdm.uni-freiburg.de",
@@ -27,7 +27,7 @@ Imports:
     cOde,
     methods,
     tools,
-    cppDE (>= 0.13.16),
+    cppDE (>= 0.13.17),
     ggplot2 (>= 3.5.0),
     parallel,
     parallelly,
@@ -73,6 +73,7 @@ SystemRequirements: C++17 compiler; Python (>= 3.10) with SymPy, NumPy and
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 LinkingTo: 
+    cppDE,
     Matrix,
     Rcpp
 Config/roxygen2/version: 8.1.1

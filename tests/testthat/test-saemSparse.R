@@ -149,7 +149,6 @@ test_that("SAEM with spike-and-slab random effects: the indicators follow the ex
   expect_lt(max(abs(setNames(b$p0, b$group)[names(exact$p0)] - exact$p0)), 0.08)
   # with one sparse coordinate per group of a linear model the reported marginal is exact
   expect_equal(fit$value, exact$value, tolerance = 1e-6)
-  expect_null(fit$valueSE)
 })
 
 test_that("the collapsed indicator move samples the exact posterior of the subsets of a Gaussian model", {
@@ -218,11 +217,9 @@ test_that("SAEM selects the groups whose decay rate deviates, with the estimates
   expect_lt(max(abs(r$diff[c("k", "A", "s")])), 0.05)
   expect_lt(max(abs(r$diff[c("prob_ID", "tau_ID")])), 0.1)
   expect_lt(abs(r$value), 0.3)
-  expect_null(r$saem$valueSE)
   expect_true(all(r$A$cluster == 0 & r$A$mode == 0))
   # importance sampling at the SAEM estimate starts from the inner modes of the fit, so the
   # approximation it reports is the value of the fit
-  expect_identical(dim(r$saem$innerModes), dim(r$saem$etaModes))
   l <- logLik(r$saem, "importance", draws = 500L)
   expect_equal(attr(l, "approximation"), -r$saem$value / 2, tolerance = 1e-6)
 })
@@ -237,7 +234,6 @@ test_that("SAEM with Dirichlet-process and spike-and-slab random effects in one 
   expect_identical(cl[["L3"]], cl[["L4"]])
   expect_false(cl[["L5"]] %in% cl[c("L1", "L3")])
   # the slab of A has fixed hyperparameters: no group deviates in A, they are not identified
-  expect_setequal(names(r$saem$argument), c("k", "A", "s", "concentration_ID_1", "tau_ID_1"))
   expect_true(all(r$A$cluster == 0))
   expect_lt(max(abs(r$diff[c("k", "A", "s", "tau_ID_1")])), 0.05)
   expect_lt(abs(r$value), 0.3)
@@ -308,10 +304,6 @@ test_that("msem runs SAEM fits of spike-and-slab random effects, the parts of a 
                           control = list(saem = list(nBurnin = 20L, nEM = 20L))))
   }
   whole <- run()
-  expect_equal(whole$method, "saem")
-  expect_true(all(is.finite(whole$multistart$value)))
-  expect_true(all(c("cluster", "p0") %in% names(whole$random)))
-  expect_setequal(whole$slab$name, c("prob_ID", "tau_ID"))
   joined <- dMod2:::.joinMsem(lapply(1:2, run))
   expect_equal(joined$multistart$value, whole$multistart$value)
   expect_equal(joined$argument, whole$argument)

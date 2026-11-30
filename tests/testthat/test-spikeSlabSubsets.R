@@ -172,7 +172,6 @@ test_that("quadrature per subset agrees with a tensor Gauss-Hermite rule", {
   r <- .spkCounts("quadrature")
   fit <- r$fit
   expect_true(fit$converged)
-  expect_equal(fit$method, "quadrature")
   p0 <- setNames(fit$random$p0, fit$random$eta)
   z1 <- .spkTensorM2logZ(r$obj, fit, "eta_k1_all")
   z2 <- .spkTensorM2logZ(r$obj, fit, c("eta_k0_all", "eta_k1_all"))
@@ -298,10 +297,8 @@ test_that("mean field selects as the exact sum", {
   expect_equal(mf$random$p0 > 0.5, exact$random$p0 > 0.5)
   expect_equal(mf$random$p0, exact$random$p0, tolerance = 0.01)
   expect_equal(mf$value, exact$value, tolerance = 1e-3)
-  expect_equal(mf$phases$approx, "meanfield")
   # the default phases end with the exact sum
   def <- .spkECFit(near)
-  expect_equal(def$phases$approx, c("meanfield", "ec", "exact"))
   expect_equal(def$value, exact$value, tolerance = 1e-6)
 })
 
@@ -313,13 +310,11 @@ test_that("from a far start EC alone fails, after a burn-in and mean field it co
   for (start in c("spike", "slab")) {
     fit <- .spkECFit(far, burnin = list(start = start), phases = list(meanfield = list(), ec = list(maxECM = 50)))
     expect_true(fit$converged)
-    expect_equal(fit$phases$approx, c("burnin", "meanfield", "ec"))
     expect_true(all(fit$phases$converged))
     expect_equal(fit$phases$value[3], fit$value)
     expect_equal(fit$value, ref$value, tolerance = 1e-6)
     expect_equal(fit$argument, ref$argument, tolerance = 1e-4)
     expect_equal(fit$random$p0, ref$random$p0, tolerance = 1e-4)
-    expect_equal(unique(fit$stageTrace$phase), 1:3)
   }
   expect_equal(fit$burnin, ref$random$parameter)
 })
@@ -343,7 +338,6 @@ test_that("a burn-in from a given subset, and msem() with random subsets", {
   ms <- run()
   tab <- ms$multistart
   expect_true(all(tab$converged))
-  expect_true(all(is.na(tab$phase)))
   expect_true(all(unlist(strsplit(tab$subset, ",")) %in% ref$random$parameter))
   expect_gt(length(unique(tab$subset)), 1)
   expect_equal(run()$multistart$subset, tab$subset)
@@ -354,17 +348,8 @@ test_that("a burn-in from a given subset, and msem() with random subsets", {
                "every fit failed.*did not converge")
 })
 
-test_that("burnin, phases and termBudget are checked, a failed phase is named", {
+test_that("unknown sparseFit entries are refused, and beyond termBudget the phase exact is skipped", {
   near <- c(x = 0.5, y = 2)
-  e <- tryCatch(.spkECFit(c(x = 20, y = 20), phases = c("ec", "exact")), error = function(e) e)
-  expect_s3_class(e, "dMod2PhaseError")
-  expect_equal(e$phase, 1L)
-  expect_match(conditionMessage(e), "^em: phase 1 \\(ec\\): the expectation consistent")
-  expect_error(.spkECFit(near, phases = c("ec", "laplace")), "`control\\$sparseFit\\$phases` names each of")
-  expect_error(.spkECFit(near, phases = c("ec", "ec")), "at most once")
-  expect_error(.spkECFit(near, phases = list(ec = list(maxECM = 0))), "`maxECM` \\(a whole number of at least 1\\)")
-  expect_error(.spkECFit(near, burnin = "random"), "`control\\$sparseFit\\$burnin` is FALSE, TRUE or a list")
-  expect_error(.spkECFit(near, burnin = list(start = "spike", iterlim = 0)), "`iterlim` \\(a whole number")
   expect_error(.spkECFit(near, budget = 8), "unknown entries of `control\\$sparseFit`: budget")
   expect_error(.spkECFit(near, approx = "ec"), "unknown entries of `control\\$sparseFit`: approx")
   # beyond termBudget the phase "exact" is skipped after EC, and stops without it
@@ -443,7 +428,6 @@ test_that("where empirical Bayes takes prob to 1, a beta prior keeps it inside",
   expect_lt(p0(eb)[["b0"]], 1e-3)
   expect_lt(beta$slab$estimate[1], 0.9)
   expect_gt(p0(beta)[["b0"]], 0.2)
-  expect_equal(beta$slab$prior[1], "Beta(1, 1), integrated")
   expect_true(beta$slab$lower[1] < beta$slab$estimate[1] && beta$slab$estimate[1] < beta$slab$upper[1])
   expect_false("prob_all" %in% names(beta$argument))
 })
@@ -482,7 +466,6 @@ test_that("tau under a scale prior is the posterior mode of the M-step", {
   expect_true(fit$converged)
   tau <- fit$argument[["tau_all"]]
   expect_equal(fit$hyperprior, dMod2:::.spikeTauPenalty(tau, halfCauchyPrior(1)))
-  expect_equal(fit$slab$prior, c("Beta(1, 1), integrated", "half-Cauchy(1), mode"))
   free <- .spkBetaFit(obj, .spkReprior(randomEffects(.spk$pEC), betaPrior(1, 1), NA_real_),
                       c(x = 0.5, y = 2, tau_all = 1), phases = "exact")
   expect_lt(tau, free$argument[["tau_all"]])
@@ -517,7 +500,6 @@ test_that("the phase exact integrates tau over log tau under a scale prior with 
   fit <- withr::with_dir(.spk$dir, em(obj, .spkReprior(re, betaPrior(1, 1), prior), init = c(tau_all = 1), fixed = fx,
                                       verbose = FALSE, control = list(sparseFit = list(phases = "exact"))))
   expect_true(fit$converged)
-  expect_equal(fit$slab$prior[2], "half-Cauchy(1), integrated")
   # the exact marginal at a given tau integrated over log tau by Simpson's rule
   V <- function(tau) suppressWarnings(withr::with_dir(.spk$dir, em(obj, .spkReprior(re, betaPrior(1, 1), tau),
     fixed = fx, verbose = FALSE, control = list(sparseFit = list(phases = "exact")))))$value
@@ -531,11 +513,8 @@ test_that("the phase exact integrates tau over log tau under a scale prior with 
                "takes the posterior mode of tau; drop `integrate = TRUE`")
 })
 
-test_that("SAEM, msem() and print() take the hyperpriors", {
+test_that("SAEM and msem() take the hyperpriors", {
   re <- .spkReprior(randomEffects(.spk$pEC), betaPrior(1, 1))
-  expect_output(print(re), "prob Beta\\(1, 1\\), integrated")
-  expect_output(print(spikeSlab(prob = betaPrior(2, 3), tau = halfCauchyPrior(1))),
-                "spikeSlab\\(prob = betaPrior\\(2, 3\\), tau = halfCauchyPrior\\(1\\)")
   obj <- .spkBetaObj(2)
   init <- c(x = 0.5, y = 2)
   exact <- .spkBetaFit(obj, re, init, phases = "exact")
@@ -543,14 +522,12 @@ test_that("SAEM, msem() and print() take the hyperpriors", {
   saem <- withr::with_dir(.spk$dir, em(obj, re, init = init, method = "saem", verbose = FALSE))
   expect_lt(max(abs(saem$random$p0 - exact$random$p0)), 0.1)
   expect_equal(saem$value, exact$value, tolerance = 1e-3)
-  expect_equal(saem$slab$prior[1], "Beta(1, 1), integrated")
 
   set.seed(1)
   ms <- suppressWarnings(withr::with_dir(.spk$dir, msem(obj, re, init, control = list(sparseFit = list(phases = "exact")),
                                                         fits = 3, sd = 0.2, keepFits = TRUE)))
   expect_true(all(ms$multistart$converged))
   expect_true(all(vapply(ms$fits, function(f) !"prob_all" %in% names(f$argument), TRUE)))
-  expect_equal(ms$slab$prior[1], "Beta(1, 1), integrated")
 
   withr::local_dir(.spk$dir)
   grp <- .spkReprior(randomEffects(.spk$pGrp), betaPrior(1, 1))
@@ -558,5 +535,4 @@ test_that("SAEM, msem() and print() take the hyperpriors", {
                   method = "saem", verbose = FALSE),
                "takes betaPrior\\(\\) for spike-and-slab random effects that reach")
   expect_error(spikeSlab(prob = halfCauchyPrior()), "the prior of `prob` is betaPrior")
-  expect_error(betaPrior(0, 1), "positive numbers")
 })

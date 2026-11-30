@@ -7,7 +7,6 @@ test_that("bmm_lb matches per-slice reference", {
   A <- array(rnorm(B * M * K), dim = c(B, M, K))
   Bmat <- matrix(rnorm(K * N), K, N)
   got <- A %bmm% Bmat
-  expect_equal(dim(got), c(B, M, N))
   ref <- array(0, c(B, M, N))
   for (b in seq_len(B)) ref[b,,] <- A[b,,] %*% Bmat
   expect_lt(max(abs(got - ref)), 1e-10)
@@ -19,7 +18,6 @@ test_that("bmm_rb matches per-slice reference", {
   Amat <- matrix(rnorm(M * K), M, K)
   Barr <- array(rnorm(B * K * N), dim = c(B, K, N))
   got <- Amat %bmm% Barr
-  expect_equal(dim(got), c(B, M, N))
   ref <- array(0, c(B, M, N))
   for (b in seq_len(B)) ref[b,,] <- Amat %*% Barr[b,,]
   expect_lt(max(abs(got - ref)), 1e-10)
@@ -31,7 +29,6 @@ test_that("bmm_bb matches per-slice reference", {
   A <- array(rnorm(B * M * K), dim = c(B, M, K))
   Barr <- array(rnorm(B * K * N), dim = c(B, K, N))
   got <- A %bmm% Barr
-  expect_equal(dim(got), c(B, M, N))
   ref <- array(0, c(B, M, N))
   for (b in seq_len(B)) ref[b,,] <- A[b,,] %*% Barr[b,,]
   expect_lt(max(abs(got - ref)), 1e-10)

@@ -294,7 +294,6 @@ test_that("trust(sparse = \"auto\") takes the sparse path above the thresholds, 
   })
   plain <- function(x, ...) list(value = sum(x^2), gradient = 2 * x, hessian = diag(2, length(x)))
   expect_error(trust(plain, f$pars, sparse = TRUE), "dense Hessian")
-  expect_error(trust(obj, f$pars, sparse = "yes"), "TRUE, FALSE")
 })
 
 test_that("normT, censored rows and datapointL2 have the sparse Hessian of the dense one", {

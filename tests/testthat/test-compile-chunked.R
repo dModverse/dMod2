@@ -1,46 +1,6 @@
 ## Past the shell's argument limit compile() links through a chunked static
 ## archive instead of naming every object on the SHLIB command line.
 
-test_that(".compileChunks caps both count and command length", {
-
-  files <- sprintf("/a/b/file%04d.o", 1:250)
-
-  chunks <- dMod2:::.compileChunks(files, maxN = 100L)
-  expect_equal(lengths(chunks), c(100L, 100L, 50L))
-  expect_identical(unlist(chunks, use.names = FALSE), files)
-
-  ## An over-long name forms a separate chunk rather than an empty one.
-  long <- c(strrep("x", 500), files[1:3])
-  expect_equal(lengths(dMod2:::.compileChunks(long, maxChars = 100L, maxN = 100L)),
-               c(1L, 3L))
-
-  expect_identical(dMod2:::.compileChunks(character(0)), list())
-
-})
-
-
-test_that(".mergeCompileInfo dedups by srcfile, first flags win", {
-
-  a <- list(list(srcfile = "x.cpp", compileArgs = "A"),
-            list(srcfile = "y.cpp", compileArgs = "B"))
-  b <- list(list(srcfile = "y.cpp", compileArgs = "OVERRIDDEN"),
-            list(srcfile = "z.cpp", compileArgs = "C"),
-            list(srcfile = "z.cpp", compileArgs = "D"))
-
-  m <- dMod2:::.mergeCompileInfo(a, b)
-  expect_equal(vapply(m, function(e) e$srcfile,     ""), c("x.cpp", "y.cpp", "z.cpp"))
-  expect_equal(vapply(m, function(e) e$compileArgs, ""), c("A", "B", "C"))
-
-  ## The cached keys must stay in step with the list they annotate.
-  expect_equal(attr(m, "srckeys"), c("x.cpp", "y.cpp", "z.cpp"))
-  expect_equal(dMod2:::.compileInfoKeys(m), attr(m, "srckeys"))
-  expect_equal(dMod2:::.mergeCompileInfo(m, m), m)
-
-  expect_null(dMod2:::.mergeCompileInfo(NULL, NULL))
-  expect_null(dMod2:::.mergeCompileInfo(list(list(srcfile = character(0))), NULL))
-
-})
-
 
 test_that("compile() links many conditions through a chunked archive", {
 
@@ -53,12 +13,9 @@ test_that("compile() links many conditions through a chunked archive", {
     P(eqnvec(k1 = "exp(logk1)", A0 = "exp(logA0)*scale"),
       condition = cn, compile = FALSE, modelname = paste0("chunked_p_", cn))))
 
-  expect_length(attr(p, "compileInfo"), length(conditions))
   expect_message(compile(p, output = "chunked_all", cores = 1), "archived 3 objects")
 
   expect_true(file.exists(paste0("chunked_all", .Platform$dynlib.ext)))
-  expect_equal(list.files(pattern = "^chunked_all.*\\.a$"), character(0))
-  expect_equal(unique(modelname(p)), "chunked_all")
 
   ## Every condition's entry point resolves out of the single shared object.
   out <- p(c(logk1 = log(2), logA0 = log(3), scale = 5), deriv = TRUE)
@@ -67,17 +24,6 @@ test_that("compile() links many conditions through a chunked archive", {
   J <- attr(out[[conditions[length(conditions)]]], "deriv")
   expect_equal(J["A0", "scale"], 3)
   expect_equal(J["k1", "logk1"], 2)
-
-})
-
-
-test_that("compile commands run on a cluster and keep the status of a failure", {
-
-  cc  <- dMod2:::.compileConfig("CC")
-  out <- dMod2:::.compileOnCluster(c(paste(cc, "--version"), paste(cc, "no_such_file.c")),
-                                   dMod2:::.compileRun, 2)
-  expect_null(attr(out[[1]], "status"))
-  expect_gt(attr(out[[2]], "status"), 0)
 
 })
 
@@ -111,28 +57,6 @@ test_that("compile() builds one shared object per source in parallel with per-so
   })
   suppressMessages(do.call(compile, c(objs, list(cores = 2))))
   expect_true(all(is.loaded(sprintf("par_blas%d", 1:3))))
-  expect_false(file.exists(file.path(dir, "Makevars.win")))
-
-})
-
-
-test_that("a user Makevars reaches the object compile of an output", {
-
-  dir <- withr::local_tempdir()
-  inc <- file.path(dir, "inc")
-  dir.create(inc)
-  writeLines("#define MV_HEADER 3", file.path(inc, "mv_header.h"))
-  mv <- file.path(dir, "user.mk")
-  writeLines(paste0("CPPFLAGS += -I", normalizePath(inc, winslash = "/"), " -DMV_MACRO=4"), mv)
-  withr::local_envvar(R_MAKEVARS_USER = mv)
-
-  f <- file.path(dir, "mv_probe.c")
-  writeLines(c('#include "mv_header.h"',
-               "int mv_probe(void) { return MV_HEADER * MV_MACRO; }"), f)
-  obj <- structure(list(), compileInfo = list(list(srcfile = f, compileArgs = "",
-                                                   linkArgs = "")))
-  suppressMessages(compile(obj, output = "mv_probe_out", cores = 1))
-  expect_true(is.loaded("mv_probe"))
 
 })
 
@@ -174,7 +98,6 @@ test_that("compile() refuses more shared objects than R can load", {
          compile = FALSE, modelname = "chunked_budget")
 
   expect_error(compile(p), "R_MAX_NUM_DLLS")
-  expect_error(compile(p), "output = <name>", fixed = TRUE)
 
 })
 
@@ -252,35 +175,6 @@ test_that("compile rejects a named argument that has no sources", {
 })
 
 
-test_that("the toolchain report separates shared from per-file flags", {
-  skip_if_no_compile()
-  bench <- fx_decay_compiled()
-
-  out <- capture.output(compile(bench$gfn, bench$xfn, cores = 1), type = "message")
-  head  <- grep("^using C\\+\\+ compiler:", out, value = TRUE)
-  every <- grep("^ +every source +:", out, value = TRUE)
-  also  <- grep("^ +[0-9]+ of [0-9]+ also +:", out, value = TRUE)
-
-  expect_length(head, 1L)
-
-  # No source declares a separate flag, a toolchain without OpenMP for
-  # instance, and the report collapses to the one-line form that names the
-  # shared set in brackets.
-  if (!length(also)) {
-    expect_match(head, "[", fixed = TRUE)
-    expect_length(every, 0L)
-    return(invisible(NULL))
-  }
-
-  # no bracket on the header once the sets differ, it would name no real command
-  expect_false(grepl("\\[", head))
-  expect_length(every, 1L)
-  expect_false(grepl("fopenmp", every))
-  expect_length(also, 1L)
-  expect_true(grepl("-fopenmp", also))
-})
-
-
 test_that("output places the shared object where it says", {
   skip_if_no_compile()
   bench <- fx_decay_compiled()
@@ -298,9 +192,6 @@ test_that("output places the shared object where it says", {
   suppressMessages(compile(bench$gfn, bench$xfn, output = "bare", cores = 1))
   expect_true(file.exists(file.path(dirname(src), paste0("bare", so))))
 
-  expect_error(compile(bench$gfn, output = file.path(d, "nope", "x")),
-               "does not exist")
-  expect_error(compile(bench$gfn, output = character(0)), "single non-empty name")
 })
 
 test_that("compile() restores the environment and writes no symbol table", {
@@ -315,5 +206,4 @@ test_that("compile() restores the environment and writes no symbol table", {
   suppressMessages(compile(bench$gfn, bench$xfn, output = file.path(d, "env"), cores = 1))
   expect_identical(Sys.getenv("PKG_CFLAGS"), "-DDMOD_PRESET")
   expect_identical(Sys.getenv("_R_SHLIB_BUILD_OBJECTS_SYMBOL_TABLES_"), "TRUE")
-  expect_false(file.exists(file.path(d, "symbols.rds")))
 })

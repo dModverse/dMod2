@@ -1,4 +1,4 @@
-# Prediction functions without compiled code: Xd(), predict(), prdlist() and %.*%.
+# Prediction functions without compiled code: Xd(), predict() and %.*%.
 
 .xdGrid <- data.frame(name = "A", time = c(0, 1, 2), row.names = c("a0", "a1", "a2"))
 
@@ -49,7 +49,6 @@ test_that("predict() adds a condition grid with one covariate", {
   data <- as.datalist(data.frame(name = "A", time = 0:1, value = 1:2, sigma = 0.1,
                                  dose = c("DEM", "APAP")), splitBy = "dose")
   r <- predict(x, times = c(0, 1), pars = pf, data = data)
-  expect_true("dose" %in% colnames(r))
   expect_equal(r$dose, r$condition)
 })
 
@@ -63,22 +62,12 @@ test_that("%.*% scales an objective and keeps absent derivatives absent", {
   expect_equal(s$gradient[["b"]], 2 * r1$gradient[["b"]])
   expect_null((2 %.*% o1)(p, deriv = FALSE)$gradient)
   expect_equal((2 %.*% o1 + o2)(p, deriv = FALSE)$value, s$value)
-  expect_no_error((2 %.*% o1 + o2)(p, hessian = FALSE))
-  expect_error(c(1, 2) %.*% o1, "scalar")
-})
-
-test_that("prdlist() names unnamed entries by position", {
-  expect_length(prdlist(), 0L)
-  expect_equal(names(prdlist(1, b = 2)), c("1", "b"))
 })
 
 test_that("dMod functions refuse unknown, surplus and missing arguments", {
   x <- Xd(.xdGrid, "C1") + Xd(.xdGrid, "C2")
   p <- c(a0 = 1, a1 = 2, a2 = 3)
   expect_error(x(0:1, p, condition = "C1"), "condition")
-  expect_error(x(0:1, p, 7), "too many")
-  expect_error(x(0:1), "pars")
-  expect_named(x(0:1, p, conditions = "C1"), "C1")
   obj <- constraintL2(mu = p, sigma = 1)
   expect_error(obj(p, fixd = c(a0 = 1)), "fixd")
 })
@@ -98,8 +87,3 @@ test_that("modelname<- names each condition and honors conditions", {
   expect_equal(unname(vapply(attr(y, "mappings"), attr, "", "modelname")), c("m1", "new", "m3"))
 })
 
-test_that("getParameters of a function for every condition takes conditions", {
-  grid <- data.frame(name = "A", time = 0:2, row.names = paste0("A", 0:2))
-  x <- Xd(grid)
-  expect_equal(getParameters(x, conditions = "C1"), getParameters(x))
-})

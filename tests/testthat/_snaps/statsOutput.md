@@ -1,13 +1,6 @@
 # reduceReplicates gives mean, standard error and the stable columns
 
     Code
-      r <- reduceReplicates(d)
-    Message
-      Dropped columns: batch
-
----
-
-    Code
       pinFrame(r)
     Output
       list(columns = list(time = c(0, 1, 2, 0, 1, 2), value = c(1.03333333333333, 

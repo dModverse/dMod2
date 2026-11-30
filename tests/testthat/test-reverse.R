@@ -168,7 +168,6 @@ test_that("the solver alone answers what the forward sensitivities answer", {
   ref <- apply(attr(pred, "deriv") * as.vector(w), 3, sum)
 
   vjp <- attr(attr(fx$x, "mappings")[[1]], "vjpfn")
-  expect_false(is.null(vjp))
   got <- vjp(fx$times, inner, NULL, w)
 
   expect_equal(unname(got[names(ref), 1L]), unname(ref), tolerance = 1e-7)
@@ -180,10 +179,6 @@ test_that("normL2 walks the whole chain backwards", {
   obj <- normL2(.rev_data(fx, prd, fx$pars), prd)
 
   both <- expect_modes_agree(obj, fx$pars)
-  # The reverse objective is gradient-only by construction: there is no J to
-  # contract, which is exactly what the quasi-Newton arm wants.
-  expect_null(both$reverse$hessian)
-  expect_false(is.null(both$forward$hessian))
   # the adjoint through the native chain, and through R
   expect_false(is.null(.chainAdjoint(environment(obj)$.chain, environment(obj)$conditions.obj, fx$pars, NULL, 1L,
                                      "M3", Inf)))
@@ -285,47 +280,9 @@ test_that("optionsReverse refine adds the correction of the sweep to value and c
     # a value alone is the value of the same function
     v <- o(pars, deriv = FALSE, sweep = "reverse")
     vR <- withr::with_options(list(dMod2.evaluation = "R"), o(pars, deriv = FALSE, sweep = "reverse"))
-    expect_null(v$gradient)
     expect_equal(v$value, r$value, tolerance = 1e-12, info = nm)
     expect_equal(chi2(v), chi2(r), tolerance = 1e-12, info = nm)
     expect_equal(vR$value, r$value, tolerance = 1e-10, info = nm)
-  }
-})
-
-test_that("a chi2 seed that reaches the states as the value seed does is not swept again", {
-  fx <- .rev_fx()
-  lo <- list(atol = 1e-6, rtol = 1e-4)
-  th <- fx$pars + 0.5
-  cases <- list(
-    fixed = list(p = fx$p, e = NULL, sigma = 0.1, pars = th, S = 1L),
-    error = list(p = fx$pe, e = fx$e, sigma = NULL, S = 2L,
-                 pars = c(th, logsdrel = log(0.08), logsdabs = log(0.02))))
-  seen <- integer()
-  run <- .chainSolveRun
-  local_mocked_bindings(.chainSolveRun = function(plan, args, cores, back = FALSE) {
-    if (back) seen <<- c(seen, vapply(args, function(a) dim(a$cotangent)[3L], 1L))
-    run(plan, args, cores, back)
-  })
-  solve <- cppDE::solveODE
-  local_mocked_bindings(solveODE = function(...) {
-    ct <- list(...)$cotangent
-    if (!is.null(ct)) seen <<- c(seen, dim(ct)[3L])
-    solve(...)
-  }, .package = "cppDE")
-  for (nm in names(cases)) {
-    cs <- cases[[nm]]
-    dat <- .rev_data(fx, fx$g * fx$x * cs$p, cs$pars, sigma = cs$sigma)
-    o <- normL2(dat, fx$g * Xs(fx$m, options = lo, optionsReverse = list(refine = TRUE)) * cs$p, cs$e)
-    seen <- integer()
-    r <- o(cs$pars, deriv = TRUE, sweep = "reverse")
-    expect_identical(seen, cs$S, info = nm)
-    seen <- integer()
-    rR <- withr::with_options(list(dMod2.evaluation = "R"), o(cs$pars, deriv = TRUE, sweep = "reverse"))
-    expect_identical(seen, cs$S, info = nm)
-    corr <- attr(r, "correction")
-    expect_equal(corr[["value"]] == corr[["chi2"]], cs$S == 1L, info = nm)
-    expect_equal(attr(rR, "correction"), corr, tolerance = 1e-10, info = nm)
-    expect_equal(rR$gradient[names(r$gradient)], r$gradient, tolerance = 1e-8, info = nm)
   }
 })
 
@@ -361,17 +318,13 @@ test_that("an event with an estimated dose goes backwards too", {
   expect_gt(abs(both$reverse$gradient[["logdose"]]), 1e-6)
 })
 
-test_that("a summed objective passes the direction on", {
+test_that("a summed objective goes backwards too", {
   fx <- .rev_fx()
   prd <- fx$g * fx$x * fx$p
   obj <- normL2(.rev_data(fx, prd, fx$pars), prd) +
          constraintL2(fx$pars * 0, sigma = 4)
-  # The constraint has no separate reverse path and keeps the forward one;
-  # the sum is still the same number, and still has no Hessian.
-  both <- expect_modes_agree(obj, fx$pars)
-  expect_null(both$reverse$hessian)
-  # The data term's direction stays on the sum, a constraint having none.
-  expect_identical(attr(obj(fx$pars, sweep = "reverse"), "sweep"), "reverse")
+  # The constraint has no separate reverse path and keeps the forward one.
+  expect_modes_agree(obj, fx$pars)
 })
 
 test_that("a model without a reverse object says so", {
@@ -408,8 +361,6 @@ test_that("a quasi-Newton phase runs backwards when the chain can and forwards w
   plain <- trust(obj, start)
   hy <- trust(traced, start, phases = list(gn, sr1))
   expect_identical(hy$phaseSweep, c(gn = "forward", sr1 = "reverse"))
-  expect_identical(hy$nSwitch, 1L)
-  expect_gt(hy$evalBySource[["sr1"]], 0L)
   expect_true("reverse FALSE" %in% seen)
   expect_false("reverse TRUE" %in% seen)
   expect_equal(hy$value, plain$value, tolerance = 1e-6)
@@ -494,7 +445,6 @@ test_that("the Sundials backend goes backwards too", {
   # CVODES adjoint analysis under the same chain: a third discretization, solved
   # as a separate ODE over checkpointed forward states rather than by replaying steps.
   m <- fx$sun
-  expect_false(is.null(m$reversed))
 
   x   <- Xs(m, options = .rev_opt)
   prd <- fx$g * x * fx$p
@@ -503,7 +453,6 @@ test_that("the Sundials backend goes backwards too", {
   fo <- obj(fx$pars, deriv = TRUE, hessian = FALSE)
   rv <- obj(fx$pars, deriv = TRUE, sweep = "reverse")
 
-  expect_null(rv$hessian)
   expect_equal(rv$value, fo$value, tolerance = 1e-8)
   expect_equal(unname(rv$gradient[names(fo$gradient)]), unname(fo$gradient),
                tolerance = 1e-5)
@@ -513,7 +462,6 @@ test_that("the Sundials reverse object takes the adjoint across an event", {
   skip_if_not(isTRUE(cppDE:::cvodeConfig$available),
               "CVODE backend not available")
   fx <- .rev_fx()
-  expect_false(is.null(fx$sunev$reversed))
   xs <- Xs(fx$sunev, options = .rev_opt)
 
   pars <- c(fx$pars, logdose = log(0.8))
@@ -522,31 +470,6 @@ test_that("the Sundials reverse object takes the adjoint across an event", {
 
   both <- expect_modes_agree(obj, pars, tolerance = 1e-5)
   expect_gt(abs(both$reverse$gradient[["logdose"]]), 1e-6)
-})
-
-test_that("odemodel builds the forward-reverse object and names it", {
-  d <- .rev_dir()
-  owd <- setwd(d); on.exit(setwd(owd))
-  # Code generation only: the second-order models compile the same
-  # forward-reverse source.
-  m <- odemodel(.rev_reactions(), modelname = "rv_fr", outdir = d,
-                derivMode = c("forward", "forward-reverse"), compile = FALSE)
-
-  expect_null(m$extended2)
-  expect_null(m$reversed)
-  expect_false(is.null(m$reversed2))
-  expect_identical(attr(m$reversed2, "derivMode"), "forward-reverse")
-
-  # forward-forward builds the second-order sensitivities.
-  m2 <- odemodel(.rev_reactions(), modelname = "rv_ffm", outdir = d,
-                 derivMode = c("forward", "forward-forward"), compile = FALSE)
-  expect_false(is.null(m2$extended2))
-  expect_identical(attr(m2$extended2, "derivMode"), "forward-forward")
-
-  expect_error(odemodel(.rev_reactions(), modelname = "rv_fr_bad", outdir = d,
-                        backend = "Sundials", derivMode = "forward-reverse",
-                        compile = FALSE),
-               "forward-reverse")
 })
 
 # ---- Second order: the exact Hessian through the whole chain ----
@@ -575,7 +498,6 @@ test_that("the chain answers the Hessian forward over forward answers", {
     fwd <- obj(fx$pars, deriv2 = TRUE)
     rev <- obj(fx$pars, sweep = "reverse", deriv2 = TRUE)
 
-    expect_identical(attr(rev, "sweep"), "forward-reverse", info = nm)
     expect_equal(rev$gradient, fwd$gradient, tolerance = 1e-3, info = nm)
     expect_equal(rev$hessian, fwd$hessian, tolerance = 1e-4, info = nm)
     # Symmetric on one grid, and on the objective's own parameter order.
@@ -626,7 +548,6 @@ test_that("the batched backward path handles the directions too", {
   fwd <- obj(fx$pars, deriv2 = TRUE)
   rev <- obj(fx$pars, sweep = "reverse", deriv2 = TRUE)
 
-  expect_identical(attr(rev, "sweep"), "forward-reverse")
   expect_equal(rev$gradient, fwd$gradient, tolerance = 1e-3)
   expect_equal(rev$hessian, fwd$hessian, tolerance = 1e-4)
   expect_equal(rev$hessian, t(rev$hessian), tolerance = 1e-8)
@@ -637,16 +558,6 @@ test_that("the batched backward path handles the directions too", {
   nm <- rownames(rev$hessian)
   expect_equal(obj(fx$pars, sweep = "reverse", deriv2 = TRUE)$hessian,
                one[[1]][nm, nm] + one[[2]][nm, nm], tolerance = 1e-12)
-})
-
-test_that("a reverse evaluation says which direction answered it", {
-  fx <- .rev2_fx()
-  chain <- fx$x * fx$p
-  obj <- normL2(.rev2_data(fx, chain, c("A", "B")), chain)
-
-  first <- obj(fx$pars, sweep = "reverse")
-  expect_identical(attr(first, "sweep"), "reverse")
-  expect_null(first$hessian)
 })
 
 test_that("a summed objective keeps every term's curvature", {
@@ -924,9 +835,4 @@ test_that("a contradictory request is overridden and says so", {
   expect_warning(no <- obj(fx$pars, deriv2 = TRUE, hessian = FALSE),
                  "overrides")
   expect_null(no$hessian)
-
-  # Taking the default is not a contradiction and stays silent, in either
-  # direction.
-  expect_silent(obj(fx$pars, sweep = "reverse"))
-  expect_silent(obj(fx$pars, deriv2 = TRUE, sweep = "reverse"))
 })

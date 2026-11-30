@@ -14,6 +14,7 @@
 // that is merged in a critical region.
 
 #include "residual_kernel.h"
+#include <cppde/cppde_blas_threads.hpp>
 
 #include <Rcpp.h>
 #include <vector>
@@ -420,6 +421,7 @@ List normL2_kernel(
   // the requested team, at most the processors, also for fewer conditions, so that OpenMP keeps the
   // threads
   if (n_cond <= 1) n_threads = 1;
+  cppde::detail::serial_blas_scope blas(n_threads > 1);
 
   dmod::AccumOpts base_opts;
   base_opts.use_deriv2_exact = deriv2_requested;

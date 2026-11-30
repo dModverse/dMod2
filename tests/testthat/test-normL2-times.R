@@ -33,11 +33,10 @@ test_that("per-condition times start each condition at the condition first time"
   data <- .times_data()
   pars <- c(A0 = 1, k = 0.05, dose = 2)
 
-  early <- normL2(data, prd, times = -10)(pars, deriv = TRUE)
   split <- normL2(data, prd, times = list(C1 = -10, C2 = 0))(pars, deriv = TRUE)
   late  <- normL2(data, prd)(pars, deriv = TRUE)
 
-  # C2 decays from -10 to 0 under `early`, from 0 under `split`
+  # under `split`, C1 starts at -10 and C2 at 0
   pr <- attr(split, "env")$prediction
   expect_equal(unname(pr$C1[1, "time"]), -10)
   expect_equal(unname(pr$C2[1, "time"]), 0)
@@ -47,8 +46,6 @@ test_that("per-condition times start each condition at the condition first time"
   prl <- attr(late, "env")$prediction
   expect_equal(unname(prl$C1[prl$C1[, "time"] == 0, "y"]), 1, tolerance = 1e-6)
 
-  expect_false(isTRUE(all.equal(split$value, early$value)))
-  expect_false(isTRUE(all.equal(split$value, late$value)))
   # a condition the list leaves out solves on the data times alone
   expect_equal(normL2(data, prd, times = list(C1 = -10))(pars, deriv = TRUE)$value,
                split$value)

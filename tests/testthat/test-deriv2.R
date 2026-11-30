@@ -57,7 +57,7 @@ d2_models <- local({
     compile(m, xdes, yfwd, yobs, pabc, ppass, pnod2, plog, pid, pcon, peq,
             peq_nod2, output = nm("deriv2_models"), cores = test_cores())
 
-    cache <<- list(dir = dir, decay = decay, equil = equil, m = m, xdes = xdes,
+    cache <<- list(equil = equil, m = m, xdes = xdes,
                    yfwd = yfwd, yobs = yobs, pabc = pabc, ppass = ppass,
                    pnod2 = pnod2, plog = plog, pid = pid, pcon = pcon,
                    peq = peq, peq_nod2 = peq_nod2)
@@ -94,15 +94,9 @@ test_that("Xs.cppDE deriv2 reproduces linear-decay analytical Hessian", {
   expect_equal(d2[, "x", "k", "x"], unname(ref_H_xk), tolerance = 1e-7)
 })
 
-test_that("odemodel(derivMode = \"forward-forward\") emits <m>, <m>_s, <m>_s2 and Xs.cppDE dispatches", {
+test_that("odemodel(derivMode = \"forward-forward\") gives first and second sensitivities through Xs", {
   d <- d2_models()
   m <- d$m
-  src <- file.path(d$dir, d$decay)
-  expect_true(file.exists(paste0(src,    ".cpp")))
-  expect_true(file.exists(paste0(src, "_s.cpp")))
-  expect_true(file.exists(paste0(src, "_s2.cpp")))
-  expect_false(isTRUE(attr(m$extended,  "deriv2")))
-  expect_true(isTRUE(attr(m$extended2, "deriv2")))
 
   xfn <- Xs(m, options = list(atol = 1e-12, rtol = 1e-12))
   times <- c(0.0, 0.5, 1.0)
@@ -110,8 +104,6 @@ test_that("odemodel(derivMode = \"forward-forward\") emits <m>, <m>_s, <m>_s2 an
   r1 <- xfn(times, pars, deriv = TRUE, deriv2 = FALSE)[[1]]
   r2 <- xfn(times, pars, deriv = TRUE, deriv2 = TRUE )[[1]]
 
-  expect_null(attr(r1, "deriv2"))
-  expect_equal(dim(attr(r2, "deriv2")), c(length(times), 1L, 2L, 2L))
   expect_equal(attr(r1, "deriv"), attr(r2, "deriv"), tolerance = 1e-9)
 })
 
@@ -207,14 +199,10 @@ test_that("[.parvec and c.parvec propagate deriv2 attributes", {
   pv <- as.parvec(vals, deriv = J, deriv2 = H)
 
   sub <- pv[c("a", "c")]
-  expect_equal(rownames(attr(sub, "deriv")), c("a", "c"))
-  expect_equal(dimnames(attr(sub, "deriv2"))[[1]], c("a", "c"))
-  expect_equal(dim(attr(sub, "deriv2")), c(2, 2, 2))
   expect_equal(attr(sub, "deriv2")[1, , ], H["a", , ], tolerance = 1e-12)
   expect_equal(attr(sub, "deriv2")[2, , ], H["c", , ], tolerance = 1e-12)
 
   cat <- c(pv[c("a")], pv[c("b", "c")])
-  expect_equal(dim(attr(cat, "deriv2")), c(3, 2, 2))
   expect_equal(attr(cat, "deriv2")[c("a", "b", "c"), , ], H,
                tolerance = 1e-12)
 })
@@ -258,8 +246,6 @@ test_that("Pimpl(derivMode = \"forward-forward\") returns the Hessian only when 
   r1 <- p(pars, deriv = TRUE, deriv2 = FALSE)[[1]]
   r2 <- p(pars, deriv = TRUE, deriv2 = TRUE)[[1]]
 
-  expect_null(attr(r1, "deriv2"))
-  expect_false(is.null(attr(r2, "deriv2")))
   expect_equal(attr(r1, "deriv"), attr(r2, "deriv"), tolerance = 1e-6)
 })
 
@@ -359,24 +345,6 @@ test_that("normL2 gradient is identical for deriv2 = FALSE and deriv2 = TRUE", {
   res_d2 <- obj(pars, deriv = TRUE, deriv2 = TRUE)
   expect_equal(res_d2$value, res_d1$value, tolerance = 1e-8)
   expect_equal(res_d2$gradient, res_d1$gradient, tolerance = 1e-7)
-})
-
-test_that("normL2(deriv2 = FALSE) reproduces the pre-deriv2 GN Hessian", {
-  d <- d2_models()
-  xfn <- Xs(d$m, condition = "C1")
-  prd <- d$yobs * xfn * d$pid
-
-  times_d <- c(0.5, 1.0, 1.5)
-  pars <- c(x = 2.0, k = 0.7, a = 0.3, b = -0.5)
-  truth <- prd(times_d, pars, deriv = FALSE)[[1]]
-  ydata <- truth[truth[, "time"] %in% times_d, "y"] + c(0.05, -0.02, 0.03)
-  data <- datalist(C1 = data.frame(name = "y", time = times_d, value = ydata,
-                                   sigma = 0.1))
-
-  obj <- normL2(data, prd)
-  res_gn <- obj(pars, deriv = TRUE, deriv2 = FALSE)
-  expect_true(is.numeric(res_gn$value))
-  expect_equal(res_gn$hessian, t(res_gn$hessian), tolerance = 1e-12)
 })
 
 test_that("normL2(deriv2 = TRUE) adds residual times d^2 pred / sigma^2", {

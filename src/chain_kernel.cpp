@@ -18,6 +18,7 @@
 
 #include "pimpl_kernel.h"
 #include "residual_kernel.h"
+#include <cppde/cppde_blas_threads.hpp>
 
 #ifdef _OPENMP
 #include <omp.h>
@@ -331,6 +332,7 @@ SEXP chain_params(List plan, List values, bool deriv, bool deriv2, int threads, 
   std::vector<char> ok(K, 1);
   std::vector<std::string> warnings;
   const int nt = chainThreads(threads, K);
+  cppde::detail::serial_blas_scope blas(nt > 1);
   for (;;) {
     for (int c = 0; c < K; ++c) {
       need[c] = -1;
@@ -680,6 +682,7 @@ SEXP chain_data(List plan, List pre, List raw, bool deriv, bool deriv2, bool bui
   const bool seeds_on = want_seed || want_rows;
   std::vector<std::vector<double>> rowJ(K), rowU(K);
   const int nt = chainThreads(threads, K);
+  cppde::detail::serial_blas_scope blas(nt > 1);
 #ifdef _OPENMP
 #pragma omp parallel for schedule(dynamic) num_threads(nt) if (nt > 1)
 #endif
@@ -878,6 +881,7 @@ SEXP chain_frames(List plan, List pre, List raw, bool deriv2, int threads) {
   std::vector<char> ok(K, 1);
   std::vector<Ad> Y(K), E(K);
   const int nt = chainThreads(threads, K);
+  cppde::detail::serial_blas_scope blas(nt > 1);
 #ifdef _OPENMP
 #pragma omp parallel for schedule(dynamic) num_threads(nt) if (nt > 1)
 #endif
@@ -1011,6 +1015,7 @@ SEXP chain_rows(List plan, List pre, List raw, int threads) {
   int *Ce = LOGICAL(cens), *Mo = LOGICAL(model);
   std::vector<char> ok(C, 1);
   const int nt = chainThreads(threads, C);
+  cppde::detail::serial_blas_scope blas(nt > 1);
 #ifdef _OPENMP
 #pragma omp parallel for schedule(dynamic) num_threads(nt) if (nt > 1)
 #endif
@@ -1082,6 +1087,7 @@ SEXP chain_back(List plan, List pre, List raw, NumericMatrix seedP, NumericMatri
   std::vector<std::vector<double>> cot(C), curv(C), cp(C), dcp(C);
   std::vector<char> ok(C, 1);
   const int nt = chainThreads(threads, C);
+  cppde::detail::serial_blas_scope blas(nt > 1);
 #ifdef _OPENMP
 #pragma omp parallel for schedule(dynamic) num_threads(nt) if (nt > 1)
 #endif
@@ -1336,6 +1342,7 @@ SEXP chain_pull(List plan, List values, NumericMatrix tangents, SEXP roots, List
   }
   std::vector<char> ok(C, 1);
   const int nt = chainThreads(threads, C);
+  cppde::detail::serial_blas_scope blas(nt > 1);
 #ifdef _OPENMP
 #pragma omp parallel for schedule(dynamic) num_threads(nt) if (nt > 1)
 #endif

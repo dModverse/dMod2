@@ -1,3 +1,15 @@
+# dMod2 0.18.1
+
+* Needs cppDE >= 0.13.17 and compiles against the cppDE headers (`LinkingTo: cppDE`). The OpenMP regions
+  of the native chain, of `Pimpl()`, of `normL2()` and of the alignment kernels set the BLAS
+  thread count to one before the team starts and restore it after the join.
+* The forked workers of `mstrust()`, `profile()` and `msem()` run BLAS on one thread; PSOCK workers
+  set it when they start. The BLAS note on attach is removed.
+* The tasks of `distributedComputing()` run with `MKL_CBWR=COMPATIBLE` unless the host sets
+  `MKL_CBWR`.
+* `?residuals.em` writes the transpose as `G^T`, the article on sparsity priors the second derivative
+  in Leibniz notation.
+
 # dMod2 0.18.0
 
 * `symmetryDetection()` and `symmetryReduction()` need symident >= 0.18.2: under `equilibrate`

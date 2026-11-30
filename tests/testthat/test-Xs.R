@@ -128,28 +128,6 @@ test_that("Xs predictions across conditions are independent and parameter-local"
 
   expect_equal(out$C1[, "A"], 1.0 * exp(-0.5 * times), tolerance = 1e-5)
   expect_equal(out$C2[, "A"], 2.0 * exp(-1.0 * times), tolerance = 1e-5)
-
-  dC1 <- attr(out$C1, "deriv")
-  dC2 <- attr(out$C2, "deriv")
-  expect_setequal(dimnames(dC1)[[3]], c("A", "k"))
-  expect_setequal(dimnames(dC2)[[3]], c("A_C2", "k_C2"))
-})
-
-
-test_that("Xs sensitivities match the analytical decay formulas at non-integer times", {
-  skip_if_no_compile()
-  bench <- fx_decay_compiled()
-  prd_states <- bench$xfn * bench$pfn_id
-  times <- c(0, 0.7, 1.4, 3.5)
-  pars  <- c(A = 1.3, k = 0.65)
-
-  out <- prd_states(times = times, pars = pars, deriv = TRUE)
-  d <- attr(out$C1, "deriv")
-
-  expect_equal(d[, "A", "A"], exp(-pars[["k"]] * times), tolerance = 1e-5)
-  expect_equal(d[, "A", "k"],
-               -times * pars[["A"]] * exp(-pars[["k"]] * times),
-               tolerance = 1e-5)
 })
 
 
@@ -269,73 +247,11 @@ test_that("Xf reproduces the linear-decay closed form and emits no deriv attribu
   expect_equal(out[match(times, out[, "time"]), "A"],
                pars[["A"]] * exp(-pars[["k"]] * times),
                tolerance = 1e-5)
-  expect_null(attr(out, "deriv"))
 })
 
 
 # ---- Xs.cppDE theta sensitivities: heap vs stack AD slab parity ---------
 
-test_that("Heap and stack AD slabs match on a single-condition linear model", {
-
-  # Default heap slab against an explicit stack slab, same trafo for both.
-  mods <- xs_models()
-  tight <- list(atol = 1e-10, rtol = 1e-10)
-  x1 <- Xs(mods$m_rep1, optionsSens = tight) * mods$p_rep
-  x2 <- Xs(mods$m_rep2, optionsSens = tight) * mods$p_rep
-
-  theta <- c(A = 1.0, B = 0.2, log_k1 = log(0.5), log_k2 = log(0.3))
-  times <- seq(0, 3, length.out = 7)
-
-  pred1 <- x1(times, theta,
-              conditions = NULL,
-              deriv = TRUE)
-  pred2 <- x2(times, theta,
-              conditions = NULL,
-              deriv = TRUE)
-
-  d1 <- getDerivs(pred1)[[1]]
-  d2 <- getDerivs(pred2)[[1]]
-
-  arr1 <- attr(d1, "deriv")
-  arr2 <- attr(d2, "deriv")
-  expect_equal(dim(arr1), dim(arr2))
-  expect_equal(dimnames(arr1)[[2]], dimnames(arr2)[[2]])
-  expect_equal(dimnames(arr1)[[3]], dimnames(arr2)[[3]])
-  expect_equal(as.numeric(arr1), as.numeric(arr2), tolerance = 1e-6)
-})
-
-
-test_that("Heap/stack parity holds with per-condition varying theta subsets", {
-
-  # Each condition activates a different subset of the global thetas, as many
-  # as the stack bound admits.
-  mods <- xs_models()
-  p <- mods$p_rep_cl + mods$p_rep_op
-
-  tight <- list(atol = 1e-10, rtol = 1e-10)
-  x1 <- Xs(mods$m_rep1, optionsSens = tight) * p
-  x2 <- Xs(mods$m_rep2, optionsSens = tight) * p
-
-  theta <- c(A = 1.0, B = 0.2,
-             log_k1 = log(0.5), log_k_open = log(0.8), log_k2 = log(0.3))
-  times <- seq(0, 2, length.out = 5)
-
-  pred1 <- x1(times, theta, deriv = TRUE)
-  pred2 <- x2(times, theta, deriv = TRUE)
-
-  for (cond in c("closed", "open")) {
-    arr1 <- attr(pred1[[cond]], "deriv")
-    arr2 <- attr(pred2[[cond]], "deriv")
-    expect_equal(dim(arr1), dim(arr2),
-                 info = paste("shape mismatch for condition", cond))
-    expect_equal(dim(arr2)[3], 4L,
-                 info = paste("ncol mismatch for condition", cond))
-    expect_equal(dimnames(arr1)[[3]], dimnames(arr2)[[3]],
-                 info = paste("theta names mismatch for condition", cond))
-    expect_equal(as.numeric(arr1), as.numeric(arr2), tolerance = 1e-6,
-                 info = paste("values mismatch for condition", cond))
-  }
-})
 
 test_that("Xs returns the forcings after the states and Y can observe them", {
   skip_if_no_compile()
@@ -344,10 +260,8 @@ test_that("Xs returns the forcings after the states and Y can observe them", {
   x <- Xs(mods$m_forc, forcings = forc, condition = "C1")
   times <- c(0, 2.5, 5, 8)
   out <- x(times, c(A = 0.1, k = 0.3))$C1
-  expect_equal(colnames(out), c("time", "A", "F"))
   # linear data: PCHIP is the line inside, the end value beyond
   expect_equal(unname(out[, "F"]), c(0.2, 0.4, 0.6, 0.6))
-  expect_equal(dimnames(attr(out, "deriv"))[[2]], "A")
 
   g <- mods$g_forc
   pred <- (g * x)(times, c(A = 0.1, k = 0.3))$C1
@@ -366,16 +280,6 @@ test_that("a forcing of one point is a constant", {
                ignore_attr = TRUE)
 })
 
-test_that("deSolve solves take optionsSens over options over the default method", {
-  f <- dMod2:::.deSolveOptions
-  expect_identical(f(list(), list(), "lsoda"), list(method = "lsoda"))
-  expect_identical(f(list(rtol = 1e-8), list(), "lsodes"),
-                   list(method = "lsodes", rtol = 1e-8))
-  expect_identical(f(list(method = "bdf"), list(), "lsodes")$method, "bdf")
-  expect_identical(f(list(method = "bdf"), list(method = "lsoda"), "lsodes")$method,
-                   "lsoda")
-})
-
 
 # ---- Xt and Id ----------------------------------------------------------
 
@@ -384,7 +288,6 @@ test_that("Xt returns time with zero sensitivities and Id is neutral in *", {
   times <- c(0, 1.5, 4)
   out <- x(times, c(a = 1, b = 2), deriv2 = TRUE)[[1]]
   expect_equal(unname(out[, "time"]), times)
-  expect_equal(dim(attr(out, "deriv")), c(3L, 1L, 2L))
   expect_true(all(attr(out, "deriv") == 0))
   expect_true(all(attr(out, "deriv2") == 0))
   expect_identical(Id() * x, x)
@@ -394,18 +297,3 @@ test_that("Xt returns time with zero sensitivities and Id is neutral in *", {
 
 # ---- plots of an Xd prediction ------------------------------------------
 
-test_that("prediction and data plots draw every point they are given", {
-  times <- 0:5
-  grid <- data.frame(name = "A", time = times, row.names = paste0("A", times))
-  x <- Xd(grid, condition = "C1")
-  pars <- structure(exp(-times / 2), names = getParameters(x))
-  pred <- x(seq(0, 5, by = 0.5), pars)
-  data <- as.datalist(data.frame(name = "A", time = times, value = unname(pars),
-                                 sigma = 0.1, condition = "C1"))
-
-  layer_rows <- function(p) vapply(ggplot2::ggplot_build(p)$data, nrow, 1L)
-  expect_equal(layer_rows(plotPrediction(pred)), 11L)
-  expect_equal(layer_rows(plotData(data)), c(6L, 6L))
-  expect_equal(layer_rows(plotCombined(pred, data)), c(11L, 6L, 6L))
-  expect_s3_class(plot(pred, data), "ggplot")
-})

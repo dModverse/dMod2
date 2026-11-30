@@ -17,6 +17,7 @@
 #include <Rcpp.h>
 #include <vector>
 #include <algorithm>
+#include <cppde/cppde_blas_threads.hpp>
 
 #if !defined(_WIN32)
 #include <pthread.h>
@@ -113,6 +114,7 @@ NumericMatrix alignmentPredictors(List conds, List theta, int S, int threads = 1
     th[c] = tc.size() ? &tc[0] : nullptr;
   }
   const int nt = nThreads(threads);
+  cppde::detail::serial_blas_scope blas(nt > 1);
 #ifdef _OPENMP
   #pragma omp parallel for num_threads(nt) schedule(dynamic, 16)
 #endif
@@ -168,6 +170,7 @@ List alignmentForwardBlocks(NumericVector tangent, Nullable<NumericVector> hessi
   }
 
   const int nt = nThreads(threads);
+  cppde::detail::serial_blas_scope blas(nt > 1);
 #ifdef _OPENMP
   #pragma omp parallel for num_threads(nt) schedule(dynamic, 16)
 #endif
@@ -249,6 +252,7 @@ List alignmentVjpBlocks(NumericVector tangent, Nullable<NumericVector> hessian, 
   for (int s = 0; s < nb; ++s) for (int d = 0; d < D; ++d) re[d + (std::size_t) D * s] = rest(d, s) - 1;
 
   const int nt = nThreads(threads);
+  cppde::detail::serial_blas_scope blas(nt > 1);
 #ifdef _OPENMP
   #pragma omp parallel for num_threads(nt) schedule(dynamic, 16)
 #endif

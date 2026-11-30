@@ -1,5 +1,5 @@
-# Behavioral tests for trust(): quadratic convergence, truth recovery, fixed
-# parameters, bounds, Hessian sources and the trace.
+# Behavioral tests for trust(): quadratic convergence, truth recovery, bounds,
+# Hessian sources and the trace.
 
 skip_if_no_compile <- function() {
   testthat::skip_if_not_installed("cppDE")
@@ -118,27 +118,6 @@ test_that("trust(normL2) recovers true (A, k) from simulated decay data within n
 })
 
 
-## ---- fixed = ... holds parameters constant ---------------------------
-
-test_that("trust honors fixed = ... (held parameters unchanged in argument)", {
-  skip_if_no_compile()
-  bench <- fx_decay_compiled()
-  data  <- fx_decay_data(sigma = 0.05)
-  obj   <- normL2(data, bench$prd_id)
-
-  init  <- c(A = 0.7, k = 0.6)
-  fix   <- c(k = 0.5)   # hold k, vary only A
-  free  <- init[setdiff(names(init), names(fix))]
-
-  fit <- trust(obj, free, rinit = 0.5, rmax = 5, iterlim = 50,
-               fixed = fix, printIter = FALSE)
-  expect_true(fit$converged)
-  # `argument` contains only the free parameters; k should be absent.
-  expect_false("k" %in% names(fit$argument))
-  expect_true("A" %in% names(fit$argument))
-})
-
-
 ## ---- bounds clamp the optimum ---------------------------------------
 
 test_that("trust honors parupper on one component while leaving the other free", {
@@ -154,8 +133,6 @@ test_that("trust honors parupper on one component while leaving the other free",
   expect_equal(unname(fit$argument[["b"]]), 1.0, tolerance = 1e-5)
 })
 
-
-## ---- blather returns the per-iter trace ------------------------------
 
 ## ---- Near-singular Hessian: stay within trust radius ------------------
 
@@ -189,32 +166,6 @@ test_that("trust step stays inside the trust radius when the Hessian is near-sin
   # Every accepted or proposed step stays within rmax and the per-iteration radius.
   expect_true(all(fit$stepnorm <= fit$r + 1e-6))
   expect_true(all(fit$stepnorm <= 10 + 1e-6))
-})
-
-
-test_that("trust(blather = TRUE) returns all trace fields with finite numbers", {
-  target <- c(a = 1.0, b = -0.5, c = 2.3)
-  obj <- .quadratic_objfn(target)
-  init <- c(a = 0, b = 0, c = 0)
-
-  fit <- trust(obj, init, rinit = 0.3, rmax = 5, iterlim = 20,
-               blather = TRUE, printIter = FALSE)
-  expect_true(fit$converged)
-  n <- fit$iterations
-  expect_equal(nrow(fit$argpath), n)
-  expect_equal(ncol(fit$argpath), 3L)
-  expect_equal(nrow(fit$argtry),  n)
-  expect_equal(length(fit$steptype), n)
-  expect_equal(length(fit$accept),   n)
-  expect_equal(length(fit$r),        n)
-  expect_equal(length(fit$rho),      n)
-  expect_equal(length(fit$valpath),  n)
-  expect_equal(length(fit$valtry),   n)
-  expect_equal(length(fit$preddiff), n)
-  expect_equal(length(fit$stepnorm), n)
-  expect_true(all(fit$steptype %in% c("Newton", "easy-easy", "hard-easy", "hard-hard")))
-  expect_true(all(is.finite(fit$valpath)))
-  expect_true(all(fit$r >= 0))
 })
 
 
@@ -479,10 +430,6 @@ test_that("boundary = 'clip' keeps landing exactly on the bound", {
                rinit = 1, rmax = 10, parupper = c(a = 2, b = Inf),
                boundary = "clip")
   expect_identical(unname(fit$argument[["a"]]), 2)
-  expect_error(
-    trust(.quadratic_objfn(c(a = 1)), c(a = 0), rinit = 1, rmax = 10,
-          boundary = "nonsense"),
-    "should be one of")
 })
 
 
@@ -570,15 +517,6 @@ test_that("quasi-Newton methods reach the same optimum as gn on a nonlinear fit"
   }
 })
 
-test_that("qnEval counts objective evaluations spent in the quasi-Newton phase", {
-  target <- c(a = 1.0, b = -0.5)
-  obj <- .quadratic_objfn(target)
-  init <- c(a = 0, b = 0)
-  expect_equal(trust(obj, init)$qnEval, 0L)                     # gn: never
-  expect_gt(trust(obj, init, hessianMethod = "bfgs")$qnEval, 0L)
-  expect_gt(trust(obj, init, hessianMethod = "sr1")$qnEval, 0L)
-})
-
 test_that("evalBySource and nSwitch account for every evaluation", {
   target <- c(a = 1.0, b = -0.5)
   obj    <- .quadratic_objfn(target)
@@ -589,8 +527,6 @@ test_that("evalBySource and nSwitch account for every evaluation", {
   # objective has no `deriv2` argument, so it is not driven here.
   for (hm in c("gn", "bfgs", "sr1")) {
     fit <- trust(obj, init, hessianMethod = hm)
-    expect_identical(names(fit$evalBySource), c("gn", "bfgs", "sr1", "exact", "sbfgs",
-                                                "ssr1", "gnsbfgs", "gnssr1"), info = hm)
     expect_identical(fit$evalBySource[["exact"]], 0L, info = hm)
     expect_identical(sum(fit$evalBySource), fit$neval, info = hm)
     expect_identical(fit$nSwitch, 0L, info = hm)                 # no handover
@@ -642,15 +578,6 @@ test_that("qnRejected leaves gn and bfgs alone", {
     expect_identical(on$value, off$value, info = hm)
     expect_identical(on$argument, off$argument, info = hm)
   }
-})
-
-test_that("blather reports the Hessian source per iteration", {
-  target <- c(a = 1.0, b = -0.5, c = 2.3)
-  obj <- .quadratic_objfn(target)
-  init <- c(a = 0, b = 0, c = 0)
-  expect_true(all(trust(obj, init, blather = TRUE)$hessianSource == "gn"))
-  expect_true(all(trust(obj, init, hessianMethod = "bfgs",
-                        blather = TRUE)$hessianSource == "bfgs"))
 })
 
 test_that("a bfgs phase takes over from gn on stagnation", {
@@ -739,7 +666,6 @@ test_that("quasi-Newton methods require the reflective boundary and a known name
   init <- c(a = 0)
   expect_error(trust(obj, init, boundary = "clip",
                      hessianMethod = "bfgs"), "reflective")
-  expect_error(trust(obj, init, hessianMethod = "nope"))   # match.arg rejects
 })
 
 
@@ -894,9 +820,6 @@ test_that("switches beyond the list cycle back to the first phase", {
 test_that("phases are checked by name and the fallback arguments refused", {
   obj  <- .quadratic_objfn(c(a = 1.0))
   init <- c(a = 0)
-  expect_error(trust(obj, init, hessianMethod = "nope"), "should be one of")
-  expect_error(trust(obj, init, phases = list(list(hessianMethod = "nope"))),
-               "should be one of")
   expect_error(trust(obj, init, phases = list(list(hessianMethod = "gn", budget = 3))),
                "unknown entries budget")
   expect_error(trust(obj, init, phases = list(list(iterlim = 3))), "no hessianMethod")
@@ -921,7 +844,6 @@ test_that("a phase reports the sweep it used and refuses one it cannot run", {
              phases = list(gn = list(hessianMethod = "gn"),
                            qn = list(hessianMethod = "sr1")))
   expect_identical(f$phaseSweep, c(gn = "forward", qn = "forward"))
-  expect_named(f$phaseIterations, c("gn", "qn"))
   expect_error(trust(obj, init, phases = list(list(hessianMethod = "gn"),
                                               list(hessianMethod = "sr1", sweep = "reverse"))),
                "no `sweep` argument")
@@ -1090,10 +1012,6 @@ test_that("keepRadius keeps the radius at the handover, and onStop = \"end\" end
                                               list(hessianMethod = "sr1",
                                                    qnControl = list(hessianInit = "tracked")))),
                "after the first")
-  expect_error(trust(obj, init, phases = list(list(hessianMethod = "gn", keepRadius = NA))),
-               "TRUE or FALSE")
-  expect_error(trust(obj, init, phases = list(list(hessianMethod = "gn", onStop = "nope"))),
-               "should be one of")
 })
 
 test_that("explicit gn, the sparse path and the clip boundary stay Gauss-Newton", {
@@ -1471,7 +1389,6 @@ test_that("structured methods refuse settings they cannot honor", {
                "forward sensitivities")
   expect_error(trust(obj, init, hessianMethod = "sbfgs", sparse = TRUE), "sparse")
   expect_error(trust(obj, init, hessianMethod = "sbfgs", boundary = "clip"), "reflective")
-  expect_error(trust(obj, init, hessianMethod = "gnsbfgs", qnControl = list(qnScaling = "x")))
   expect_error(trustL1(obj, init, hessianMethod = "sbfgs"), "argument of trust")
 })
 

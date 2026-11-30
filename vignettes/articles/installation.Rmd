@@ -123,5 +123,5 @@ Python, or set `DMOD_LIBSBML_PYTHON` to an interpreter that has it.
 Restart R; `loadDLL()` loads without unloading.
 
 **`mstrust()` or `profile()` with `cores > 1` hangs.** A threaded BLAS without thread control
-deadlocks in forked workers; dMod2 warns on attach. Start R with `OMP_NUM_THREADS=1`, see
-`cppDE::forkGuard()`.
+(`cppDE::blasThreads()` returns `NA`) deadlocks in forked workers. Start R with
+`OMP_NUM_THREADS=1`.

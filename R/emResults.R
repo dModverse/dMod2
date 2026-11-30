@@ -466,7 +466,7 @@ predict.em <- function(object, times = NULL, type = c("all", "individual", "popu
 #'   error model), `"IRES"` (data minus individual prediction), `"CWRES"`
 #'   (conditional weighted residuals of the FOCE linearization at the modes:
 #'   per group the residual of the group data against \eqn{f(\eta^*) - G \eta^*},
-#'   whitened by \eqn{G \Omega G' + \Sigma}, \eqn{G} the sensitivities in the
+#'   whitened by \eqn{G \Omega G^\top + \Sigma}, \eqn{G} the sensitivities in the
 #'   normal random effects; without those equal to IWRES), `"PRES"` or
 #'   `"PWRES"` (against the population prediction), `"NPDE"` (normalized
 #'   prediction distribution errors from `nsim` simulated data sets,

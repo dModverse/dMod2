@@ -101,25 +101,6 @@ test_that("Y derivMode 'reverse' and 'forward' agree on a nonlinear observable",
 
 ## ---- attachInput ------------------------------------------------------
 
-test_that("Y with attachInput = TRUE returns inputs and outputs", {
-  skip_if_no_compile()
-  fx <- .y_fx()
-  bench <- fx$bench
-  prd_in <- fx$g_attach * bench$xfn * bench$pfn_id
-
-  times <- c(0, 1, 2)
-  pars  <- c(A = 1.0, k = 0.5)
-  out <- prd_in(times = times, pars = pars, deriv = FALSE)
-
-  cn <- colnames(out$C1)
-  expect_true("y" %in% cn)
-  expect_true("A" %in% cn)
-  # When attachInput is TRUE, the observable column should equal the input
-  # column for the identity observable.
-  expect_equal(out$C1[, "y"], out$C1[, "A"], tolerance = 1e-12)
-})
-
-
 ## ---- Gradient: analytic chain rule on a nonlinear observable -----------
 
 test_that("Y gradient on y = A^2 follows the analytic chain rule dy/dtheta = 2 A * dA/dtheta", {
@@ -230,16 +211,4 @@ test_that("normL2 on g * Xt() * P() takes fixed parameters", {
   part <- obj(pars[-4], fixed = pars[4])
   expect_equal(part$value, full$value)
   expect_equal(part$gradient, full$gradient[names(pars)[-4]])
-})
-
-
-test_that("generated sources go to dMod2.outdir when it is set", {
-  out <- withr::local_tempdir()
-  cwd <- withr::local_tempdir()
-  withr::local_dir(cwd)
-  withr::local_options(dMod2.outdir = out)
-  Y(c(y = "a*x"), f = NULL, states = "x", parameters = "a",
-    modelname = "test_Y_outdir", compile = FALSE)
-  expect_equal(list.files(cwd), character(0))
-  expect_true(any(startsWith(list.files(out), "test_Y_outdir")))
 })

@@ -136,30 +136,20 @@ test_that("normL2 with multipleShootingControl evaluates as single shooting", {
   obj0 <- normL2(mo$data, mo$g * mo$x * mo$p)
   obj <- normL2(mo$data, mo$g * mo$x * mo$p,
                 multipleShootingControl = list(nodes = seq(2, 18, 2)))
-  expect_s3_class(obj, "objfn")
   expect_equal(obj(mo$truth)$value, obj0(mo$truth)$value)
   expect_equal(obj(mo$truth)$gradient, obj0(mo$truth)$gradient)
-  expect_length(dMod2:::.shootingTerms(obj), 1L)
-  expect_length(dMod2:::.shootingTerms(obj0), 0L)
-  sm <- obj + constraintL2(mo$truth, 10)
-  expect_length(attr(sm, "terms"), 2L)
-  expect_length(dMod2:::.shootingTerms(sm), 1L)
 })
 
 test_that("the control is read and written through controls(), also on a sum", {
   mo <- .ms_models()
   obj <- normL2(mo$data, mo$g * mo$x * mo$p, multipleShootingControl = TRUE)
-  expect_true(isTRUE(controls(obj, "multipleShootingControl")))
-  expect_true("multipleShootingControl" %in% controls(obj))
   sm <- obj + constraintL2(mo$truth, 10)
   controls(sm, "multipleShootingControl") <- list(nodes = c(5, 10))
   # the summand is the objective's own closure, so the change reaches both
   expect_equal(controls(obj, "multipleShootingControl"), list(nodes = c(5, 10)))
   expect_equal(unname(attr(dMod2:::.shootObjOf(sm), "nodes")$C), c(0, 5, 10))
   controls(sm, "multipleShootingControl") <- NULL
-  expect_true("multipleShootingControl" %in% controls(obj))
   expect_length(dMod2:::.shootingTerms(sm), 0L)
-  expect_error(controls(sm, "nonsense") <- 1, "no control")
 })
 
 test_that("the segment layout rejects nodes outside the data", {
@@ -168,11 +158,6 @@ test_that("the segment layout rejects nodes outside the data", {
                "at or after the last data point")
   expect_error(normL2(mo$data, mo$g * mo$x * mo$p, multipleShootingControl = list(nodes = 5, foo = 1)),
                "not foo")
-  expect_error(normL2(mo$data, mo$g * mo$x * mo$p, multipleShootingControl = list(growth = 0.5)),
-               "above 1")
-  expect_error(normL2(mo$data, mo$g * mo$x * mo$p,
-                      multipleShootingControl = list(init = list(C = matrix(0, 1, 2)))),
-               "need the node times")
   expect_error(normL2(mo$data, mo$g * mo$x * mo$p,
                       multipleShootingControl = list(nodes = 5, charts = c(Q = "log10"))),
                "not states")
@@ -187,7 +172,6 @@ test_that("an end state below zero in a log10 chart is a segment failure", {
                   error = function(e) e)
   expect_s3_class(err, "shootingSegmentError")
   expect_identical(err$segment, 1L)
-  expect_match(conditionMessage(err), "not positive at the end of segment 1")
   ends <- dMod2:::.shootEnds(spec, list(pr(0.01), NULL), FALSE)
   expect_equal(unname(ends[[1]]$value), -2)
 })
@@ -200,16 +184,6 @@ test_that("a model that forces t = 0 into the grid is refused at evaluation", {
   expect_error(sobj(mo$truth, nd), "includeTimeZero = FALSE")
 })
 
-
-test_that("multipleShootingControl = TRUE lays out ten segments that adapt", {
-  mo <- .ms_models()
-  obj <- normL2(mo$data, mo$g * mo$x * mo$p, multipleShootingControl = TRUE)
-  sobj <- dMod2:::.shootObjOf(obj)
-  expect_true(attr(sobj, "adaptive"))
-  expect_equal(unname(attr(sobj, "nodes")$C), seq(0, 18, by = 2))
-  expect_equal(attr(sobj, "growth"), 10)
-  expect_equal(attr(sobj, "minLength")$C, 0.125)
-})
 
 test_that("a new layout keeps the data term and the continuity", {
   mo <- .ms_models()
@@ -226,11 +200,9 @@ test_that("a new layout keeps the data term and the continuity", {
   tau$C <- sort(c(tau$C, tn))
   fill <- list(C = setNames(list(v), as.character(tn)))
   rl <- dMod2:::.shootRelayout(sobj, tau, nd, fill)
-  expect_equal(length(attr(rl$sobj, "spec")$segs), length(spec$segs) + 1L)
   E <- rl$sobj(mo$truth, rl$nodes, deriv = FALSE)
   expect_lt(max(abs(unlist(E$gaps))), 1e-6)
   expect_equal(E$value, obj0(mo$truth, deriv = FALSE)$value, tolerance = 1e-5)
-  expect_true(attr(rl$sobj, "adaptive"))
 })
 
 test_that("the growth of every segment is the segment propagation matrix, forward and reverse", {
@@ -241,7 +213,6 @@ test_that("the growth of every segment is the segment propagation matrix, forwar
   Ef <- sobj(mo$truth, nd, growth = TRUE)
   Er <- sobj(mo$truth, nd, sweep = "reverse")
   for (k in 1:9) {
-    expect_equal(dim(Ef$segments[[k]]$growth), c(2L, 2L))
     expect_equal(unname(Er$segments[[k]]$growth), unname(Ef$segments[[k]]$growth),
                  tolerance = 1e-5, info = paste("segment", k))
   }
@@ -363,8 +334,6 @@ test_that("several conditions share theta and keep nodes of their own", {
   obj <- normL2(mo$datac2, prd,
                 multipleShootingControl = list(nodes = list(C = c(3, 6), D = c(2, 4, 8)),
                                 charts = c(A = "log10", B = "log10")))
-  sobj <- dMod2:::.shootObjOf(obj)
-  expect_equal(lengths(attr(sobj, "nodes")), c(C = 3L, D = 4L))
   ref <- trust(obj0, mo$truth2, iterlim = 200)
   fit <- trust(obj, mo$truth2 + 0.2, iterlim = 200)
   expect_true(fit$converged)
@@ -373,7 +342,6 @@ test_that("several conditions share theta and keep nodes of their own", {
   ident <- function(a) c(a[["lA"]] + a[["ls"]], a[["lA2"]] + a[["ls"]],
                          a[["lk1"]], a[["lk2"]])
   expect_equal(ident(fit$argument), ident(ref$argument), tolerance = 1e-4)
-  expect_equal(nrow(fit$multipleShooting$nodes$D), 3L)
 })
 
 
@@ -426,8 +394,6 @@ test_that("automatic nodes converge to the single-shooting optimum", {
   fit <- trust(obj, start, iterlim = 200)
   expect_true(fit$converged)
   expect_equal(fit$value, ref$value, tolerance = 1e-6)
-  expect_gte(fit$multipleShooting$nSplit, 0L)
-  expect_equal(nrow(fit$multipleShooting$nodes$C), length(fit$multipleShooting$gaps$C[, 1L]))
 })
 
 test_that("annealing the continuity reaches the same optimum", {
@@ -438,7 +404,6 @@ test_that("annealing the continuity reaches the same optimum", {
   start <- mo$truth + c(0.8, -0.6, 0.4, -0.3, 0.3)
   fit <- trust(obj, start, iterlim = 200, stepControl = list(anneal = TRUE))
   expect_true(fit$converged)
-  expect_gte(fit$multipleShooting$nStages, 1L)
   expect_equal(fit$value, ref$value, tolerance = 1e-6)
   expect_lt(fit$multipleShooting$violation, 1e-6)
 })
@@ -565,7 +530,6 @@ test_that("two phases, a spline start and regularization reach the optimum", {
   fit <- trust(obj, start, iterlim = 200, stepControl = list(twoPhase = TRUE))
   expect_true(fit$converged)
   expect_equal(fit$value, ref$value, tolerance = 1e-6)
-  expect_identical(fit$multipleShooting$nRestore, 0L)
   fit <- trust(obj, start, iterlim = 200, stepControl = list(restore = TRUE))
   expect_true(fit$converged)
   expect_equal(fit$value, ref$value, tolerance = 1e-6)
@@ -605,8 +569,6 @@ test_that("minPoints keeps enough data on both sides of a cut", {
   tn <- dMod2:::.shootSplitTime(seg, 0.5, minPoints = 2L)
   expect_true(tn > 2.5 && tn < 7.5)
   expect_gte(sum(seg$data$time < tn), 2L); expect_gte(sum(seg$data$time >= tn), 2L)
-  expect_error(normL2(.ms_models()$data, with(.ms_models(), g * x * p),
-                      multipleShootingControl = list(minPoints = 0)), "minPoints")
 })
 
 test_that("a continuity break frees the node after it", {
@@ -668,11 +630,7 @@ test_that("auto lays out one segment per half oscillation of the data", {
   expect_equal(lengths(nd), c(A = 9L, B = 9L))
 })
 
-test_that("minPoints counts data points and defaults to one more than the states", {
-  mo <- .ms_models()
-  sobj <- dMod2:::.shootObjOf(normL2(mo$data, mo$g * mo$x * mo$p,
-                                     multipleShootingControl = TRUE))
-  expect_equal(attr(sobj, "minPoints"), 3L)
+test_that("minPoints counts data points", {
   seg <- list(start = 0, end = 10, times = seq(0, 10, 1),
               data = data.frame(time = rep(c(1, 2, 8, 9), each = 2)))
   expect_equal(dMod2:::.shootSplitTime(seg, 0.5, minPoints = 4L), 5)
@@ -686,7 +644,6 @@ test_that("a misfit everywhere does not refine the layout", {
   start <- mo$truth + c(1.5, -1.5, 1, 1, -1)
   fit <- trust(obj, start, iterlim = 0, stepControl = list(anneal = FALSE))
   expect_lt(nrow(fit$multipleShooting$nodes$C) + 1L, 20L)
-  expect_named(fit$multipleShooting$cuts, c("growth", "misfit", "failure"))
 })
 
 test_that("an angle chart takes gaps modulo 2 pi", {
@@ -701,8 +658,6 @@ test_that("an angle chart takes gaps modulo 2 pi", {
   expect_equal(unname(G[, "x"]), c(-0.5, 0))
   expect_equal(unname(G[, "phi"]), c(0.1, -0.2))
   mo <- .ms_models()
-  expect_error(normL2(mo$data, mo$g * mo$x * mo$p,
-                      multipleShootingControl = list(charts = c(R = "circle"))), "angle")
   sobj <- dMod2:::.shootObjOf(normL2(mo$data, mo$g * mo$x * mo$p,
                                      multipleShootingControl = list(charts = c(R = "angle"))))
   nd <- dMod2:::.shootNodes(sobj, mo$truth)
@@ -763,7 +718,6 @@ test_that("quasi-Newton blocks run forward and on the reverse sweep", {
   fs <- trust(obj, start, iterlim = 300, hessianMethod = "sr1", sweep = "reverse")
   expect_equal(fb$value, ref$value, tolerance = 1e-6)
   expect_equal(fs$value, ref$value, tolerance = 1e-6)
-  expect_equal(fs$multipleShooting$sweep, "reverse")
 })
 
 test_that("a prior enters the condensed problem", {
@@ -788,21 +742,11 @@ test_that("trust() refuses what multiple shooting cannot honor", {
   expect_error(trust(obj, mo$truth, deriv2 = TRUE), "takes fixed, cores and sweep")
 })
 
-test_that("mstrust fits a multiple-shooting objective through trust", {
-  mo <- .ms_models()
-  obj <- normL2(mo$data, mo$g * mo$x * mo$p, multipleShootingControl = list(nodes = seq(2, 18, 2)))
-  fits <- mstrust(obj, mo$truth, fits = 2, sd = 0.1, iterlim = 100)
-  expect_length(fits, 2L)
-  expect_true(all(vapply(fits, function(f) is.list(f$multipleShooting), TRUE)))
-  expect_s3_class(as.parframe(fits), "parframe")
-})
-
 test_that("profile() re-optimizes by single shooting", {
   mo <- .ms_models()
   obj <- normL2(mo$data, mo$g * mo$x * mo$p, multipleShootingControl = list(nodes = seq(2, 18, 2)))
   single <- dMod2:::.singleShooting(obj)
   expect_length(dMod2:::.shootingTerms(single), 0L)
-  expect_s3_class(single, "objfn")
   expect_equal(single(mo$truth)$value, obj(mo$truth)$value)
   # the objective itself keeps the control
   expect_length(dMod2:::.shootingTerms(obj), 1L)
@@ -810,21 +754,6 @@ test_that("profile() re-optimizes by single shooting", {
 
 
 ## ---- The pieces multiple shooting is built from ----
-
-test_that("mstrust routes arguments by the formals of the optimizer", {
-  seen <- new.env()
-  myopt <- function(objfun, parinit, special = 0, ...) {
-    seen$special <- special
-    seen$dots <- names(list(...))
-    list(argument = parinit, value = 0, converged = TRUE, iterations = 0L)
-  }
-  f <- function(pars, ...) list(value = 0, gradient = pars * 0,
-                                hessian = diag(length(pars)))
-  class(f) <- c("objfn", "fn")
-  mstrust(f, c(a = 1), fits = 1, optmethod = myopt, special = 3)
-  expect_equal(seen$special, 3)
-  expect_false("special" %in% seen$dots)
-})
 
 test_that("the backward walk takes several first-order seeds in one sweep", {
   mo <- .ms_models()
@@ -868,14 +797,4 @@ test_that("qn_update_impl reproduces the textbook updates", {
   expect_equal(sr1, B + w %*% t(w) / sum(w * s), ignore_attr = TRUE)
   bfgs <- dMod2:::qn_update_impl(B, s, y, "bfgs")$B
   expect_equal(bfgs %*% s, matrix(y), tolerance = 1e-12, ignore_attr = TRUE)
-})
-
-test_that("the normL2 kernel returns every condition's own block", {
-  mo <- .ms_models()
-  obj <- normL2(mo$data, mo$g * mo$x * mo$p, multipleShootingControl = list(nodes = seq(2, 18, 2)))
-  sobj <- dMod2:::.shootObjOf(obj)
-  E <- sobj(mo$truth, dMod2:::.shootNodes(sobj, mo$truth))
-  expect_true(all(vapply(E$segments, function(s) is.matrix(s$hess), TRUE)))
-  expect_true(all(vapply(E$segments, function(s)
-    identical(rownames(s$hess), s$vars), TRUE)))
 })

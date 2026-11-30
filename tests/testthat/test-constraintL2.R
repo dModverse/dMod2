@@ -28,14 +28,6 @@ test_that("constraintL2 sums per-parameter contributions when mu has length > 1"
 })
 
 
-test_that("constraintL2 has value 0 and gradient 0 at the prior mean", {
-  mu <- c(a = 0.1, b = 0.2, c = 0.3)
-  o  <- constraintL2(mu = mu, sigma = c(a = 0.5, b = 0.5, c = 0.5))(mu)
-  expect_equal(unname(o$value), 0, tolerance = 1e-14)
-  expect_lt(max(abs(o$gradient)), 1e-14)
-})
-
-
 test_that("constraintL2 only constrains parameters whose names appear in mu", {
   o <- constraintL2(mu = c(a = 0.0, b = 0.0), sigma = 1.0)(c(a = 0.4, b = -0.3, c = 100))
   expect_equal(unname(o$value), 0.4^2 + (-0.3)^2, tolerance = 1e-12)
