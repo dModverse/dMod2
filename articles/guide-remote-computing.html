@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -388,8 +388,10 @@ average.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/detectFreeCores.html">detectFreeCores</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"localhost"</span>, <span class="st">"server1"</span>, <span class="st">"server2"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Tasks survive the end of the ssh connection and the session, and run
-with <code>OMP_NUM_THREADS=1</code>, <code>MKL_NUM_THREADS=1</code> and
-<code>libs</code> first in the library paths.</p>
+with <code>OMP_NUM_THREADS=1</code>, <code>MKL_NUM_THREADS=1</code>,
+<code>MKL_CBWR=COMPATIBLE</code> unless the host sets
+<code>MKL_CBWR</code>, and <code>libs</code> first in the library
+paths.</p>
 </div>
 <div class="section level2">
 <h2 id="model-files-and-builds">Model files and builds<a class="anchor" aria-label="anchor" href="#model-files-and-builds"></a>

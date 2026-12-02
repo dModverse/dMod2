@@ -28,7 +28,7 @@ residuals(
   model), `"IRES"` (data minus individual prediction), `"CWRES"`
   (conditional weighted residuals of the FOCE linearization at the
   modes: per group the residual of the group data against \\f(\eta^\*) -
-  G \eta^\*\\, whitened by \\G \Omega G' + \Sigma\\, \\G\\ the
+  G \eta^\*\\, whitened by \\G \Omega G^\top + \Sigma\\, \\G\\ the
   sensitivities in the normal random effects; without those equal to
   IWRES), `"PRES"` or `"PWRES"` (against the population prediction),
   `"NPDE"` (normalized prediction distribution errors from `nsim`
@@ -81,10 +81,10 @@ x <- Xt()
 g <- Y(c(y = "amt * Ka / (V * Ka - Cl) * (exp(-Cl / V * time) - exp(-Ka * time))"),
        states = "time", modelname = "theoph_obs", compile = FALSE, derivMode = dm,
        outdir = tempdir())
-#> Overwriting: /tmp/RtmpX1Wc0y/theoph_obs.cpp
+#> Overwriting: /tmp/RtmpBYsBZX/theoph_obs.cpp
 err <- Y(c(y = "sigma_add"), g, attachInput = FALSE, modelname = "theoph_err", compile = FALSE,
          derivMode = dm, outdir = tempdir())
-#> Overwriting: /tmp/RtmpX1Wc0y/theoph_err.cpp
+#> Overwriting: /tmp/RtmpBYsBZX/theoph_err.cpp
 ## one condition per subject with the subject dose; the effect formula replaces each log parameter
 ## by an intercept plus a random effect per subject
 doses <- tapply(th$Dose * th$Wt, th$Subject, `[`, 1)[subjects]

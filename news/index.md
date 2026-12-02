@@ -1,5 +1,26 @@
 # Changelog
 
+## dMod2 0.18.1
+
+- Needs cppDE \>= 0.13.17 and compiles against the cppDE headers
+  (`LinkingTo: cppDE`). The OpenMP regions of the native chain, of
+  [`Pimpl()`](https://dmodverse.github.io/dMod2/reference/Pimpl.md), of
+  [`normL2()`](https://dmodverse.github.io/dMod2/reference/normL2.md)
+  and of the alignment kernels set the BLAS thread count to one before
+  the team starts and restore it after the join.
+- The forked workers of
+  [`mstrust()`](https://dmodverse.github.io/dMod2/reference/mstrust.md),
+  [`profile()`](https://dmodverse.github.io/dMod2/reference/profile.md)
+  and [`msem()`](https://dmodverse.github.io/dMod2/reference/msem.md)
+  run BLAS on one thread; PSOCK workers set it when they start. The BLAS
+  note on attach is removed.
+- The tasks of
+  [`distributedComputing()`](https://dmodverse.github.io/dMod2/reference/distributedComputing.md)
+  run with `MKL_CBWR=COMPATIBLE` unless the host sets `MKL_CBWR`.
+- [`?residuals.em`](https://dmodverse.github.io/dMod2/reference/residuals.em.md)
+  writes the transpose as `G^T`, the article on sparsity priors the
+  second derivative in Leibniz notation.
+
 ## dMod2 0.18.0
 
 - [`symmetryDetection()`](https://dmodverse.github.io/dMod2/reference/symmetryDetection.md)

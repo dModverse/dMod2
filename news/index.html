@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -87,6 +87,14 @@
       <small>Source: <a href="https://github.com/dModverse/dMod2/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.18.1" id="dmod2-0181">dMod2 0.18.1<a class="anchor" aria-label="anchor" href="#dmod2-0181"></a></h2>
+<ul><li>Needs cppDE &gt;= 0.13.17 and compiles against the cppDE headers (<code>LinkingTo: cppDE</code>). The OpenMP regions of the native chain, of <code><a href="../reference/Pimpl.html">Pimpl()</a></code>, of <code><a href="../reference/normL2.html">normL2()</a></code> and of the alignment kernels set the BLAS thread count to one before the team starts and restore it after the join.</li>
+<li>The forked workers of <code><a href="../reference/mstrust.html">mstrust()</a></code>, <code><a href="../reference/profile.html">profile()</a></code> and <code><a href="../reference/msem.html">msem()</a></code> run BLAS on one thread; PSOCK workers set it when they start. The BLAS note on attach is removed.</li>
+<li>The tasks of <code><a href="../reference/distributedComputing.html">distributedComputing()</a></code> run with <code>MKL_CBWR=COMPATIBLE</code> unless the host sets <code>MKL_CBWR</code>.</li>
+<li>
+<code><a href="../reference/residuals.em.html">?residuals.em</a></code> writes the transpose as <code>G^T</code>, the article on sparsity priors the second derivative in Leibniz notation.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.18.0" id="dmod2-0180">dMod2 0.18.0<a class="anchor" aria-label="anchor" href="#dmod2-0180"></a></h2>
 <ul><li>

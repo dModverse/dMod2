@@ -197,8 +197,8 @@ detectFreeCores(c("localhost", "server1", "server2"))
 ```
 
 Tasks survive the end of the ssh connection and the session, and run
-with `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1` and `libs` first in the
-library paths.
+with `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`, `MKL_CBWR=COMPATIBLE`
+unless the host sets `MKL_CBWR`, and `libs` first in the library paths.
 
 ## Model files and builds
 

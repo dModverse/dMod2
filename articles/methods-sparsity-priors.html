@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -1211,11 +1211,11 @@ and in EC groups they enter the Gaussian exactly, without sites.</p>
 <p>SAEM draws the indicators by the collapsed moves of <a href="methods-nlme.html#spike-and-slab-random-effects">SAEM</a> with the
 spike at <span class="math inline">\(\alpha\)</span> and the slab mean
 <span class="math inline">\(\mu_0\)</span>. At <span class="math inline">\(\alpha = -\infty\)</span> the line of a move holds
-the other slab values, and the move into the slab proposes from <span class="math inline">\(\mathcal{N}(\hat x, 2 / f'')\)</span>,
-<span class="math inline">\(\hat x\)</span> the minimum of the data term
-plus slab prior in the coordinate by Newton steps on the model; the
-Metropolis-Hastings step on the exact posterior keeps the chain
-exact.</p>
+the other slab values, and the move into the slab proposes from <span class="math inline">\(\mathcal{N}(\hat x, 2 / (\partial^2 f/\partial
+x^2))\)</span>, <span class="math inline">\(\hat x\)</span> the minimum
+of the data term plus slab prior in the coordinate by Newton steps on
+the model; the Metropolis-Hastings step on the exact posterior keeps the
+chain exact.</p>
 </div>
 <div class="section level3">
 <h3 id="quadrature">Quadrature<a class="anchor" aria-label="anchor" href="#quadrature"></a>

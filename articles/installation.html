@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -303,8 +303,9 @@ model shared object was unloaded by <code><a href="https://rdrr.io/r/base/dynloa
 R; <code><a href="../reference/loadDLL.html">loadDLL()</a></code> loads without unloading.</p>
 <p><strong><code><a href="../reference/mstrust.html">mstrust()</a></code> or <code><a href="../reference/profile.html">profile()</a></code> with
 <code>cores &gt; 1</code> hangs.</strong> A threaded BLAS without thread
-control deadlocks in forked workers; dMod2 warns on attach. Start R with
-<code>OMP_NUM_THREADS=1</code>, see <code><a href="https://dmodverse.github.io/cppDE/reference/forkGuard.html" class="external-link">cppDE::forkGuard()</a></code>.</p>
+control (<code><a href="https://dmodverse.github.io/cppDE/reference/blasThreads.html" class="external-link">cppDE::blasThreads()</a></code> returns <code>NA</code>)
+deadlocks in forked workers. Start R with
+<code>OMP_NUM_THREADS=1</code>.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
