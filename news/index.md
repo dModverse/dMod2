@@ -1,5 +1,17 @@
 # Changelog
 
+## dMod2 0.18.2
+
+- [`symmetryDetection()`](https://dmodverse.github.io/dMod2/reference/symmetryDetection.md)
+  and
+  [`symmetryReduction()`](https://dmodverse.github.io/dMod2/reference/symmetryReduction.md)
+  need symident \>= 0.18.3.
+  [`discreteSymmetries()`](https://dmodverse.github.io/dMod2/reference/discreteSymmetries.md)
+  and `globalOptions` take `msolveWork`, the work of the F4 rounds of
+  one call of msolve, in place of `msolveEntries`. The level `"axiom"`
+  of `certificate$complete` is `"checked"`, and `certificate$premises`
+  lists the properties of the model that a count rests on.
+
 ## dMod2 0.18.1
 
 - Needs cppDE \>= 0.13.17 and compiles against the cppDE headers

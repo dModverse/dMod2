@@ -633,10 +633,10 @@ fitSw$burnin
 #> [1] "eta_a0_all" "eta_a1_all"
 fitSw$phases
 #>   phase    approx iterations      value converged seconds failed
-#> 1     1    burnin         11 2588.98159      TRUE   0.015      0
-#> 2     2 meanfield          2  -95.12004      TRUE   0.076      0
-#> 3     3        ec          1  -95.07580      TRUE   0.014      0
-#> 4     4     exact          1  -95.12004      TRUE   0.086      0
+#> 1     1    burnin         11 2588.98159      TRUE   0.019      0
+#> 2     2 meanfield          2  -95.12004      TRUE   0.093      0
+#> 3     3        ec          1  -95.07580      TRUE   0.017      0
+#> 4     4     exact          1  -95.12004      TRUE   0.117      0
 fitSw$random[, c("eta", "mode", "p0")]
 #>   eta        mode        p0
 #> 1  a0  0.01735696 0.0000000

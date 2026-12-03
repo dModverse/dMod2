@@ -37,7 +37,7 @@ certificate."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -137,7 +137,7 @@ certificate.</p>
 <span>  cores <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  memory <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  experiments <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  msolveEntries <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  msolveWork <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  msolveTerms <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  searchEntries <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  eliminationTerms <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -179,8 +179,9 @@ first with the number of experiments from the rank criterion, a number <code>K</
 experiments, <code>FALSE</code> never.</p></dd>
 
 
-<dt id="arg-msolveentries">msolveEntries<a class="anchor" aria-label="anchor" href="#arg-msolveentries"></a></dt>
-<dd><p>Nonzero entries of the F4 matrices one call of msolve may reduce.</p></dd>
+<dt id="arg-msolvework">msolveWork<a class="anchor" aria-label="anchor" href="#arg-msolvework"></a></dt>
+<dd><p>Work of the F4 rounds one call of msolve may do, read from the output of
+msolve; the calls of one count share twice this cap.</p></dd>
 
 
 <dt id="arg-msolveterms">msolveTerms<a class="anchor" aria-label="anchor" href="#arg-msolveterms"></a></dt>
@@ -211,8 +212,9 @@ domain, where that number is final), <code>counts</code> per point (<code>comple
 <code>inDomain</code>, <code>undecided</code>), <code>closedForms</code>, <code>countFinal</code> (every solution is the image of
 a proven \(\sigma\)), <code>fundamentalDomain</code> (inequalities that keep one point of each
 orbit), <code>certificate</code> (what the result rests on, with <code>complete</code>: <code>"exact"</code>,
-<code>"verified"</code>, <code>"axiom"</code>, <code>"no"</code> or <code>"open"</code>), <code>experiments</code> (the count on several
-experiments, or why it does not apply), <code>limits</code> and, where they apply, <code>reduced</code> (for
+<code>"verified"</code>, <code>"checked"</code>, <code>"no"</code> or <code>"open"</code>, and <code>premises</code>, the properties of the model
+the count rests on), <code>experiments</code> (the count on several experiments, or why it does not
+apply), <code>limits</code> and, where they apply, <code>reduced</code> (for
 a model with directions), <code>eliminated</code> (under <code>reduceCQ</code>, the species solved through
 the totals), <code>relaxed</code> (the model with non-rational terms of the states as new states)
 and <code>unsupported</code>.</p>
@@ -220,7 +222,7 @@ and <code>unsupported</code>.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The search needs msolve; <code><a href="symmetryDetection.html">symmetryDetection()</a></code> says where it is searched.
-The defaults of <code>msolveEntries</code>, <code>msolveTerms</code>, <code>searchEntries</code> and <code>eliminationTerms</code>
+The defaults of <code>msolveWork</code>, <code>msolveTerms</code>, <code>searchEntries</code> and <code>eliminationTerms</code>
 (<code>NULL</code>) keep the values of symident.</p>
     </div>
     <div class="section level2">

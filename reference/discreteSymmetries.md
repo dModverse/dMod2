@@ -28,7 +28,7 @@ discreteSymmetries(
   cores = 1,
   memory = NULL,
   experiments = NULL,
-  msolveEntries = NULL,
+  msolveWork = NULL,
   msolveTerms = NULL,
   searchEntries = NULL,
   eliminationTerms = NULL
@@ -69,9 +69,10 @@ discreteSymmetries(
   finds none, `TRUE` first with the number of experiments from the rank
   criterion, a number `K` with `K` experiments, `FALSE` never.
 
-- msolveEntries:
+- msolveWork:
 
-  Nonzero entries of the F4 matrices one call of msolve may reduce.
+  Work of the F4 rounds one call of msolve may do, read from the output
+  of msolve; the calls of one count share twice this cap.
 
 - msolveTerms:
 
@@ -103,20 +104,21 @@ final), `counts` per point (`complex`, `real`, `inDomain`, `undecided`),
 `closedForms`, `countFinal` (every solution is the image of a proven
 \\\sigma\\), `fundamentalDomain` (inequalities that keep one point of
 each orbit), `certificate` (what the result rests on, with `complete`:
-`"exact"`, `"verified"`, `"axiom"`, `"no"` or `"open"`), `experiments`
-(the count on several experiments, or why it does not apply), `limits`
-and, where they apply, `reduced` (for a model with directions),
-`eliminated` (under `reduceCQ`, the species solved through the totals),
-`relaxed` (the model with non-rational terms of the states as new
-states) and `unsupported`.
+`"exact"`, `"verified"`, `"checked"`, `"no"` or `"open"`, and
+`premises`, the properties of the model the count rests on),
+`experiments` (the count on several experiments, or why it does not
+apply), `limits` and, where they apply, `reduced` (for a model with
+directions), `eliminated` (under `reduceCQ`, the species solved through
+the totals), `relaxed` (the model with non-rational terms of the states
+as new states) and `unsupported`.
 
 ## Details
 
 The search needs msolve;
 [`symmetryDetection()`](https://dmodverse.github.io/dMod2/reference/symmetryDetection.md)
-says where it is searched. The defaults of `msolveEntries`,
-`msolveTerms`, `searchEntries` and `eliminationTerms` (`NULL`) keep the
-values of symident.
+says where it is searched. The defaults of `msolveWork`, `msolveTerms`,
+`searchEntries` and `eliminationTerms` (`NULL`) keep the values of
+symident.
 
 ## References
 

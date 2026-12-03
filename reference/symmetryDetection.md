@@ -210,8 +210,8 @@ symmetryDetection(
 - globalOptions:
 
   A list of arguments of the global analysis: `order`, `points`,
-  `memory`, `experiments`, `msolveEntries`, `msolveTerms`,
-  `searchEntries` and `eliminationTerms` as in
+  `memory`, `experiments`, `msolveWork`, `msolveTerms`, `searchEntries`
+  and `eliminationTerms` as in
   [`discreteSymmetries()`](https://dmodverse.github.io/dMod2/reference/discreteSymmetries.md).
 
 - verbose:

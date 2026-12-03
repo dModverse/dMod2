@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -87,6 +87,11 @@
       <small>Source: <a href="https://github.com/dModverse/dMod2/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.18.2" id="dmod2-0182">dMod2 0.18.2<a class="anchor" aria-label="anchor" href="#dmod2-0182"></a></h2>
+<ul><li>
+<code><a href="../reference/symmetryDetection.html">symmetryDetection()</a></code> and <code><a href="../reference/symmetryReduction.html">symmetryReduction()</a></code> need symident &gt;= 0.18.3. <code><a href="../reference/discreteSymmetries.html">discreteSymmetries()</a></code> and <code>globalOptions</code> take <code>msolveWork</code>, the work of the F4 rounds of one call of msolve, in place of <code>msolveEntries</code>. The level <code>"axiom"</code> of <code>certificate$complete</code> is <code>"checked"</code>, and <code>certificate$premises</code> lists the properties of the model that a count rests on.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.18.1" id="dmod2-0181">dMod2 0.18.1<a class="anchor" aria-label="anchor" href="#dmod2-0181"></a></h2>
 <ul><li>Needs cppDE &gt;= 0.13.17 and compiles against the cppDE headers (<code>LinkingTo: cppDE</code>). The OpenMP regions of the native chain, of <code><a href="../reference/Pimpl.html">Pimpl()</a></code>, of <code><a href="../reference/normL2.html">normL2()</a></code> and of the alignment kernels set the BLAS thread count to one before the team starts and restore it after the join.</li>
