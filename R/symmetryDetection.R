@@ -79,7 +79,7 @@
 #'   (needs msolve, implies `reconstruct = TRUE`). A model the global analysis does not handle
 #'   gets the reason in `info$discrete$unsupported` and a warning.
 #' @param globalOptions A list of arguments of the global analysis: `order`, `points`,
-#'   `memory`, `experiments`, `msolveEntries`, `msolveTerms`, `searchEntries` and
+#'   `memory`, `experiments`, `msolveWork`, `msolveTerms`, `searchEntries` and
 #'   `eliminationTerms` as in [discreteSymmetries()].
 #' @param verbose Logical. Print the result. Defaults to `FALSE`.
 #'
@@ -226,7 +226,8 @@ symmetryDetection <- function(f, g, trafo = NULL, parameters = NULL,
 #'   integral: `NULL` (default) where a short count of one experiment finds none, `TRUE`
 #'   first with the number of experiments from the rank criterion, a number `K` with `K`
 #'   experiments, `FALSE` never.
-#' @param msolveEntries Nonzero entries of the F4 matrices one call of msolve may reduce.
+#' @param msolveWork Work of the F4 rounds one call of msolve may do, read from the output of
+#'   msolve; the calls of one count share twice this cap.
 #' @param msolveTerms Terms of the largest system given to msolve.
 #' @param searchEntries Entries of the matrices over finite fields the exact count may
 #'   reduce.
@@ -245,14 +246,15 @@ symmetryDetection <- function(f, g, trafo = NULL, parameters = NULL,
 #'   `inDomain`, `undecided`), `closedForms`, `countFinal` (every solution is the image of
 #'   a proven \eqn{\sigma}), `fundamentalDomain` (inequalities that keep one point of each
 #'   orbit), `certificate` (what the result rests on, with `complete`: `"exact"`,
-#'   `"verified"`, `"axiom"`, `"no"` or `"open"`), `experiments` (the count on several
-#'   experiments, or why it does not apply), `limits` and, where they apply, `reduced` (for
+#'   `"verified"`, `"checked"`, `"no"` or `"open"`, and `premises`, the properties of the model
+#'   the count rests on), `experiments` (the count on several experiments, or why it does not
+#'   apply), `limits` and, where they apply, `reduced` (for
 #'   a model with directions), `eliminated` (under `reduceCQ`, the species solved through
 #'   the totals), `relaxed` (the model with non-rational terms of the states as new states)
 #'   and `unsupported`.
 #'
 #' @details The search needs msolve; [symmetryDetection()] says where it is searched.
-#'   The defaults of `msolveEntries`, `msolveTerms`, `searchEntries` and `eliminationTerms`
+#'   The defaults of `msolveWork`, `msolveTerms`, `searchEntries` and `eliminationTerms`
 #'   (`NULL`) keep the values of symident.
 #' @references Godfrey, K. (1983). Compartmental Models and Their Application.
 #'   Academic Press, London.
@@ -266,7 +268,7 @@ symmetryDetection <- function(f, g, trafo = NULL, parameters = NULL,
 #' res$info$discrete$fundamentalDomain
 #' @export
 discreteSymmetries <- function(object, order = NULL, points = 5L, cores = 1, memory = NULL,
-                               experiments = NULL, msolveEntries = NULL, msolveTerms = NULL,
+                               experiments = NULL, msolveWork = NULL, msolveTerms = NULL,
                                searchEntries = NULL, eliminationTerms = NULL) {
   if (!inherits(object, "symmetrydetection"))
     stop("discreteSymmetries(): `object` must be a symmetrydetection result.", call. = FALSE)
@@ -285,7 +287,7 @@ discreteSymmetries <- function(object, order = NULL, points = 5L, cores = 1, mem
   search <- function() with(rj$`_context`(env), res$discrete(
     order = if (!is.null(order)) as.integer(order), cores = as.integer(cores),
     points = if (is.list(points)) points else as.integer(points), memory = memory,
-    experiments = .symCount(experiments), msolve_entries = .symCount(msolveEntries),
+    experiments = .symCount(experiments), msolve_work = .symCount(msolveWork),
     msolve_terms = .symCount(msolveTerms), search_entries = .symCount(searchEntries),
     elimination_terms = .symCount(eliminationTerms)))
   tryCatch(search(), symident.sym.msolve.MsolveMissingError = function(e) {
@@ -393,7 +395,7 @@ reconstControl <- function(relevanceCap = 6L, relevanceCapDir = 24L, relevanceCa
 
 # ---- the interface to the Python package symident --------------------------------
 
-.symidentMin <- "0.18.2"
+.symidentMin <- "0.18.3"
 .symidentReq <- paste0("symident>=", .symidentMin)
 
 # whether symident is installed in version .symidentMin or later

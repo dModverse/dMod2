@@ -123,7 +123,7 @@ output of a generic one and reconstructs the maps between them, as \code{\link[=
 gets the reason in \code{info$discrete$unsupported} and a warning.}
 
 \item{globalOptions}{A list of arguments of the global analysis: \code{order}, \code{points},
-\code{memory}, \code{experiments}, \code{msolveEntries}, \code{msolveTerms}, \code{searchEntries} and
+\code{memory}, \code{experiments}, \code{msolveWork}, \code{msolveTerms}, \code{searchEntries} and
 \code{eliminationTerms} as in \code{\link[=discreteSymmetries]{discreteSymmetries()}}.}
 
 \item{verbose}{Logical. Print the result. Defaults to \code{FALSE}.}

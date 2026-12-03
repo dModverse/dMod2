@@ -147,14 +147,14 @@ test_that("discrete symmetries with a known input, kept by the reduction, and of
   expect_setequal(s$changes, c("x1", "k01", "k12"))
   expect_identical(r$info$discrete$fundamentalDomain, "k01 < k12")
   expect_true(r$info$discrete$countFinal)
-  expect_true(r$info$discrete$certificate$complete %in% c("exact", "verified", "axiom"))
+  expect_true(r$info$discrete$certificate$complete %in% c("exact", "verified", "checked"))
   red <- symmetryReduction(r)
   expect_length(red$discrete$symmetries, 1L)
   expect_identical(red$discrete$fundamentalDomain, "k01 < k12")
   # a model with a scaling is reduced first, the maps in the reduced coordinates
   g <- eqnvec(m = "ktx - dm*m", p = "ktl*m - dp*p")
   r2 <- discreteSymmetries(symmetryDetection(g, eqnvec(y = "p"), reconstruct = TRUE), points = 2,
-                           memory = 4, msolveEntries = 4e8)
+                           memory = 4, msolveWork = 1e9)
   expect_false(r2$identifiable)
   expect_setequal(r2$discreteSymmetries[[1]]$changes, c("m", "dm", "dp"))
 })

@@ -11,7 +11,7 @@ discreteSymmetries(
   cores = 1,
   memory = NULL,
   experiments = NULL,
-  msolveEntries = NULL,
+  msolveWork = NULL,
   msolveTerms = NULL,
   searchEntries = NULL,
   eliminationTerms = NULL
@@ -37,7 +37,8 @@ integral: \code{NULL} (default) where a short count of one experiment finds none
 first with the number of experiments from the rank criterion, a number \code{K} with \code{K}
 experiments, \code{FALSE} never.}
 
-\item{msolveEntries}{Nonzero entries of the F4 matrices one call of msolve may reduce.}
+\item{msolveWork}{Work of the F4 rounds one call of msolve may do, read from the output of
+msolve; the calls of one count share twice this cap.}
 
 \item{msolveTerms}{Terms of the largest system given to msolve.}
 
@@ -60,8 +61,9 @@ domain, where that number is final), \code{counts} per point (\code{complex}, \c
 \code{inDomain}, \code{undecided}), \code{closedForms}, \code{countFinal} (every solution is the image of
 a proven \eqn{\sigma}), \code{fundamentalDomain} (inequalities that keep one point of each
 orbit), \code{certificate} (what the result rests on, with \code{complete}: \code{"exact"},
-\code{"verified"}, \code{"axiom"}, \code{"no"} or \code{"open"}), \code{experiments} (the count on several
-experiments, or why it does not apply), \code{limits} and, where they apply, \code{reduced} (for
+\code{"verified"}, \code{"checked"}, \code{"no"} or \code{"open"}, and \code{premises}, the properties of the model
+the count rests on), \code{experiments} (the count on several experiments, or why it does not
+apply), \code{limits} and, where they apply, \code{reduced} (for
 a model with directions), \code{eliminated} (under \code{reduceCQ}, the species solved through
 the totals), \code{relaxed} (the model with non-rational terms of the states as new states)
 and \code{unsupported}.
@@ -83,7 +85,7 @@ certificate.
 }
 \details{
 The search needs msolve; \code{\link[=symmetryDetection]{symmetryDetection()}} says where it is searched.
-The defaults of \code{msolveEntries}, \code{msolveTerms}, \code{searchEntries} and \code{eliminationTerms}
+The defaults of \code{msolveWork}, \code{msolveTerms}, \code{searchEntries} and \code{eliminationTerms}
 (\code{NULL}) keep the values of symident.
 }
 \examples{
