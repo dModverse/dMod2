@@ -15,7 +15,7 @@ for the result of trust()."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -23,8 +23,7 @@ for the result of trust()."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -57,19 +56,6 @@ for the result of trust()."></head><body>
     <li><a class="dropdown-item" href="../articles/methods-sparsity-priors.html">Sparsity priors</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
-  </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -130,7 +116,7 @@ from <code>hessian = "sparse"</code>) only these columns are solved for.</p></dd
 
 <dt id="arg-parupper-parlower">parupper, parlower<a class="anchor" aria-label="anchor" href="#arg-parupper-parlower"></a></dt>
 <dd><p>Named upper and lower bounds. Parameters at or
-beyond a bound count as fixed, as do those that <code>object$atBound</code> marks.
+beyond a bound are treated as fixed, as are those marked by <code>object$atBound</code>.
 Default <code>NULL</code>.</p></dd>
 
 </dl></div>
@@ -139,10 +125,10 @@ Default <code>NULL</code>.</p></dd>
     <p>Square matrix with the parameter names as dimnames: the inverse of
 half the Hessian of <code>object</code> (pseudo-inverse when singular), with rows
 and columns of fixed parameters set to zero. A sparse Hessian is factorized
-by sparse Cholesky; when singular, a pseudo-inverse is taken up to 5000
-free parameters and an error raised beyond. For a <code>trustfit</code>, <code>NULL</code>
-when it has no <code>argument</code>, and an error when it has no Hessian; the fits
-of <code><a href="mstrust.html">mstrust()</a></code> have none, use <code>vcov(obj(fit$argument))</code> for them.</p>
+by sparse Cholesky; if singular, a pseudo-inverse is computed for up to 5000
+free parameters and an error is raised beyond. For a <code>trustfit</code>, <code>NULL</code>
+without <code>argument</code>, and an error without a Hessian; the fits of <code><a href="mstrust.html">mstrust()</a></code>
+contain no Hessian and require <code>vcov(obj(fit$argument))</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

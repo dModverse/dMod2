@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -74,21 +73,6 @@
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -120,15 +104,15 @@
 
     
     
-<p><code><a href="../reference/symmetryDetection.html">symmetryDetection()</a></code>, through the Python package <a href="https://dmodverse.github.io/symident/" class="external-link">symident</a>, finds
-continuous families of parameter values with identical observables in
-the model of <a href="guide-model.html">Setting up models</a>. Code:
+<p><code><a href="../reference/symmetryDetection.html">symmetryDetection()</a></code> determines continuous families of
+parameter values with identical observables, here for the model of <a href="guide-model.html">Setting up models</a>. The computation is
+performed by the Python package <a href="https://dmodverse.github.io/symident/" class="external-link">symident</a>. Code:
 <code>symmetries.R</code> and the end of <code>model.R</code>.</p>
 <div class="section level2">
 <h2 id="lie-symmetries-and-detection">Lie symmetries and detection<a class="anchor" aria-label="anchor" href="#lie-symmetries-and-detection"></a>
 </h2>
 <p>Each family is the <a href="methods-symmetries.html#def-orbit">orbit</a> of a <a href="methods-symmetries.html#def-lie-symmetry">Lie symmetry</a>.
-symident obtains the <a href="methods-symmetries.html#def-generator">generators</a> as the <a href="methods-steady-states.html#def-kernel">kernel</a> of the <a href="methods-symmetries.html#def-oim">observability-identifiability
+symident computes the <a href="methods-symmetries.html#def-generator">generators</a> as the <a href="methods-steady-states.html#def-kernel">kernel</a> of the <a href="methods-symmetries.html#def-oim">observability-identifiability
 matrix</a> and proves <a href="methods-symmetries.html#def-scaling">scalings</a> exactly (<a href="methods-symmetries.html">Methods &gt; Structural identifiability
 and Lie symmetries</a>).</p>
 </div>
@@ -140,25 +124,25 @@ and Lie symmetries</a>).</p>
 <code>equilibrate = TRUE</code>: initial values are the <a href="methods-steady-states.html#def-steady-state">steady state</a>
 without TNFα.</li>
 <li>
-<code>reduceCQ = TRUE</code>: symmetries act on the conserved
-totals, the parameters of <code><a href="../reference/Pimpl.html">Pimpl()</a></code>.</li>
+<code>reduceCQ = TRUE</code>: the symmetries act on the conserved
+totals, which are the parameters of <code><a href="../reference/Pimpl.html">Pimpl()</a></code>.</li>
 <li>
 <code>forcings = "TNF"</code>: TNFα is an input state, set by the
 event at time 0.</li>
 <li>
 <code>conditions</code>: a direction is <a href="methods-profiles.html#def-non-identifiable">non-identifiable</a>
-only if it is so in both doses.</li>
+only if it is non-identifiable in both doses.</li>
 </ul>
-<p>The imaging readouts bleach, <span class="math inline">\(y = \log(s x
-+ o) - \tau t\)</span>. In the control the states are constant, so the
-bleaching rates are in no symmetry, and <code>symmetries.R</code> drops
-the bleaching terms.</p>
+<p>The imaging readouts are subject to bleaching, <span class="math inline">\(y = \log(s x + o) - \tau t\)</span>. The states
+are constant in the control, so the bleaching rates are not involved in
+any symmetry, and the bleaching terms are omitted in
+<code>symmetries.R</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="symmetries-of-the-full-model">Symmetries of the full model<a class="anchor" aria-label="anchor" href="#symmetries-of-the-full-model"></a>
 </h2>
-<p>Computed by <code>symmetries.R</code>, loaded from
-<code>results/symmetries.rds</code>:</p>
+<p>The symmetries are computed by <code>symmetries.R</code> and loaded
+from <code>Results/symmetries.rds</code>:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># at rest without TNFα, which an event adds at time 0 in the stimulated condition; the moieties</span></span>
 <span><span class="co"># of NFκB and IKK by their totals, the parameters of Pimpl()</span></span>
@@ -170,7 +154,7 @@ the bleaching terms.</p>
 <span>                                conditions <span class="op">=</span> <span class="va">doses</span>, equilibrate <span class="op">=</span> <span class="cn">TRUE</span>, reduceCQ <span class="op">=</span> <span class="cn">TRUE</span>, reconstruct <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>                                cores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"dMod2.cores"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">symmetries</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/symmetries.rds"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">symmetries</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"Results/symmetries.rds"</span><span class="op">)</span></span>
 <span><span class="va">symmetries</span></span>
 <span><span class="co">#&gt; Result:  rank 57 / 65  |  8 non-identifiable directions</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -228,13 +212,11 @@ the bleaching terms.</p>
 <span><span class="co">#&gt;       ξ(eta_split_pNfkpIkb) :  + eta_split_pNfkpIkb</span></span>
 <span><span class="co">#&gt;       ξ(split_NfkIkb)       :  - split_NfkIkb</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; exact = proven over Q.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Discrete symmetries: 0</span></span></code></pre></div>
+<span><span class="co">#&gt; exact = proven over Q.</span></span></code></pre></div>
 <p>The rank is 57 of 65 coordinates, proven; the kernel is spanned by
-eight scalings, each proven over the rationals (<a href="methods-symmetries.html#def-level">level</a>). The generators are
-one basis; up to sums there are four kinds.</p>
+eight scalings, each proven over the rationals (<a href="methods-symmetries.html#def-level">level</a>). The generators form
+one possible basis of the kernel. Up to linear combinations, four types
+occur.</p>
 <ul>
 <li>
 <strong>Unobserved intermediates</strong>, level against driven
@@ -246,24 +228,26 @@ A20 imaging scale).</li>
 <span class="math inline">\(X_3\)</span> plus <span class="math inline">\(X_4\)</span> and <span class="math inline">\(X_5\)</span>.</li>
 <li>
 <strong>Nuclear volume</strong> <code>Vnuc</code> against the rates
-reading nuclear concentrations, <span class="math inline">\(X_5\)</span>.</li>
+that depend on nuclear concentrations, <span class="math inline">\(X_5\)</span>.</li>
 <li>
-<strong>A product</strong>: <code>split_NfkIkb</code> appears only
-times <code>eta_split_pNfkpIkb</code>, <span class="math inline">\(X_8\)</span>.</li>
+<strong>A product</strong>: <code>split_NfkIkb</code> occurs only in
+the product with <code>eta_split_pNfkpIkb</code>, <span class="math inline">\(X_8\)</span>.</li>
 </ul>
 </div>
 <div class="section level2">
 <h2 id="symmetry-reduction">Symmetry reduction<a class="anchor" aria-label="anchor" href="#symmetry-reduction"></a>
 </h2>
 <p><code><a href="../reference/symmetryReduction.html">symmetryReduction()</a></code> returns in <code>$trafo</code> a
-transformation without the directions, for scalings by fixing one
-coordinate per direction, a <a href="methods-symmetries.html#def-section">section</a> (<a href="methods-symmetries.html#gauge-and-reduction">Methods &gt; Gauge
-and reduction</a>). Loaded from <code>results/reduction.rds</code>:</p>
+transformation from which the non-identifiable directions are
+eliminated. For scalings, one coordinate per direction is fixed, which
+defines a <a href="methods-symmetries.html#def-section">section</a> (<a href="methods-symmetries.html#gauge-and-reduction">Methods &gt; Gauge
+and reduction</a>). The result is loaded from
+<code>Results/reduction.rds</code>:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># a section of every orbit of the scalings</span></span>
 <span><span class="va">reduction</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/symmetryReduction.html">symmetryReduction</a></span><span class="op">(</span><span class="va">symmetries</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">reduction</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/reduction.rds"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">reduction</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"Results/reduction.rds"</span><span class="op">)</span></span>
 <span><span class="va">reduction</span></span>
 <span><span class="co">#&gt; Reduced 8 of 8 directions.</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -282,20 +266,19 @@ and reduction</a>). Loaded from <code>results/reduction.rds</code>:</p>
 <span><span class="co">#&gt;   {X₂}                  act_Ikb_by_Ikk = 1</span></span>
 <span><span class="co">#&gt;   {X₃, X₄, X₅, X₆, X₇}  form_complex = 1, s_nucNFkB = 1, inh_Ikk = 1, prod_Ikb = 1, build_RnaA20 = 1</span></span>
 <span><span class="co">#&gt;   {X₈}                  eta_split_pNfkpIkb = 1</span></span>
-<span><span class="co">#&gt;   summary(x, detailed = TRUE) explains each section.</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Discrete symmetries: 0</span></span></code></pre></div>
+<span><span class="co">#&gt;   summary(x, detailed = TRUE) explains each section.</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="gauge-fixing">Gauge fixing<a class="anchor" aria-label="anchor" href="#gauge-fixing"></a>
 </h2>
-<p><code>model.R</code> fixes one moved parameter per scaling at 1, 0 on
-log scale, the <a href="methods-symmetries.html#def-gauge">gauge</a>:</p>
+<p>In <code>model.R</code>, one of the parameters changed by a scaling
+is fixed at 1, that is 0 on the log scale, for each scaling. These
+values define the <a href="methods-symmetries.html#def-gauge">gauge</a>:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># one coordinate of each scaling (symmetries.R) fixed at 1, at 0 on the log scale</span></span>
 <span><span class="va">gauge</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Vnuc <span class="op">=</span> <span class="fl">0</span>, totalNfk <span class="op">=</span> <span class="fl">0</span>, totalIkk <span class="op">=</span> <span class="fl">0</span>, uptake <span class="op">=</span> <span class="fl">0</span>, prod_Ikb <span class="op">=</span> <span class="fl">0</span>, build_RnaA20 <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>           split_NfkIkb <span class="op">=</span> <span class="fl">0</span>, s_A20GFP <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span></code></pre></div>
-<p>The eight coordinates remove all eight scalings if their <a href="methods-symmetries.html#def-weights">weight</a> matrix is regular
+<p>The eight coordinates eliminate all eight scalings if their <a href="methods-symmetries.html#def-weights">weight</a> matrix is regular
 (invertible) (<a href="methods-symmetries.html#gauge-and-reduction">Methods &gt; Gauge
 and reduction</a>):</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
@@ -314,22 +297,23 @@ and reduction</a>):</p>
 <span><span class="co">#&gt; X8    0        0        0      0        0            0           -1        0</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/det.html" class="external-link">det</a></span><span class="op">(</span><span class="va">W</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] -1</span></span></code></pre></div>
-<p>This is the gauge of Oppelt et al. <span class="citation"><a href="#ref-oppelt2018model">[1]</a></span>: concentrations are fractions
-of the NFκB and IKK totals, receptor and transcripts are in units of the
-rates they drive, A20 in units of the A20 imaging scale. <a href="guide-optimization.html">Optimization</a> fits the remaining 63
-parameters, <a href="guide-profiles.html">Profile likelihood</a> checks
-which the data determine.</p>
+<p>This is the gauge of Oppelt et al. <span class="citation"><a href="#ref-oppelt2018model">[1]</a></span>: concentrations are expressed
+as fractions of the NFκB and IKK totals, receptor and transcripts in
+units of the rates they drive, and A20 in units of the A20 imaging
+scale. The remaining 63 parameters are estimated in <a href="guide-optimization.html">Optimization</a>, and <a href="guide-profiles.html">Profile likelihood</a> analyzes which of them
+are determined by the data.</p>
 </div>
 <div class="section level2">
 <h2 id="discrete-symmetries">Discrete symmetries<a class="anchor" aria-label="anchor" href="#discrete-symmetries"></a>
 </h2>
 <p>A <a href="https://dmodverse.github.io/symident/method/global.html" class="external-link">discrete
-symmetry</a> maps a parameter value to isolated other values with the
-same output. <code>symmetryDetection(mode = "global")</code> counts
-these values and reconstructs rational maps between them (requires
-msolve). <code>discrete.R</code> applies it to the reduced model of <a href="guide-profiles.html#reduced-model">Profile likelihood</a>, passed
-as <code>trafo</code>; loaded from
-<code>results/discrete.rds</code>:</p>
+symmetry</a> maps a parameter value to other, isolated values with the
+same output. <code>symmetryDetection(mode = "global")</code> computes
+the number of these values and reconstructs rational maps between them
+(requires msolve). <code>discrete.R</code> applies it to the reduced
+model of <a href="guide-profiles.html#reduced-model">Profile
+likelihood</a>, which is passed as <code>trafo</code>. The result is
+loaded from <code>Results/discrete.rds</code>:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the settings of symmetries.R; the resting state and the fixed values of reduced.R enter as</span></span>
 <span><span class="co"># initial values and parameters of the detection</span></span>
@@ -342,7 +326,7 @@ as <code>trafo</code>; loaded from
 <span>                              forcings <span class="op">=</span> <span class="st">"TNF"</span>, conditions <span class="op">=</span> <span class="va">doses</span>, mode <span class="op">=</span> <span class="st">"global"</span>,</span>
 <span>                              cores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"dMod2.cores"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">saved</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/discrete.rds"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">saved</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"Results/discrete.rds"</span><span class="op">)</span></span>
 <span><span class="va">discrete</span> <span class="op">&lt;-</span> <span class="va">saved</span><span class="op">$</span><span class="va">discrete</span></span>
 <span><span class="va">discrete</span><span class="op">$</span><span class="va">info</span><span class="op">$</span><span class="va">discrete</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"count"</span>, <span class="st">"countFinal"</span>, <span class="st">"fundamentalDomain"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt; $count</span></span>
@@ -372,16 +356,18 @@ as <code>trafo</code>; loaded from
 <span><span class="co">#&gt; $stateMaps[[2]]</span></span>
 <span><span class="co">#&gt; $stateMaps[[2]]$RnaA20</span></span>
 <span><span class="co">#&gt; [1] "-A20*degrad_A20 + A20*degrad_RnaA20 + RnaA20"</span></span></code></pre></div>
-<p>There are two values with the output of a <a href="methods-symmetries.html#def-generic">generic</a> one, the <a href="https://dmodverse.github.io/symident/method/global.html" class="external-link">fiber</a>;
-the map exchanges the degradation rates of the A20 transcript and of
-A20, <code>exact</code> means proven by the map of the states. The map
-moves no coordinate of the scalings and holds in the original
-coordinates as well.</p>
-<p>The publication does not name the swap and reports both rates with
-the same 95 % interval, <span class="math inline">\(-5.97\)</span> to
-<span class="math inline">\(-3.32\)</span> on log scale <span class="citation"><a href="#ref-oppelt2018model">[1]</a>, Table
+<p>In total, two parameter values yield the output of a <a href="methods-symmetries.html#def-generic">generic</a> one; they form
+the <a href="https://dmodverse.github.io/symident/method/global.html" class="external-link">fiber</a>.
+The map exchanges the degradation rates of the A20 transcript and of
+A20. The level <code>exact</code> indicates that the symmetry is proven
+by the map of the states. The map leaves the coordinates of the scalings
+unchanged and is also valid in the original coordinates.</p>
+<p>The publication does not mention this symmetry and reports both rates
+with the same 95 % interval, <span class="math inline">\(-5.97\)</span>
+to <span class="math inline">\(-3.32\)</span> on log scale <span class="citation"><a href="#ref-oppelt2018model">[1]</a>, Table
 S7</span>, the union of the two images.
-<code>symmetryReduction(branch = )</code> gives a <a href="methods-symmetries.html#def-chart">chart</a> of the <a href="https://dmodverse.github.io/symident/method/global.html" class="external-link">fundamental
+<code>symmetryReduction(branch = )</code> returns a <a href="methods-symmetries.html#def-reparametrization">reparametrization</a>
+of the <a href="https://dmodverse.github.io/symident/method/global.html" class="external-link">fundamental
 domain</a> <code>degrad_A20 &lt; degrad_RnaA20</code>:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the side degrad_A20 &lt; degrad_RnaA20 of the fixed set, in a chart of positive coordinates</span></span>
@@ -393,7 +379,8 @@ domain</a> <code>degrad_A20 &lt; degrad_RnaA20</code>:</p>
 <span><span class="co">#&gt;   1    degrad_A20 &lt;- degrad_A20</span></span>
 <span><span class="co">#&gt;   2 degrad_RnaA20 &lt;- degrad_A20+delta</span></span></code></pre></div>
 <p><code>delta</code> is the positive difference of the two rates; in
-this chart a fit has one optimum instead of two (<a href="guide-profiles.html#profiles-in-the-fundamental-domain">Profile
+this reparametrization, parameter estimation yields one optimum instead
+of two (<a href="guide-profiles.html#profiles-in-the-fundamental-domain">Profile
 likelihood &gt; Profiles in the fundamental domain</a>).</p>
 <p>Reference: <code><a href="../reference/symmetryDetection.html">symmetryDetection()</a></code>,
 <code><a href="../reference/symmetryReduction.html">symmetryReduction()</a></code>, <code><a href="../reference/discreteSymmetries.html">discreteSymmetries()</a></code></p>

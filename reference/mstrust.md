@@ -39,9 +39,9 @@ mstrust(
 
   Named numeric parameter center, or a parframe whose rows are used as
   starting points; `fits` is then the number of rows. The random starts,
-  those of retries included, are drawn before the fits are spread over
-  `cores`, so [`set.seed()`](https://rdrr.io/r/base/Random.html)
-  reproduces a run.
+  including those of retries, are drawn before the fits are distributed
+  over `cores`, so a run is reproducible with
+  [`set.seed()`](https://rdrr.io/r/base/Random.html).
 
 - rinit, rmax:
 
@@ -55,9 +55,9 @@ mstrust(
 
 - cores:
 
-  Number of parallel fits, or `c(fits = , conditions = )` to also give
-  each fit a condition axis, which selects a PSOCK backend. Keep the
-  product below the number of cores. Default `1`.
+  Number of parallel fits, or `c(fits = , conditions = )` to parallelize
+  each fit over the conditions as well, which selects a PSOCK backend.
+  The product should stay below the number of cores. Default `1`.
 
 - optmethod:
 
@@ -91,8 +91,8 @@ mstrust(
 - cautiousMode:
 
   Logical. With `output = TRUE`, also write every fit deparsed to an
-  `.R` file in `interRes/`, which is kept after the run while the `.Rda`
-  files in it are removed. Default `FALSE`.
+  `.R` file in `interRes/`, which is retained after the run while the
+  `.Rda` files in it are removed. Default `FALSE`.
 
 - startFromCenter:
 
@@ -112,7 +112,8 @@ mstrust(
 - ...:
 
   Arguments passed by name to `optmethod`, `samplefun` or `objfun`.
-  Names matching neither the optimizer nor the sampler go to `objfun`.
+  Names matching neither the optimizer nor the sampler are passed to
+  `objfun`.
 
 ## Value
 
@@ -125,20 +126,20 @@ covariance at a fit, use `vcov(objfun(fit$argument))`. The attribute
 optimizer and sampler with their arguments, and the versions of R, dMod2
 and cppDE.
 [`as.parframe()`](https://dmodverse.github.io/dMod2/reference/as.parframe.md)
-turns the parlist into a table.
+converts the parlist to a table.
 
 ## Details
 
-Nothing is written to disk unless `output`, `cautiousMode` or a
-`traceFile` argument for
-[`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md) asks
-for it. Files then go to `<resultPath>/<name>/trial-<k>-<date>/`: the
-per-fit files in the subfolder `interRes/`, which is removed on
-completion unless `cautiousMode = TRUE`, the final `parameterList.Rda`
-(with `output`) and the log `mstrust.log`.
+Files are written only with `output`, `cautiousMode` or a `traceFile`
+argument for
+[`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md). The
+output directory is `<resultPath>/<name>/trial-<k>-<date>/`: the per-fit
+files in the subfolder `interRes/`, which is removed on completion
+unless `cautiousMode = TRUE`, the final `parameterList.Rda` (with
+`output`) and the log `mstrust.log`.
 [`load.parlist()`](https://dmodverse.github.io/dMod2/reference/load.parlist.md)
-reads the fits from `interRes/` of a run that is still going or was
-aborted.
+reads the fits from `interRes/` of a run that is still in progress or
+was aborted.
 
 ## See also
 
@@ -177,7 +178,7 @@ as.parframe(fits)
 #> 5     5 5.083307e-12      TRUE         34     fvalue    35      0         1
 #>   nSwitch iterations.gn iterations.bfgs elapsed         a         b
 #> 1       0            19               0   0.001 1.0000000 1.0000000
-#> 2       0            26               0   0.013 1.0000000 1.0000000
+#> 2       0            26               0   0.010 1.0000000 1.0000000
 #> 3       0            19               0   0.001 1.0000000 1.0000000
 #> 4       0            31               0   0.001 1.0000000 0.9999999
 #> 5       0            34               0   0.001 0.9999978 0.9999955
@@ -193,9 +194,9 @@ as.parframe(fits)
 #> 4     1 2.178106e-14      TRUE         15     fvalue    16      0         0
 #> 5     3 2.523921e-14      TRUE         20     fvalue    21      0         0
 #>   nSwitch iterations.gn iterations.bfgs elapsed         a         b
-#> 1       0             7               0   0.002 1.0000000 1.0000000
-#> 2       0            18               0   0.001 1.0000000 1.0000000
-#> 3       0            12               0   0.002 0.9999999 0.9999997
-#> 4       0            15               0   0.008 0.9999999 0.9999998
-#> 5       0            20               0   0.002 0.9999999 0.9999997
+#> 1       0             7               0   0.001 1.0000000 1.0000000
+#> 2       0            18               0   0.000 1.0000000 1.0000000
+#> 3       0            12               0   0.001 0.9999999 0.9999997
+#> 4       0            15               0   0.001 0.9999999 0.9999998
+#> 5       0            20               0   0.001 0.9999999 0.9999997
 ```

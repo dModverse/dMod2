@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -74,21 +73,6 @@
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -121,22 +105,21 @@
     
     
 <p>Oppelt et al. <span class="citation"><a href="#ref-oppelt2018model">[1]</a></span> also measured the TNFα
-response of HepG2 cells under diclofenac (DCF). Which rate constants
-does DCF change? The publication selected differences by an L1 scan and
-a likelihood ratio test <span class="citation"><a href="#ref-steiert2016l1">[2]</a></span>. This chapter repeats the scan
-and answers the same question with <a href="methods-nlme.html#def-spike-and-slab">spike-and-slab</a> random
-effects. Model: the reduced model of <a href="guide-profiles.html">Profile likelihood</a>; random effects and
+response of HepG2 cells under diclofenac (DCF). The aim of the analysis
+is to identify the rate constants altered by DCF. The publication
+selected differences by an L1 scan and a likelihood ratio test <span class="citation"><a href="#ref-steiert2016l1">[2]</a></span>. This
+chapter repeats the scan and addresses the same question with <a href="methods-nlme.html#def-spike-and-slab">spike-and-slab</a> random
+effects. It then describes the sparse random-effect distributions and
+the results reported by their fits. The model is the reduced one of <a href="guide-profiles.html">Profile likelihood</a>; random effects and
 <code><a href="../reference/em.html">em()</a></code>: <a href="guide-nlme.html">Nonlinear mixed-effects
-models</a>. <code>dcf.R</code> computed the fits; the chapter loads
-them.</p>
-<p>The second part lists the sparse random-effect distributions and what
-their fits report; derivations: <a href="methods-sparsity-priors.html">Methods &gt; Sparsity priors</a>,
-the terms it uses in the <a href="index-terms.html">Index</a>.</p>
+models</a>; derivations: <a href="methods-sparsity-priors.html">Methods
+&gt; Sparsity priors</a>. The fits were computed by
+<code>Scripts/dcf.R</code> and are loaded in this chapter.</p>
 <div class="section level2">
 <h2 id="data-and-model">Data and model<a class="anchor" aria-label="anchor" href="#data-and-model"></a>
 </h2>
-<p>TNFα-stimulated cells of the first blot scale, without
-(<code>TNF_none</code>) and with DCF (<code>TNF_DCF</code>).</p>
+<p>The data comprise TNFα-stimulated cells of the first blot scale,
+without (<code>TNF_none</code>) and with DCF (<code>TNF_DCF</code>).</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the TNFα-stimulated cells of the first blot scale, without compound and with DCF</span></span>
 <span><span class="va">cellsDCF</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">raw</span>, <span class="va">cell</span> <span class="op">==</span> <span class="st">"HepG2"</span> <span class="op">&amp;</span> <span class="va">scale</span> <span class="op">==</span> <span class="fl">1</span> <span class="op">&amp;</span> <span class="va">treatment</span> <span class="op">==</span> <span class="st">"TNF"</span> <span class="op">&amp;</span> <span class="va">compound</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"no"</span>, <span class="st">"DCF"</span><span class="op">)</span><span class="op">)</span></span>
@@ -144,85 +127,37 @@ the terms it uses in the <a href="index-terms.html">Index</a>.</p>
 <span><span class="va">cellsDCF</span><span class="op">$</span><span class="va">condition</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">cellsDCF</span><span class="op">$</span><span class="va">compound</span><span class="op">)</span>, <span class="st">"TNF_none"</span>, <span class="st">"TNF_DCF"</span><span class="op">)</span></span>
 <span><span class="va">dataDCF</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/datalist.html">as.datalist</a></span><span class="op">(</span><span class="va">cellsDCF</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"time"</span>, <span class="st">"value"</span>, <span class="st">"sigma"</span>, <span class="st">"condition"</span>, <span class="st">"treatment"</span>, <span class="st">"compound"</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>                       splitBy <span class="op">=</span> <span class="st">"condition"</span>, keepCovariates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"treatment"</span>, <span class="st">"compound"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>With DCF an estimated rate constant <span class="math inline">\(k\)</span> becomes <span class="math inline">\(\log k + \Delta_k\)</span>. <code><a href="../reference/define.html">insert()</a></code>
-with <code>x ~ 1 + (1 | gr(compound, dist = spikeSlab()))</code> writes
-each <span class="math inline">\(\Delta_k\)</span> as a <a href="methods-nlme.html#def-random-effect">random effect</a>
-<code>eta_&lt;k&gt;_DCF</code>, 0 without compound; the L1 scan treats
-the same symbols as parameters. 24 differences, as in the
-publication:</p>
+<p>Under DCF, the logarithm of an estimated rate constant <span class="math inline">\(k\)</span> is <span class="math inline">\(\log k +
+\Delta_k\)</span>, for 24 rate constants, as in the publication. The
+formula represents each <span class="math inline">\(\Delta_k\)</span> as
+a <a href="methods-nlme.html#def-random-effect">random effect</a>
+<code>eta_&lt;k&gt;_DCF</code>, which is 0 without compound. The L1 scan
+treats the same symbols as parameters:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># every rate constant the publication does not fix has a change by DCF, 24 as in the publication,</span></span>
-<span><span class="co"># a spike-and-slab random effect over the compound; for the spike and slab without the four rate</span></span>
-<span><span class="co"># constants of the gauge, whose change equals that of a partner; second derivatives forward over</span></span>
-<span><span class="co"># reverse for em()</span></span>
-<span><span class="va">ratesDCF</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="../reference/getParameters.html">getParameters</a></span><span class="op">(</span><span class="fu"><a href="../reference/odemodel.html">odemodel</a></span><span class="op">(</span><span class="va">reactionsReduced</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">reactionsReduced</span><span class="op">$</span><span class="va">states</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">fixedReduced</span><span class="op">)</span>, <span class="st">"Vnuc"</span>, <span class="st">"TNF"</span>, <span class="st">"dose_TNF"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">dm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"forward"</span>, <span class="st">"reverse"</span>, <span class="st">"forward-reverse"</span><span class="op">)</span></span>
-<span><span class="va">modelDCF</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/odemodel.html">odemodel</a></span><span class="op">(</span><span class="va">reactionsReduced</span>, events <span class="op">=</span> <span class="va">events</span>, modelname <span class="op">=</span> <span class="st">"oppelt_dcf_ode"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>                     derivMode <span class="op">=</span> <span class="va">dm</span><span class="op">)</span></span>
-<span><span class="co"># solves without sensitivities at atol 1e-12: at atol 1e-10 they can leave the positive orthant, where</span></span>
-<span><span class="co"># the complex formation is unstable; those with sensitivities hold at 1e-10</span></span>
-<span><span class="va">xDCF</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Xs.html">Xs</a></span><span class="op">(</span><span class="va">modelDCF</span>, options <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>atol <span class="op">=</span> <span class="fl">1e-12</span>, rtol <span class="op">=</span> <span class="fl">1e-8</span><span class="op">)</span>, optionsSens <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>atol <span class="op">=</span> <span class="fl">1e-10</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">gDCF</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Y.html">Y</a></span><span class="op">(</span><span class="va">observablesReduced</span>, <span class="va">xDCF</span>, modelname <span class="op">=</span> <span class="st">"oppelt_dcf_obs"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span>, derivMode <span class="op">=</span> <span class="va">dm</span><span class="op">)</span></span>
-<span><span class="va">eDCF</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Y.html">Y</a></span><span class="op">(</span><span class="va">errors</span>, <span class="va">gDCF</span>, modelname <span class="op">=</span> <span class="st">"oppelt_dcf_err"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span>, derivMode <span class="op">=</span> <span class="va">dm</span><span class="op">)</span></span>
-<span><span class="va">trafoBase</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/eqnvec.html">eqnvec</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="st">"x &lt;- x"</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="../reference/getParameters.html">getParameters</a></span><span class="op">(</span><span class="va">xDCF</span>, <span class="va">gDCF</span>, <span class="va">eDCF</span><span class="op">)</span>, <span class="va">reactionsReduced</span><span class="op">$</span><span class="va">states</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="st">"x &lt;- y"</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">fixedReduced</span><span class="op">)</span>, y <span class="op">=</span> <span class="va">fixedReduced</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="st">"x &lt;- y"</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">resting</span><span class="op">)</span>, y <span class="op">=</span> <span class="va">resting</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/define.html">insert</a></span><span class="op">(</span><span class="st">"x &lt;- exp(x)"</span>, x <span class="op">=</span> <span class="va">.currentSymbols</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="st">"TNF &lt;- 0"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/define.html">branch</a></span><span class="op">(</span><span class="fu"><a href="../reference/covariates.html">covariates</a></span><span class="op">(</span><span class="va">dataDCF</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="st">"dose_TNF &lt;- 1"</span><span class="op">)</span></span>
-<span><span class="va">ratesSS</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">ratesDCF</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">gauge</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">pDCF</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/P.html">P</a></span><span class="op">(</span><span class="fu"><a href="../reference/define.html">insert</a></span><span class="op">(</span><span class="va">trafoBase</span>, <span class="va">x</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="fu">gr</span><span class="op">(</span><span class="va">compound</span>, dist <span class="op">=</span> <span class="fu"><a href="../reference/normal.html">spikeSlab</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, x <span class="op">=</span> <span class="va">ratesDCF</span><span class="op">)</span>,</span>
-<span>          method <span class="op">=</span> <span class="st">"explicit"</span>, modelname <span class="op">=</span> <span class="st">"oppelt_dcf_par"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span>, derivMode <span class="op">=</span> <span class="va">dm</span><span class="op">)</span></span>
-<span><span class="va">pSS</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/P.html">P</a></span><span class="op">(</span><span class="fu"><a href="../reference/define.html">insert</a></span><span class="op">(</span><span class="va">trafoBase</span>, <span class="va">x</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="fu">gr</span><span class="op">(</span><span class="va">compound</span>, dist <span class="op">=</span> <span class="fu"><a href="../reference/normal.html">spikeSlab</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, x <span class="op">=</span> <span class="va">ratesSS</span><span class="op">)</span>,</span>
-<span>         method <span class="op">=</span> <span class="st">"explicit"</span>, modelname <span class="op">=</span> <span class="st">"oppelt_dcfss_par"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span>, derivMode <span class="op">=</span> <span class="va">dm</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/compile.html">compile</a></span><span class="op">(</span><span class="va">gDCF</span>, <span class="va">xDCF</span>, <span class="va">pDCF</span>, <span class="va">pSS</span>, <span class="va">eDCF</span>, output <span class="op">=</span> <span class="st">"oppelt_dcf"</span>, cores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"dMod2.cores"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">prdDCF</span> <span class="op">&lt;-</span> <span class="va">gDCF</span> <span class="op">*</span> <span class="va">xDCF</span> <span class="op">*</span> <span class="va">pDCF</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">pDCF</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/P.html">P</a></span><span class="op">(</span><span class="fu"><a href="../reference/define.html">insert</a></span><span class="op">(</span><span class="va">trafoBase</span>, <span class="va">x</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="fu">gr</span><span class="op">(</span><span class="va">compound</span>, dist <span class="op">=</span> <span class="fu"><a href="../reference/normal.html">spikeSlab</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, x <span class="op">=</span> <span class="va">ratesDCF</span><span class="op">)</span>,</span>
+<span>          method <span class="op">=</span> <span class="st">"explicit"</span>, modelname <span class="op">=</span> <span class="st">"oppelt_dcf_par"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span>, derivMode <span class="op">=</span> <span class="va">dm</span><span class="op">)</span></span></code></pre></div>
+<p>Four rate constants affect the observables only through the product
+with a partner: <code>uptake</code> with <code>act_Ikk_by_TNF</code>,
+<code>prod_Ikb</code> with <code>prod_mIkb_by_nNfk</code>,
+<code>build_RnaA20</code> with <code>build_A20</code>, and
+<code>split_NfkIkb</code> with <code>eta_split_pNfkpIkb</code>. The
+reduced model fixes these four as gauge (<a href="guide-symmetries.html">Symmetries</a>). Their differences are
+therefore 0, and both methods use the remaining 20 candidates. The
+publication penalized all 24 and excluded partners after the scan.</p>
 </div>
 <div class="section level2">
 <h2 id="l1-scan">L1 scan<a class="anchor" aria-label="anchor" href="#l1-scan"></a>
 </h2>
 <p>The penalty <span class="math inline">\(\lambda \sum_k \lvert
 \Delta_k \rvert\)</span> <span class="citation"><a href="#ref-steiert2016l1">[2]</a>, <a href="#ref-tibshirani1996regression">[3]</a></span> is added to <span class="math inline">\(-2 \log L\)</span>; <code><a href="../reference/trust.html">trustL1()</a></code> sets
-differences exactly to 0 (<a href="guide-optimization.html#l1-penalties">L1 penalties</a>).</p>
-<p>Four rate constants enter the data only as a product with a partner:
-<code>uptake</code> with <code>act_Ikk_by_TNF</code>,
-<code>prod_Ikb</code> with <code>prod_mIkb_by_nNfk</code>,
-<code>build_RnaA20</code> with <code>build_A20</code>, and
-<code>split_NfkIkb</code> with <code>eta_split_pNfkpIkb</code>. The
-reduced model fixes the four as gauge (<a href="guide-symmetries.html">Symmetries</a>), so their differences are
-0, and both methods share the other 20 candidates. The publication
-penalized all 24 and set partners aside after the scan.</p>
-<p>Each <span class="math inline">\(\lambda\)</span>, 0 and 31 values
-from <span class="math inline">\(10^{-2}\)</span> to <span class="math inline">\(10^4\)</span> evenly on the log scale, runs 1000
-starts around the reduced fit, then starts from the best fits of the
-other <span class="math inline">\(\lambda\)</span> until none improves.
-<code>dcf.R</code> runs the fits through <code>fitTasks()</code> (<a href="guide-remote-computing.html">Remote computing</a>):</p>
+differences exactly to 0 (<a href="guide-optimization.html#l1-penalties">L1 penalties</a>). The scan
+comprises <span class="math inline">\(\lambda = 0\)</span>, 31 values
+from <span class="math inline">\(10^{-2}\)</span> to <span class="math inline">\(10^4\)</span> equidistant on the log scale and
+four additional values just below 10. For each <span class="math inline">\(\lambda\)</span>, 1000 fits are started around the
+reduced fit, followed by fits started from the best fits of all <span class="math inline">\(\lambda\)</span> until no further improvement
+occurs:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># The L1 scan over the 20 candidates of the spike and slab, the changes of the four partners of the</span></span>
-<span><span class="co"># gauge at 0: the penalty lambda |eta| on every candidate, lambda = 0, 31 values from 1e-2 to 1e4</span></span>
-<span><span class="co"># evenly on the log scale and four more between 10^0.8 and 10, per lambda 1000 starts, the</span></span>
-<span><span class="co"># population parameters drawn around the fit of the reduced model with sd 1, the changes at 0, the</span></span>
-<span><span class="co"># first start the fit itself</span></span>
-<span><span class="va">zeroDCF</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">changesDCF</span><span class="op">)</span><span class="op">)</span>, <span class="va">changesDCF</span><span class="op">)</span></span>
-<span><span class="va">changesL1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"eta_"</span>, <span class="va">ratesSS</span>, <span class="st">"_DCF"</span><span class="op">)</span></span>
-<span><span class="va">offL1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">changesDCF</span>, <span class="va">changesL1</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">changesL1</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">changesDCF</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">lambdasDCF</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span><span class="op">^</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">2</span>, <span class="fl">4</span>, by <span class="op">=</span> <span class="fl">0.2</span><span class="op">)</span>, <span class="fl">10</span><span class="op">^</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0.84</span>, <span class="fl">0.96</span>, by <span class="op">=</span> <span class="fl">0.04</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">startsL1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/msParframe.html">msParframe</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">initDCF</span>, <span class="va">zeroDCF</span><span class="op">)</span>, n <span class="op">=</span> <span class="fl">1000</span>, seed <span class="op">=</span> <span class="fl">12</span>,</span>
-<span>                       sd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">initDCF</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">initDCF</span><span class="op">)</span><span class="op">)</span>, <span class="va">zeroDCF</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">startL1</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">startsL1</span><span class="op">[</span><span class="va">i</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">initDCF</span><span class="op">)</span>, <span class="va">changesL1</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co"># a start vector with the population parameters and candidates of `argument`, the others at the start</span></span>
-<span><span class="va">fullStart</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">argument</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">start</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">initDCF</span>, <span class="va">zeroDCF</span><span class="op">[</span><span class="va">changesL1</span><span class="op">]</span><span class="op">)</span></span>
-<span>  <span class="va">shared</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">intersect</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">argument</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">start</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="va">start</span><span class="op">[</span><span class="va">shared</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">argument</span><span class="op">[</span><span class="va">shared</span><span class="op">]</span></span>
-<span>  <span class="va">start</span></span>
-<span><span class="op">}</span></span>
-<span><span class="co"># the penalized fit of a task, with -2 log L without the penalty</span></span>
-<span><span class="va">penalizedDCF</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">task</span><span class="op">)</span> <span class="op">{</span></span>
+<code class="sourceCode R"><span><span class="va">penalizedDCF</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">task</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/try.html" class="external-link">try</a></span><span class="op">(</span><span class="fu"><a href="../reference/trust.html">trustL1</a></span><span class="op">(</span><span class="va">objDCF</span>, <span class="va">task</span><span class="op">$</span><span class="va">start</span>, mu <span class="op">=</span> <span class="va">zeroDCF</span><span class="op">[</span><span class="va">changesL1</span><span class="op">]</span>, lambda <span class="op">=</span> <span class="va">task</span><span class="op">$</span><span class="va">lambda</span>, rinit <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>                     rmax <span class="op">=</span> <span class="fl">10</span>, iterlim <span class="op">=</span> <span class="fl">1000</span>, fixed <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">gaugeReduced</span>, <span class="va">zeroDCF</span><span class="op">[</span><span class="va">offL1</span><span class="op">]</span><span class="op">)</span>,</span>
 <span>                     tolControl <span class="op">=</span> <span class="va">tolerances</span><span class="op">)</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -230,138 +165,33 @@ other <span class="math inline">\(\lambda\)</span> until none improves.
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>lambda <span class="op">=</span> <span class="va">task</span><span class="op">$</span><span class="va">lambda</span>, argument <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">argument</span>,</span>
 <span>       value <span class="op">=</span> <span class="fu">objDCF</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">argument</span>, <span class="va">zeroDCF</span><span class="op">[</span><span class="va">offL1</span><span class="op">]</span><span class="op">)</span>, fixed <span class="op">=</span> <span class="va">gaugeReduced</span>, deriv <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">$</span><span class="va">value</span>,</span>
 <span>       converged <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="co"># the candidates of a set fitted without penalty, the other changes at 0</span></span>
-<span><span class="va">refitDCF</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">task</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">off</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">changesDCF</span>, <span class="va">task</span><span class="op">$</span><span class="va">set</span><span class="op">)</span></span>
-<span>  <span class="va">start</span> <span class="op">&lt;-</span> <span class="va">task</span><span class="op">$</span><span class="va">start</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">task</span><span class="op">$</span><span class="va">start</span><span class="op">)</span>, <span class="va">off</span><span class="op">)</span><span class="op">]</span></span>
-<span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/try.html" class="external-link">try</a></span><span class="op">(</span><span class="fu"><a href="../reference/trust.html">trust</a></span><span class="op">(</span><span class="va">objDCF</span>, <span class="va">start</span>, rinit <span class="op">=</span> <span class="fl">1</span>, rmax <span class="op">=</span> <span class="fl">10</span>, iterlim <span class="op">=</span> <span class="fl">1000</span>,</span>
-<span>                   fixed <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">gaugeReduced</span>, <span class="va">zeroDCF</span><span class="op">[</span><span class="va">off</span><span class="op">]</span><span class="op">)</span>, tolControl <span class="op">=</span> <span class="va">tolerances</span><span class="op">)</span>, silent <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">inherits</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"try-error"</span><span class="op">)</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="cn">NULL</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>set <span class="op">=</span> <span class="va">task</span><span class="op">$</span><span class="va">set</span>, argument <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">argument</span>, value <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">value</span>, converged <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="co"># the penalized objective of every fit in penalizedFits at `x`</span></span>
-<span><span class="va">penalizedAt</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">penalizedFits</span>, <span class="kw">function</span><span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="va">r</span><span class="op">$</span><span class="va">value</span> <span class="op">+</span> <span class="va">x</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">r</span><span class="op">$</span><span class="va">argument</span><span class="op">[</span><span class="va">changesL1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>, <span class="fl">0</span><span class="op">)</span></span>
-<span><span class="co"># the fits of a list of tasks, one per task; helix.R runs them on the cluster instead</span></span>
-<span><span class="va">fitTasks</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">tasks</span>, <span class="va">fn</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/funprog.html" class="external-link">Filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/funprog.html" class="external-link">Negate</a></span><span class="op">(</span><span class="va">is.null</span><span class="op">)</span>, <span class="fu">parallel</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/parallel/mclapply.html" class="external-link">mclapply</a></span><span class="op">(</span><span class="va">tasks</span>, <span class="va">fn</span>, mc.cores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"dMod2.cores"</span><span class="op">)</span>,</span>
-<span>                                             mc.preschedule <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># every lambda also from the five best fits of the other lambdas, evaluated at it, and from the</span></span>
-<span><span class="co"># five best of the lambda itself, until no lambda improves by more than 0.01</span></span>
-<span><span class="va">bestAt</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">lambdasDCF</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">own</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">penalizedFits</span>, <span class="va">`[[`</span>, <span class="fl">0</span>, <span class="st">"lambda"</span><span class="op">)</span> <span class="op">==</span> <span class="va">x</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="fu">penalizedAt</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">[</span><span class="va">own</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="op">}</span>, <span class="fl">0</span><span class="op">)</span></span>
-<span><span class="kw">repeat</span> <span class="op">{</span></span>
-<span>  <span class="va">before</span> <span class="op">&lt;-</span> <span class="fu">bestAt</span><span class="op">(</span><span class="op">)</span></span>
-<span>  <span class="va">lambdaOf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">penalizedFits</span>, <span class="va">`[[`</span>, <span class="fl">0</span>, <span class="st">"lambda"</span><span class="op">)</span></span>
-<span>  <span class="va">tasks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">lambdasDCF</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">value</span> <span class="op">&lt;-</span> <span class="fu">penalizedAt</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
-<span>    <span class="va">other</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">lambdaOf</span> <span class="op">!=</span> <span class="va">x</span><span class="op">)</span>; <span class="va">own</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">lambdaOf</span> <span class="op">==</span> <span class="va">x</span><span class="op">)</span></span>
-<span>    <span class="va">pick</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">other</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">value</span><span class="op">[</span><span class="va">other</span><span class="op">]</span><span class="op">)</span><span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span>, <span class="va">own</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">value</span><span class="op">[</span><span class="va">own</span><span class="op">]</span><span class="op">)</span><span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span><span class="op">)</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">pick</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>start <span class="op">=</span> <span class="va">penalizedFits</span><span class="op">[[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">argument</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">initDCF</span><span class="op">)</span>, <span class="va">changesL1</span><span class="op">)</span><span class="op">]</span>, lambda <span class="op">=</span> <span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">}</span><span class="op">)</span>, recursive <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span>  <span class="va">penalizedFits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">penalizedFits</span>, <span class="fu">fitTasks</span><span class="op">(</span><span class="va">tasks</span>, <span class="va">penalizedDCF</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">before</span> <span class="op">-</span> <span class="fu">bestAt</span><span class="op">(</span><span class="op">)</span> <span class="op">&lt;=</span> <span class="fl">0.01</span><span class="op">)</span><span class="op">)</span> <span class="kw">break</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">dcfL1</span> <span class="op">&lt;-</span> <span class="fu">stored</span><span class="op">(</span><span class="st">"results/dcfL1.rds"</span>, <span class="st">"dcf.R"</span>, envir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">new.env</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Waterfall of the best 200 values of <span class="math inline">\(-2
-\log L\)</span> of the data, without the penalty, per <span class="math inline">\(\lambda\)</span>, the y axis shared within a
-row:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">objectiveL1</span> <span class="op">&lt;-</span> <span class="va">dcfL1</span><span class="op">$</span><span class="va">penalized</span></span>
-<span><span class="va">lambdaL1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">objectiveL1</span><span class="op">$</span><span class="va">lambda</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co"># the best 200 fits per lambda, six lambdas per row, the y axis shared within a row</span></span>
-<span><span class="va">best200</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">x</span><span class="op">$</span><span class="va">value</span><span class="op">)</span>, <span class="op">]</span>, <span class="fl">200</span><span class="op">)</span></span>
-<span>  <span class="va">x</span><span class="op">$</span><span class="va">rank</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="va">x</span></span>
-<span><span class="op">}</span></span>
-<span><span class="va">waterL1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">lambdaL1</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fu">best200</span><span class="op">(</span><span class="va">objectiveL1</span><span class="op">[</span><span class="va">objectiveL1</span><span class="op">$</span><span class="va">lambda</span> <span class="op">==</span> <span class="va">lambdaL1</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, <span class="op">]</span><span class="op">)</span>, row <span class="op">=</span> <span class="op">(</span><span class="va">i</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%/%</a></span> <span class="fl">6</span>,</span>
-<span>        col <span class="op">=</span> <span class="op">(</span><span class="va">i</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">6</span>, label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"lambda == %s"</span>, <span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">lambdaL1</span><span class="op">[</span><span class="va">i</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">waterL1</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">rank</span>, <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>color <span class="op">=</span> <span class="va">converged</span><span class="op">)</span>, size <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_text.html" class="external-link">geom_text</a></span><span class="op">(</span>data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">waterL1</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"row"</span>, <span class="st">"col"</span>, <span class="st">"label"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>,</span>
-<span>                     <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">100</span>, y <span class="op">=</span> <span class="cn">Inf</span>, label <span class="op">=</span> <span class="va">label</span><span class="op">)</span>, parse <span class="op">=</span> <span class="cn">TRUE</span>, vjust <span class="op">=</span> <span class="fl">1.4</span>,</span>
-<span>                     inherit.aes <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_grid.html" class="external-link">facet_grid</a></span><span class="op">(</span><span class="va">row</span> <span class="op">~</span> <span class="va">col</span>, scales <span class="op">=</span> <span class="st">"free_y"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_color_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>`TRUE` <span class="op">=</span> <span class="st">"black"</span>, `FALSE` <span class="op">=</span> <span class="va">dMod2_colors</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span>,</span>
-<span>                              labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>`TRUE` <span class="op">=</span> <span class="st">"converged"</span>, `FALSE` <span class="op">=</span> <span class="st">"not converged"</span><span class="op">)</span>,</span>
-<span>                              name <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_continuous</a></span><span class="op">(</span>expand <span class="op">=</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/expansion.html" class="external-link">expansion</a></span><span class="op">(</span>mult <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="fl">0.25</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"fit rank"</span>, y <span class="op">=</span> <span class="st">"-2 log L of the data"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/theme_dMod2.html">theme_dMod2</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>strip.text <span class="op">=</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span>, legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-sparse-deviations_files/figure-html/unnamed-chunk-4-1.png" class="r-plt" alt="" width="1056"></p>
-<p>Of at least 1010 fits per <span class="math inline">\(\lambda\)</span>, 11 to 57 reach the best
-penalized value within 0.1, a median 43; most others end at local optima
-or crawl and stop short.</p>
-<p>Differences over <span class="math inline">\(\lambda\)</span> (Fig.
-2a of the publication), in color those kept at the selected <span class="math inline">\(\lambda\)</span> (dashed):</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">paths</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>lambda <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">dcfL1</span><span class="op">$</span><span class="va">path</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">dcfL1</span><span class="op">$</span><span class="va">path</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                    difference <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^eta_(.*)_DCF$"</span>, <span class="st">"\\1"</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">dcfL1</span><span class="op">$</span><span class="va">path</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                                     each <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dcfL1</span><span class="op">$</span><span class="va">path</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                    value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector</a></span><span class="op">(</span><span class="va">dcfL1</span><span class="op">$</span><span class="va">path</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">paths</span> <span class="op">&lt;-</span> <span class="va">paths</span><span class="op">[</span><span class="va">paths</span><span class="op">$</span><span class="va">lambda</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="op">]</span></span>
-<span><span class="va">kept</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^eta_(.*)_DCF$"</span>, <span class="st">"\\1"</span>, <span class="va">dcfL1</span><span class="op">$</span><span class="va">selected</span><span class="op">)</span></span>
-<span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">paths</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">lambda</span>, <span class="va">value</span>, group <span class="op">=</span> <span class="va">difference</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_vline</a></span><span class="op">(</span>xintercept <span class="op">=</span> <span class="va">dcfL1</span><span class="op">$</span><span class="va">lambda</span>, linetype <span class="op">=</span> <span class="fl">2</span>, color <span class="op">=</span> <span class="st">"gray50"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">paths</span><span class="op">[</span><span class="op">!</span><span class="va">paths</span><span class="op">$</span><span class="va">difference</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">kept</span>, <span class="op">]</span>, color <span class="op">=</span> <span class="st">"gray75"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">paths</span><span class="op">[</span><span class="va">paths</span><span class="op">$</span><span class="va">difference</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">kept</span>, <span class="op">]</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>color <span class="op">=</span> <span class="va">difference</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_log10</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fl">10</span><span class="op">^</span><span class="op">(</span><span class="op">-</span><span class="fl">2</span><span class="op">:</span><span class="fl">4</span><span class="op">)</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/trimws.html" class="external-link">trimws</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="fl">10</span><span class="op">^</span><span class="op">(</span><span class="op">-</span><span class="fl">2</span><span class="op">:</span><span class="fl">4</span><span class="op">)</span>, scientific <span class="op">=</span> <span class="cn">FALSE</span>, drop0trailing <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">lambda</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">Delta</span> <span class="op">~</span> <span class="st">"[log]"</span><span class="op">)</span>, color <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/theme_dMod2.html">theme_dMod2</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-sparse-deviations_files/figure-html/unnamed-chunk-6-1.png" class="r-plt" alt="" width="768"></p>
-<p>Over <span class="math inline">\(\lambda\)</span> (Fig. 2b): <span class="math inline">\(-2 \log L\)</span> of the data (black), plus
-penalty (red, penalty gray), and the number of nonzero differences:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">scan</span> <span class="op">&lt;-</span> <span class="va">dcfL1</span><span class="op">$</span><span class="va">scan</span><span class="op">[</span><span class="va">dcfL1</span><span class="op">$</span><span class="va">scan</span><span class="op">$</span><span class="va">lambda</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="op">]</span></span>
-<span><span class="va">curves</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>lambda <span class="op">=</span> <span class="va">scan</span><span class="op">$</span><span class="va">lambda</span>, value <span class="op">=</span> <span class="va">scan</span><span class="op">$</span><span class="va">data</span>, panel <span class="op">=</span> <span class="st">"-2 log L"</span>, curve <span class="op">=</span> <span class="st">"data"</span><span class="op">)</span>,</span>
-<span>                <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>lambda <span class="op">=</span> <span class="va">scan</span><span class="op">$</span><span class="va">lambda</span>, value <span class="op">=</span> <span class="va">scan</span><span class="op">$</span><span class="va">data</span> <span class="op">+</span> <span class="va">scan</span><span class="op">$</span><span class="va">penalty</span>, panel <span class="op">=</span> <span class="st">"-2 log L"</span>,</span>
-<span>                           curve <span class="op">=</span> <span class="st">"data + penalty"</span><span class="op">)</span>,</span>
-<span>                <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>lambda <span class="op">=</span> <span class="va">scan</span><span class="op">$</span><span class="va">lambda</span>, value <span class="op">=</span> <span class="va">scan</span><span class="op">$</span><span class="va">changes</span>, panel <span class="op">=</span> <span class="st">"nonzero differences"</span>,</span>
-<span>                           curve <span class="op">=</span> <span class="st">"count"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">curves</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">lambda</span>, <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_ribbon.html" class="external-link">geom_ribbon</a></span><span class="op">(</span>data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>lambda <span class="op">=</span> <span class="va">scan</span><span class="op">$</span><span class="va">lambda</span>, lo <span class="op">=</span> <span class="va">scan</span><span class="op">$</span><span class="va">data</span>,</span>
-<span>                                         hi <span class="op">=</span> <span class="va">scan</span><span class="op">$</span><span class="va">data</span> <span class="op">+</span> <span class="va">scan</span><span class="op">$</span><span class="va">penalty</span>, panel <span class="op">=</span> <span class="st">"-2 log L"</span><span class="op">)</span>,</span>
-<span>                       <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">lambda</span>, ymin <span class="op">=</span> <span class="va">lo</span>, ymax <span class="op">=</span> <span class="va">hi</span><span class="op">)</span>, inherit.aes <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>                       fill <span class="op">=</span> <span class="st">"gray85"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_vline</a></span><span class="op">(</span>xintercept <span class="op">=</span> <span class="va">dcfL1</span><span class="op">$</span><span class="va">lambda</span>, linetype <span class="op">=</span> <span class="fl">2</span>, color <span class="op">=</span> <span class="st">"gray50"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>color <span class="op">=</span> <span class="va">curve</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_color_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>data <span class="op">=</span> <span class="st">"black"</span>, `data + penalty` <span class="op">=</span> <span class="st">"#b2182b"</span>,</span>
-<span>                                         count <span class="op">=</span> <span class="st">"#2166ac"</span><span class="op">)</span>, guide <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_log10</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fl">10</span><span class="op">^</span><span class="op">(</span><span class="op">-</span><span class="fl">2</span><span class="op">:</span><span class="fl">4</span><span class="op">)</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/trimws.html" class="external-link">trimws</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="fl">10</span><span class="op">^</span><span class="op">(</span><span class="op">-</span><span class="fl">2</span><span class="op">:</span><span class="fl">4</span><span class="op">)</span>, scientific <span class="op">=</span> <span class="cn">FALSE</span>, drop0trailing <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span> <span class="va">panel</span>, ncol <span class="op">=</span> <span class="fl">1</span>, scales <span class="op">=</span> <span class="st">"free_y"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">lambda</span><span class="op">)</span>, y <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/theme_dMod2.html">theme_dMod2</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">dcfL1</span> <span class="op">&lt;-</span> <span class="fu">stored</span><span class="op">(</span><span class="st">"Results/dcfL1.rds"</span>, <span class="st">"Scripts/dcf.R"</span>, root <span class="op">=</span> <span class="st">"."</span>, envir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">new.env</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>Waterfall plots of the best 200 fits, <span class="math inline">\(-2
+\log L\)</span> plus penalty, for six values of <span class="math inline">\(\lambda\)</span>, where 9.12 is the selected
+value:</p>
+<p><img src="guide-sparse-deviations_files/figure-html/unnamed-chunk-5-1.png" class="r-plt" alt="" width="768"></p>
+<p>Of at least 1010 fits per <span class="math inline">\(\lambda\)</span>, 11 to 57 attain the best value
+within 0.1, with a median of 43.</p>
+<p>Differences as a function of <span class="math inline">\(\lambda\)</span> (Fig. 2a of the publication),
+with those nonzero at the selected <span class="math inline">\(\lambda\)</span> (dashed) in color:</p>
 <p><img src="guide-sparse-deviations_files/figure-html/unnamed-chunk-7-1.png" class="r-plt" alt="" width="768"></p>
-<p>The differences kept at each <span class="math inline">\(\lambda\)</span> are refitted without penalty, the
-others at 0, from the best penalized fits and from 300 or more starts
-around the reduced fit. Selected is the largest <span class="math inline">\(\lambda\)</span> whose refit the likelihood ratio
-test against all 20 candidates does not reject at <span class="math inline">\(p &lt; 0.001\)</span>, as in the publication:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># the likelihood ratio test of the set of each lambda against all candidates, the selection that</span></span>
-<span><span class="co"># of the largest lambda not worse at p &lt; 0.001, the threshold of the publication</span></span>
-<span><span class="va">valueOf</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">set</span><span class="op">)</span> <span class="fu">bestRefit</span><span class="op">(</span><span class="va">set</span><span class="op">)</span><span class="op">$</span><span class="va">value</span></span>
-<span><span class="va">scanDCF</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>lambda <span class="op">=</span> <span class="va">lambdasDCF</span>, changes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lengths.html" class="external-link">lengths</a></span><span class="op">(</span><span class="va">keptDCF</span><span class="op">)</span>,</span>
-<span>                      data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">bestDCF</span>, <span class="va">`[[`</span>, <span class="fl">0</span>, <span class="st">"value"</span><span class="op">)</span>,</span>
-<span>                      penalty <span class="op">=</span> <span class="va">lambdasDCF</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">bestDCF</span>, <span class="kw">function</span><span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">r</span><span class="op">$</span><span class="va">argument</span><span class="op">[</span><span class="va">changesL1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>, <span class="fl">0</span><span class="op">)</span>,</span>
-<span>                      refit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">keptDCF</span>, <span class="kw">function</span><span class="op">(</span><span class="va">set</span><span class="op">)</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">set</span><span class="op">)</span><span class="op">)</span> <span class="fu">valueOf</span><span class="op">(</span><span class="va">set</span><span class="op">)</span> <span class="kw">else</span> <span class="cn">NA_real_</span>, <span class="fl">0</span><span class="op">)</span>,</span>
-<span>                      row.names <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
-<span><span class="va">scanDCF</span><span class="op">$</span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Chisquare.html" class="external-link">pchisq</a></span><span class="op">(</span><span class="va">scanDCF</span><span class="op">$</span><span class="va">refit</span> <span class="op">-</span> <span class="fu">valueOf</span><span class="op">(</span><span class="va">changesL1</span><span class="op">)</span>, df <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">changesL1</span><span class="op">)</span> <span class="op">-</span> <span class="va">scanDCF</span><span class="op">$</span><span class="va">changes</span>,</span>
-<span>                    lower.tail <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="va">scanDCF</span><span class="op">$</span><span class="va">p</span><span class="op">[</span><span class="va">scanDCF</span><span class="op">$</span><span class="va">changes</span> <span class="op">==</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">changesL1</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">1</span></span>
-<span><span class="va">lambdaDCF</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">scanDCF</span><span class="op">$</span><span class="va">lambda</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">scanDCF</span><span class="op">$</span><span class="va">p</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">scanDCF</span><span class="op">$</span><span class="va">p</span> <span class="op">&gt;=</span> <span class="fl">0.001</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">selectedL1</span> <span class="op">&lt;-</span> <span class="va">keptDCF</span><span class="op">[[</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">lambdaDCF</span><span class="op">)</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="va">pathDCF</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">bestDCF</span>, <span class="kw">function</span><span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="va">r</span><span class="op">$</span><span class="va">argument</span><span class="op">[</span><span class="va">changesL1</span><span class="op">]</span>, <span class="va">zeroDCF</span><span class="op">[</span><span class="va">changesL1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>The test rejects from <span class="math inline">\(\lambda =
-10\)</span> on, with 11 differences and 35 in <span class="math inline">\(-2 \log L\)</span> above the refit with all 20;
-the publication, with 24 candidates, rejected from <span class="math inline">\(\lambda = 10\)</span> on, with 11 differences and
-34. Kept at <span class="math inline">\(\lambda = 9.12\)</span> are 12
+<p>As a function of <span class="math inline">\(\lambda\)</span> (Fig.
+2b): <span class="math inline">\(-2 \log L\)</span> of the data (black)
+and with the penalty (red), and the number of nonzero differences:</p>
+<p><img src="guide-sparse-deviations_files/figure-html/unnamed-chunk-8-1.png" class="r-plt" alt="" width="768"></p>
+<p>The nonzero differences at each <span class="math inline">\(\lambda\)</span> are refitted without penalty,
+with the others fixed at 0. As in the publication, the selected value is
+the largest <span class="math inline">\(\lambda\)</span> whose refit is
+not rejected at <span class="math inline">\(p &lt; 0.001\)</span> by the
+likelihood ratio test against all 20 candidates.</p>
+<p>The refit is rejected for <span class="math inline">\(\lambda \ge
+10\)</span>, with 11 differences and an increase of <span class="math inline">\(-2 \log L\)</span> by 35 relative to the refit
+with all 20 candidates. In the publication, with 24 candidates, the
+refit was rejected for <span class="math inline">\(\lambda \ge
+10\)</span>, with 11 differences and an increase by 34. The selected
+<span class="math inline">\(\lambda = 9.12\)</span> retains 12
 differences: <code>act_Ikb_by_Ikk</code>, <code>act_Ikk_by_TNF</code>,
 <code>act_Nfk_by_Ikk</code>, <code>act_pIkk</code>,
 <code>build_A20</code>, <code>degrad_mIkb</code>,
@@ -369,62 +199,99 @@ differences: <code>act_Ikb_by_Ikk</code>, <code>act_Ikk_by_TNF</code>,
 <code>eta_split_pNfkpIkb</code>, <code>prod_mIkb_by_nNfk</code>,
 <code>shuttle_RnaA20</code> and <code>trigger_iIkk</code>.</p>
 <p>Of the 11 differences at <span class="math inline">\(\lambda =
-10\)</span> the publication kept seven as independent <span class="citation"><a href="#ref-oppelt2018model">[1]</a></span>: it
-dropped <code>uptake</code>, <code>prod_Ikb</code>,
-<code>eta_int_pNfk</code> and <code>act_Nfk_by_Ikk</code> and took
-<code>shuttle_RnaA20</code> in place of <code>build_A20</code>. The
-seven refitted alone, against the estimates and 95 % intervals of the
-publication:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">publicationDCF</span> <span class="op">&lt;-</span> <span class="va">dcfL1</span><span class="op">$</span><span class="va">publication</span></span>
-<span><span class="va">publicationDCF</span><span class="op">$</span><span class="va">refit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">dcfL1</span><span class="op">$</span><span class="va">refitPublication</span><span class="op">$</span><span class="va">argument</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"eta_"</span>, <span class="va">publicationDCF</span><span class="op">$</span><span class="va">rate</span>, <span class="st">"_DCF"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="va">publicationDCF</span></span>
-<span><span class="co">#&gt;                rate value lower upper       refit</span></span>
-<span><span class="co">#&gt; 1    act_Ikk_by_TNF -0.72 -0.98 -0.46 -0.67023204</span></span>
-<span><span class="co">#&gt; 2      trigger_iIkk  1.56  1.10  2.05  1.58838930</span></span>
-<span><span class="co">#&gt; 3          act_pIkk  0.91  0.57  1.27  1.18094333</span></span>
-<span><span class="co">#&gt; 4    act_Ikb_by_Ikk -0.94 -1.66 -0.45 -0.04692231</span></span>
-<span><span class="co">#&gt; 5 prod_mIkb_by_nNfk -0.83 -0.94 -0.73 -0.75843442</span></span>
-<span><span class="co">#&gt; 6       degrad_mIkb -1.77 -2.06 -1.50 -1.80486970</span></span>
-<span><span class="co">#&gt; 7    shuttle_RnaA20 -0.96 -1.68 -0.52 -0.57299532</span></span></code></pre></div>
+10\)</span>, the publication retained seven as independent <span class="citation"><a href="#ref-oppelt2018model">[1]</a></span>: it
+excluded <code>uptake</code>, <code>prod_Ikb</code>,
+<code>eta_int_pNfk</code> and <code>act_Nfk_by_Ikk</code> and replaced
+<code>build_A20</code> by <code>shuttle_RnaA20</code>. The table
+compares a refit with only these seven differences with the estimates
+and 95 % intervals of the publication:</p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">rate</th>
+<th align="right">value</th>
+<th align="right">lower</th>
+<th align="right">upper</th>
+<th align="right">refit</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">act_Ikk_by_TNF</td>
+<td align="right">-0.72</td>
+<td align="right">-0.98</td>
+<td align="right">-0.46</td>
+<td align="right">-0.67</td>
+</tr>
+<tr class="even">
+<td align="left">trigger_iIkk</td>
+<td align="right">1.56</td>
+<td align="right">1.10</td>
+<td align="right">2.05</td>
+<td align="right">1.59</td>
+</tr>
+<tr class="odd">
+<td align="left">act_pIkk</td>
+<td align="right">0.91</td>
+<td align="right">0.57</td>
+<td align="right">1.27</td>
+<td align="right">1.18</td>
+</tr>
+<tr class="even">
+<td align="left">act_Ikb_by_Ikk</td>
+<td align="right">-0.94</td>
+<td align="right">-1.66</td>
+<td align="right">-0.45</td>
+<td align="right">-0.05</td>
+</tr>
+<tr class="odd">
+<td align="left">prod_mIkb_by_nNfk</td>
+<td align="right">-0.83</td>
+<td align="right">-0.94</td>
+<td align="right">-0.73</td>
+<td align="right">-0.76</td>
+</tr>
+<tr class="even">
+<td align="left">degrad_mIkb</td>
+<td align="right">-1.77</td>
+<td align="right">-2.06</td>
+<td align="right">-1.50</td>
+<td align="right">-1.80</td>
+</tr>
+<tr class="odd">
+<td align="left">shuttle_RnaA20</td>
+<td align="right">-0.96</td>
+<td align="right">-1.68</td>
+<td align="right">-0.52</td>
+<td align="right">-0.57</td>
+</tr>
+</tbody>
+</table>
 <p>6 of the seven estimates, all but <code>act_Ikb_by_Ikk</code>
-(-0.05), lie in the intervals of the publication. Against the refit with
-all 20 candidates the seven give 28 more in <span class="math inline">\(-2 \log L\)</span> with 13 fewer parameters, <span class="math inline">\(p = 0.01\)</span>. All seven are among the 12 kept
-by the scan, against which they give 8 more with 5 fewer parameters,
-<span class="math inline">\(p = 0.14\)</span>. The model with the seven
-differences against the data (Fig. 2c); observables measured once in the
-table:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">fitPlot</span><span class="op">(</span><span class="va">prdDCF</span>, <span class="va">dcfL1</span><span class="op">$</span><span class="va">refitPublication</span><span class="op">$</span><span class="va">argument</span>, <span class="va">changesDCF</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-sparse-deviations_files/figure-html/unnamed-chunk-11-1.png" class="r-plt" alt="" width="960"></p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">fitOnce</span><span class="op">(</span><span class="va">prdDCF</span>, <span class="va">dcfL1</span><span class="op">$</span><span class="va">refitPublication</span><span class="op">$</span><span class="va">argument</span>, <span class="va">changesDCF</span><span class="op">)</span></span>
-<span><span class="co">#&gt;            name time condition prediction value sigma</span></span>
-<span><span class="co">#&gt; 1 ratioNFkBIkBa    0  TNF_none          0 -0.22   0.3</span></span></code></pre></div>
+(-0.05), lie within the intervals of the publication. Compared with the
+refit with all 20 candidates, the seven differences increase <span class="math inline">\(-2 \log L\)</span> by 28 with 13 fewer parameters,
+<span class="math inline">\(p = 0.01\)</span>. All seven are among the
+12 differences retained by the scan. Compared with these, <span class="math inline">\(-2 \log L\)</span> increases by 8 with 5 fewer
+parameters, <span class="math inline">\(p = 0.14\)</span>.</p>
 </div>
 <div class="section level2">
 <h2 id="spike-and-slab">Spike and slab<a class="anchor" aria-label="anchor" href="#spike-and-slab"></a>
 </h2>
-<p>With <span class="math inline">\(\theta_k\)</span> the log rate
-constant <span class="math inline">\(k\)</span>, cells with DCF use
-<span class="math inline">\(\theta_k + \Delta_k\)</span>. The
-spike-and-slab distribution <span class="citation"><a href="#ref-mitchell1988bayesian">[4]</a>, <a href="#ref-george1993variable">[5]</a></span> of a difference is</p>
+<p>The spike-and-slab distribution <span class="citation"><a href="#ref-mitchell1988bayesian">[4]</a>, <a href="#ref-george1993variable">[5]</a></span> of a difference is</p>
 <p><span class="math display">\[p(\Delta_k) = (1 - \rho)\,
 \delta(\Delta_k) + \rho\, \mathcal{N}(\Delta_k;\, 0,
 \tau^2),\]</span></p>
 <p>with <a href="methods-sparsity-priors.html#def-inclusion-probability">inclusion
 probability</a> <span class="math inline">\(\rho\)</span>
 (<code>prob_compound</code>) and slab standard deviation <span class="math inline">\(\tau\)</span> (<code>tau_compound</code>, log
-scale). <code><a href="../reference/em.html">em()</a></code> estimates <span class="math inline">\(\theta\)</span>, <span class="math inline">\(\rho\)</span> and <span class="math inline">\(\tau\)</span> from the marginal likelihood, the
-likelihood with the differences integrated out, a sum over <a href="methods-sparsity-priors.html#def-subset">subsets</a> (<a href="methods-sparsity-priors.html#approximate-marginal">Methods &gt;
-Sparsity priors</a>). <span class="math inline">\(p_0 = \Pr(\Delta_k = 0
-\mid y)\)</span> is the posterior spike probability, one minus the
-inclusion probability given the data.</p>
-<p>The candidates are the same 20 as in the L1 scan; with both partners
-of a product as candidates, neither would reach a probability of one
-half. <code>dcf.R</code> runs 1000 starts of <code><a href="../reference/msem.html">msem()</a></code> around
-the reduced fit, then 200 around the best. Waterfall of the 200:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+scale). <code><a href="../reference/em.html">em()</a></code> estimates the parameters, <span class="math inline">\(\rho\)</span> and <span class="math inline">\(\tau\)</span> from the marginal likelihood, a sum
+over the <a href="methods-sparsity-priors.html#def-subset">subsets</a>
+of nonzero differences (<a href="methods-sparsity-priors.html#approximate-marginal">Methods &gt;
+Sparsity priors</a>), and reports <span class="math inline">\(p_0 =
+\Pr(\Delta_k = 0 \mid y)\)</span> for every difference.</p>
+<p>The same 20 candidates are used; if both partners of a product were
+candidates, neither would attain a probability of one half.
+<code><a href="../reference/msem.html">msem()</a></code> performs 1000 fits from starts around the reduced
+fit, followed by 200 from starts around the best fit:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the changes as spike-and-slab random effects: 1000 starts of msem(), the population parameters</span></span>
 <span><span class="co"># drawn around the fit of the reduced model with sd 1 on the log scale, the probability of a change</span></span>
 <span><span class="co"># starting at 0.2 and the spread at 0.5</span></span>
@@ -433,89 +300,39 @@ the reduced fit, then 200 around the best. Waterfall of the 200:</p>
 <span><span class="va">fitDCF</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/msem.html">msem</a></span><span class="op">(</span><span class="va">objSS</span>, <span class="va">randomSS</span>, <span class="va">initSS</span>, fixed <span class="op">=</span> <span class="va">gaugeReduced</span>,</span>
 <span>               control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sparseFit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>trustControl <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>tolControl <span class="op">=</span> <span class="va">tolerances</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>               fits <span class="op">=</span> <span class="fl">1000</span>, sd <span class="op">=</span> <span class="fl">1</span>, cores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"dMod2.cores"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># 200 more starts around the best fit, sd 1 as above: the waterfall of the optimum</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span>
-<span><span class="va">moreDCF</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/msem.html">msem</a></span><span class="op">(</span><span class="va">objSS</span>, <span class="va">randomSS</span>, <span class="va">fitDCF</span><span class="op">$</span><span class="va">argument</span>, fixed <span class="op">=</span> <span class="va">gaugeReduced</span>,</span>
-<span>                control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sparseFit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>trustControl <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>tolControl <span class="op">=</span> <span class="va">tolerances</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                fits <span class="op">=</span> <span class="fl">200</span>, sd <span class="op">=</span> <span class="fl">1</span>, cores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"dMod2.cores"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">starts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">fitDCF</span><span class="op">$</span><span class="va">multistart</span>, round <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">moreDCF</span><span class="op">$</span><span class="va">multistart</span>, round <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="va">moreDCF</span><span class="op">$</span><span class="va">value</span> <span class="op">&lt;</span> <span class="va">fitDCF</span><span class="op">$</span><span class="va">value</span><span class="op">)</span> <span class="va">fitDCF</span> <span class="op">&lt;-</span> <span class="va">moreDCF</span></span>
-<span><span class="va">fitDCF</span><span class="op">$</span><span class="va">multistart</span> <span class="op">&lt;-</span> <span class="va">starts</span></span></code></pre></div>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">dcfSS</span> <span class="op">&lt;-</span> <span class="fu">stored</span><span class="op">(</span><span class="st">"results/dcf.rds"</span>, <span class="st">"dcf.R"</span>, envir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">new.env</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">dcfSS</span> <span class="op">&lt;-</span> <span class="fu">stored</span><span class="op">(</span><span class="st">"Results/dcf.rds"</span>, <span class="st">"Scripts/dcf.R"</span>, root <span class="op">=</span> <span class="st">"."</span>, envir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">new.env</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/plotValues.html">plotValues</a></span><span class="op">(</span><span class="va">dcfSS</span>, <span class="va">round</span> <span class="op">==</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-sparse-deviations_files/figure-html/unnamed-chunk-12-1.png" class="r-plt" alt="" width="768"></p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<p><img src="guide-sparse-deviations_files/figure-html/unnamed-chunk-12-1.png" class="r-plt" alt="" width="576"></p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dcfSS</span><span class="op">$</span><span class="va">argument</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"prob_compound"</span>, <span class="st">"tau_compound"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt; prob_compound  tau_compound </span></span>
 <span><span class="co">#&gt;     0.4106395     1.0817230</span></span></code></pre></div>
-<p>1 of the 997 starts around the reduced fit and 88 of the 196 around
-the best end within 0.1 of the best value. With <span class="math inline">\(\rho = 0.41\)</span> a difference is expected for
-8 of the 20 rate constants; with <span class="math inline">\(\tau =
-1.08\)</span> a difference is typically a factor of 2.9. Probability of
-a difference, <span class="math inline">\(1 - p_0\)</span>, labeled with
-the difference in the most probable subset; crosses mark the seven of
-the publication:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">probability</span> <span class="op">&lt;-</span> <span class="va">dcfSS</span><span class="op">$</span><span class="va">random</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"eta"</span>, <span class="st">"mode"</span>, <span class="st">"p0"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="va">probability</span><span class="op">$</span><span class="va">eta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">probability</span><span class="op">$</span><span class="va">eta</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rev.html" class="external-link">rev</a></span><span class="op">(</span><span class="va">probability</span><span class="op">$</span><span class="va">eta</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">probability</span><span class="op">$</span><span class="va">publication</span> <span class="op">&lt;-</span> <span class="va">probability</span><span class="op">$</span><span class="va">eta</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">publicationDCF</span><span class="op">$</span><span class="va">rate</span></span>
-<span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">probability</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">p0</span>, <span class="va">eta</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_bar.html" class="external-link">geom_col</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#2166ac"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_vline</a></span><span class="op">(</span>xintercept <span class="op">=</span> <span class="fl">0.5</span>, linetype <span class="op">=</span> <span class="fl">2</span>, color <span class="op">=</span> <span class="st">"gray50"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_text.html" class="external-link">geom_text</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">probability</span><span class="op">[</span><span class="va">probability</span><span class="op">$</span><span class="va">mode</span> <span class="op">!=</span> <span class="fl">0</span>, <span class="op">]</span>,</span>
-<span>                     <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"%.2f"</span>, <span class="va">mode</span><span class="op">)</span><span class="op">)</span>, hjust <span class="op">=</span> <span class="op">-</span><span class="fl">0.2</span>, size <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">probability</span><span class="op">[</span><span class="va">probability</span><span class="op">$</span><span class="va">publication</span>, <span class="op">]</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="op">-</span><span class="fl">0.04</span><span class="op">)</span>,</span>
-<span>                      shape <span class="op">=</span> <span class="fl">4</span>, size <span class="op">=</span> <span class="fl">2.5</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.06</span>, <span class="fl">1.15</span><span class="op">)</span>, breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">0.25</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"probability of a difference"</span>, y <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/theme_dMod2.html">theme_dMod2</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p>1 of the 997 starts around the reduced fit and 88 of the 196 starts
+around the best fit converge to within 0.1 of the best value. For <span class="math inline">\(\rho = 0.41\)</span>, a difference is expected in
+8 of the 20 rate constants. For <span class="math inline">\(\tau =
+1.08\)</span>, a difference typically corresponds to a factor of 2.9.
+The figure shows the probability of a difference, <span class="math inline">\(1 - p_0\)</span>, labeled with the difference in
+the most probable subset; crosses mark the seven differences of the
+publication:</p>
 <p><img src="guide-sparse-deviations_files/figure-html/unnamed-chunk-14-1.png" class="r-plt" alt="" width="768"></p>
-<p>The most probable subset holds 6 differences, 6 of them among the
-seven of the publication, with the same signs. Not in it:
+<p>The most probable subset contains 6 differences, all among the seven
+of the publication, with the same signs. The subset does not contain
 <code>act_Ikb_by_Ikk</code> (<span class="math inline">\(p_0 =
-0.91\)</span>). Refitted without the slab, the subset gives 28 more in
-<span class="math inline">\(-2 \log L\)</span> than all 20 candidates,
-the seven of the publication 28. Against the seven, the subset gives
-0.07 more in <span class="math inline">\(-2 \log L\)</span> with 1
-parameter fewer, <span class="math inline">\(p = 0.80\)</span>. The 20
-differences are exchangeable under the model: the nonzero ones against
-the slab density <span class="math inline">\(\rho\, \mathcal{N}(0,
-\tau^2)\)</span> (line), the count at 0 against the expected <span class="math inline">\(20 (1 - \rho)\)</span> (bar). With 6 nonzero
-differences the figure shows gross departures from the slab, an outlier
-or separate clusters, but is no test of the slab shape:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">rho</span> <span class="op">&lt;-</span> <span class="va">dcfSS</span><span class="op">$</span><span class="va">argument</span><span class="op">[[</span><span class="st">"prob_compound"</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="va">tau</span> <span class="op">&lt;-</span> <span class="va">dcfSS</span><span class="op">$</span><span class="va">argument</span><span class="op">[[</span><span class="st">"tau_compound"</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="va">nonzero</span> <span class="op">&lt;-</span> <span class="va">dcfSS</span><span class="op">$</span><span class="va">random</span><span class="op">$</span><span class="va">mode</span><span class="op">[</span><span class="va">dcfSS</span><span class="op">$</span><span class="va">random</span><span class="op">$</span><span class="va">mode</span> <span class="op">!=</span> <span class="fl">0</span><span class="op">]</span></span>
-<span><span class="va">slab</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">4</span>, <span class="fl">4</span>, length.out <span class="op">=</span> <span class="fl">401</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">slab</span><span class="op">$</span><span class="va">density</span> <span class="op">&lt;-</span> <span class="fl">20</span> <span class="op">*</span> <span class="va">rho</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">dnorm</a></span><span class="op">(</span><span class="va">slab</span><span class="op">$</span><span class="va">x</span>, <span class="fl">0</span>, <span class="va">tau</span><span class="op">)</span></span>
-<span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">slab</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">density</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_rug.html" class="external-link">geom_rug</a></span><span class="op">(</span>data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">nonzero</span><span class="op">)</span>, <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, sides <span class="op">=</span> <span class="st">"b"</span>, linewidth <span class="op">=</span> <span class="fl">0.8</span>,</span>
-<span>                    length <span class="op">=</span> <span class="fu">grid</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/grid/unit.html" class="external-link">unit</a></span><span class="op">(</span><span class="fl">0.08</span>, <span class="st">"npc"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_segment.html" class="external-link">geom_segment</a></span><span class="op">(</span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0</span>, xend <span class="op">=</span> <span class="fl">0</span>, y <span class="op">=</span> <span class="fl">0</span>, yend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">dcfSS</span><span class="op">$</span><span class="va">random</span><span class="op">$</span><span class="va">mode</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                        linewidth <span class="op">=</span> <span class="fl">2</span>, color <span class="op">=</span> <span class="va">dMod2_colors</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0</span>, y <span class="op">=</span> <span class="fl">20</span> <span class="op">*</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="va">rho</span><span class="op">)</span><span class="op">)</span>, shape <span class="op">=</span> <span class="fl">4</span>, size <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">Delta</span> <span class="op">~</span> <span class="st">"[log]"</span><span class="op">)</span>, y <span class="op">=</span> <span class="st">"differences per unit"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/theme_dMod2.html">theme_dMod2</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-sparse-deviations_files/figure-html/unnamed-chunk-16-1.png" class="r-plt" alt="" width="768"></p>
-<p>The model at the spike-and-slab estimates against the data:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">parsSS</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">dcfSS</span><span class="op">$</span><span class="va">argument</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">dcfSS</span><span class="op">$</span><span class="va">argument</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"prob_compound"</span>, <span class="st">"tau_compound"</span><span class="op">)</span><span class="op">)</span><span class="op">]</span>,</span>
-<span>            <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">dcfSS</span><span class="op">$</span><span class="va">random</span><span class="op">$</span><span class="va">mode</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"eta_"</span>, <span class="va">dcfSS</span><span class="op">$</span><span class="va">random</span><span class="op">$</span><span class="va">eta</span>, <span class="st">"_DCF"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu">fitPlot</span><span class="op">(</span><span class="va">gDCF</span> <span class="op">*</span> <span class="va">xDCF</span> <span class="op">*</span> <span class="va">pSS</span>, <span class="va">parsSS</span>, <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="fu"><a href="../reference/randomEffects.html">randomEffects</a></span><span class="op">(</span><span class="va">pSS</span><span class="op">)</span><span class="op">$</span><span class="va">etas</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-sparse-deviations_files/figure-html/unnamed-chunk-17-1.png" class="r-plt" alt="" width="960"></p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">fitOnce</span><span class="op">(</span><span class="va">gDCF</span> <span class="op">*</span> <span class="va">xDCF</span> <span class="op">*</span> <span class="va">pSS</span>, <span class="va">parsSS</span>, <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="fu"><a href="../reference/randomEffects.html">randomEffects</a></span><span class="op">(</span><span class="va">pSS</span><span class="op">)</span><span class="op">$</span><span class="va">etas</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;            name time condition prediction value sigma</span></span>
-<span><span class="co">#&gt; 1 ratioNFkBIkBa    0  TNF_none          0 -0.22   0.3</span></span></code></pre></div>
+0.91\)</span>). A refit of this subset without the slab increases <span class="math inline">\(-2 \log L\)</span> by 28 relative to all 20
+candidates, a refit of the seven differences of the publication by 28.
+Compared with these seven, the subset increases <span class="math inline">\(-2 \log L\)</span> by 0.07 with 1 fewer parameter,
+<span class="math inline">\(p = 0.80\)</span>.</p>
+<p>The figure compares the model at the spike-and-slab estimates with
+the data (Fig. 2c). Observables measured at only one time point are
+omitted, as is <code>ipNFkB_ibNFkB</code>, which is constant in the
+model:</p>
+<p><img src="guide-sparse-deviations_files/figure-html/unnamed-chunk-16-1.png" class="r-plt" alt="" width="864"></p>
 </div>
 <div class="section level2">
 <h2 id="l1-scan-and-spike-and-slab">L1 scan and spike and slab<a class="anchor" aria-label="anchor" href="#l1-scan-and-spike-and-slab"></a>
 </h2>
-<p>Both methods see the same data, model, prior and 20 candidates:</p>
+<p>Both methods use the same data, model, prior and 20 candidates:</p>
 <table class="table">
 <thead><tr class="header">
 <th align="left">method</th>
@@ -550,30 +367,28 @@ or separate clusters, but is no test of the slab shape:</p>
 </tr>
 </tbody>
 </table>
-<p>The spike and slab is faster and free of shrinkage. It needs one
-multistart, no scan over <span class="math inline">\(\lambda\)</span>
-and no refits. The penalty shrinks every kept difference toward 0, at
-the selected <span class="math inline">\(\lambda\)</span> by a median
-0.05 on the log scale against the refit without the penalty, more at
-larger <span class="math inline">\(\lambda\)</span>; the spike and slab
-leaves the size of a difference to the slab, and the spike-and-slab
-differences lie a median 0.03 from the refit of the same subset. The
-most probable subset lies within the 12 differences the scan keeps and
-fits the data not worse than they do, <span class="math inline">\(p =
-0.21\)</span> for the 6 others. The L1 scan only tests subsets that are
-the penalized optimum at some <span class="math inline">\(\lambda\)</span>; the spike and slab weighs every
-subset (<a href="methods-sparsity-priors.html#selection-of-deviations">Methods &gt;
-Selection of deviations</a>). The fit reports the most probable subset;
-the differences with <span class="math inline">\(p_0 &lt; 0.5\)</span>,
-the median probability model, which predicts best under broad conditions
-<span class="citation"><a href="#ref-barbieri2004optimal">[6]</a></span>, are the same here.</p>
+<p>The spike-and-slab approach requires neither a scan over <span class="math inline">\(\lambda\)</span> nor refits. The penalty shrinks
+the differences and shifts the optimum. At the selected <span class="math inline">\(\lambda\)</span>, 4 of the 12 retained differences
+have the opposite sign of the refit without penalty, so the magnitudes
+are taken from the refit. The median deviation of the spike-and-slab
+differences from the refit of the same subset is 0.03. The most probable
+subset is contained in the 12 differences retained by the scan and does
+not fit the data significantly worse, <span class="math inline">\(p =
+0.21\)</span> for the 6 excluded differences.</p>
+<p>The L1 scan tests only subsets that correspond to the penalized
+optimum at some <span class="math inline">\(\lambda\)</span>, whereas
+the spike-and-slab approach weights every subset (<a href="methods-sparsity-priors.html#selection-of-deviations">Methods &gt;
+Selection of deviations</a>). The fit reports the most probable subset.
+The differences with <span class="math inline">\(p_0 &lt; 0.5\)</span>,
+the median probability model, which is optimal for prediction under
+broad conditions <span class="citation"><a href="#ref-barbieri2004optimal">[6]</a></span>, are the same here.</p>
 </div>
 <div class="section level2">
 <h2 id="sparse-random-effect-distributions">Sparse random-effect distributions<a class="anchor" aria-label="anchor" href="#sparse-random-effect-distributions"></a>
 </h2>
 <p><code>gr(group, dist = )</code> sets the random-effect distribution.
-Besides <code><a href="../reference/normal.html">normal()</a></code>, two give deviations exactly zero unless
-the data need them:</p>
+Besides <code><a href="../reference/normal.html">normal()</a></code>, two distributions yield deviations of
+exactly zero unless the data require them:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -591,8 +406,9 @@ group</th>
 <td><code><a href="../reference/normal.html">spikeSlab()</a></code></td>
 <td>
 <code>spike</code> with probability <span class="math inline">\(1 -
-\rho\)</span>, else <span class="math inline">\(\mathcal{N}(\mu,
-\tau^2)\)</span>; <code>spike</code> and <span class="math inline">\(\mu\)</span> (<code>mean</code>) default to 0</td>
+\rho\)</span>, otherwise <span class="math inline">\(\mathcal{N}(\mu_0,
+\tau^2)\)</span>; <code>spike</code> and <span class="math inline">\(\mu_0\)</span> (<code>mean</code>) default to
+0</td>
 <td>
 <code>prob_&lt;grouping&gt;</code>,
 <code>tau_&lt;grouping&gt;</code>
@@ -600,9 +416,9 @@ group</th>
 </tr>
 <tr class="even">
 <td><code><a href="../reference/normal.html">dirichletProcess()</a></code></td>
-<td>cluster value: <span class="math inline">\(0\)</span> for the
-population cluster, else one <span class="math inline">\(\mathcal{N}(0,
-\tau^2)\)</span> draw</td>
+<td>value of the cluster of the group: 0 for the population cluster,
+otherwise one <span class="math inline">\(\mathcal{N}(0,
+\tau^2)\)</span> draw per cluster</td>
 <td>
 <code>concentration_&lt;grouping&gt;</code>,
 <code>tau_&lt;grouping&gt;</code>
@@ -610,105 +426,98 @@ population cluster, else one <span class="math inline">\(\mathcal{N}(0,
 </tr>
 </tbody>
 </table>
-<p>Hyperparameters are shared by the symbols of a term (<code>_1</code>,
-<code>_2</code>, … for several terms of one grouping) and estimated
-unless given, as in <code>spikeSlab(tau = 0.5)</code>. Normal and sparse
-random effects of one grouping combine;
-<code>em(method = "focei")</code> fits all.</p>
+<p>The symbols of a term share the hyperparameters (<code>_1</code>,
+<code>_2</code>, … for several terms of one grouping), which are
+estimated unless specified, as in <code>spikeSlab(tau = 0.5)</code>.
+Normal and sparse random effects of one grouping can be combined.
+<code>em(method = "focei")</code> supports all of these distributions,
+by the <a href="methods-nlme.html#laplace-approximation">Laplace
+approximation</a> and the sum over subsets or partitions, or the <a href="methods-sparsity-priors.html#expectation-consistent-approximation">EC
+approximation</a> where that sum has too many terms or the data couple
+the clusters to other random effects; <code>method = "quadrature"</code>
+integrates spike-and-slab models on a <a href="methods-nlme.html#adaptive-sparse-grid-quadrature">sparse grid</a>
+to a tolerance; <code>method = "saem"</code> samples. Settings:
+<code>control$sparseFit</code> in <code><a href="../reference/em.html">?em</a></code>.</p>
+<p><a href="methods-sparsity-priors.html#dirichlet-process-random-effects">Dirichlet-process</a>
+random effects determine which groups share the same value: groups and
+population value form clusters, and the concentration controls the
+propensity of a group to form a new cluster. <code>"focei"</code> sums
+exactly over the partitions of up to 14 groups; <code>"saem"</code>
+samples partitions, also in combination with normal and default
+<code><a href="../reference/normal.html">spikeSlab()</a></code> random effects (<code>spike</code> and
+<code>mean</code> 0, no hyperprior). Where <code>"saem"</code> computes
+<span class="math inline">\(-2 \log L\)</span> by importance sampling,
+<code>valueSE</code> is the standard error.</p>
+</div>
+<div class="section level2">
+<h2 id="reported-structure">Reported structure<a class="anchor" aria-label="anchor" href="#reported-structure"></a>
+</h2>
+<p>The fit reports the most probable subset (spike and slab) or
+partition (Dirichlet process). <code>fit$random</code> contains one row
+per group and random effect:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>column</th>
+<th>content</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>mode</code></td>
+<td>exactly the spike, or the posterior mean given the structure</td>
+</tr>
+<tr class="even">
+<td><code>se</code></td>
+<td>posterior standard deviation over spike and slab</td>
+</tr>
+<tr class="odd">
+<td><code>p0</code></td>
+<td>posterior probability of the spike or the population cluster</td>
+</tr>
+<tr class="even">
+<td><code>cluster</code></td>
+<td>0 for the population value, 1, 2, … for deviating groups or
+clusters</td>
+</tr>
+<tr class="odd">
+<td><code>data</code></td>
+<td>whether the random effect affects data of the group; present only if
+some do not</td>
+</tr>
+</tbody>
+</table>
+<p><code>fit$slab</code> lists the hyperparameters. A random effect
+without data of the group remains at 0, with <span class="math inline">\(p_0 = 1 - \rho\)</span> for the spike and
+slab.</p>
+<p>Standard errors: with spike-and-slab random effects,
+<code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> inverts the empirical information of the group
+scores plus the terms of the priors and of the conditions without random
+effects. If the number of groups is too small for the number of
+parameters, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> results in an error and the standard
+errors are <code>NA</code>. Standard errors are not available for
+<code><a href="../reference/normal.html">dirichletProcess()</a></code> fits.
+<code>confint(method = "profile")</code> computes intervals for both (<a href="methods-sparsity-priors.html#standard-errors">Methods &gt;
+Standard errors</a>).</p>
 </div>
 <div class="section level2">
 <h2 id="switching-parameters-off">Switching parameters off<a class="anchor" aria-label="anchor" href="#switching-parameters-off"></a>
 </h2>
 <p>With <code>spike = -Inf</code> on a parameter in an exponential,
-<code>insert(trafo, "k &lt;- exp(k)")</code>, the spike is the rate 0:
-the reaction is absent. <code>gr(dist = )</code> without a grouping
-makes one group <code>all</code> of all conditions, so that with
-<code>0 +</code> the random effect is the parameter itself and the fit
-selects reactions. For a model <code>g * x</code> with data
-<code>data</code> and the rates <code>k0</code>, <code>k1</code> in the
-parameter transformation <code>trafo</code>:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">trafo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/define.html">insert</a></span><span class="op">(</span><span class="va">trafo</span>, <span class="st">"k &lt;- exp(k)"</span>, k <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"k0"</span>, <span class="st">"k1"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">trafo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/define.html">insert</a></span><span class="op">(</span><span class="va">trafo</span>, <span class="va">k</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="fu">gr</span><span class="op">(</span>dist <span class="op">=</span> <span class="fu"><a href="../reference/normal.html">spikeSlab</a></span><span class="op">(</span>prob <span class="op">=</span> <span class="fl">0.5</span>, tau <span class="op">=</span> <span class="fl">1</span>, mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.5</span><span class="op">)</span>, spike <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                k <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"k0"</span>, <span class="st">"k1"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/em.html">em</a></span><span class="op">(</span><span class="fu"><a href="../reference/normL2.html">normL2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">g</span> <span class="op">*</span> <span class="va">x</span> <span class="op">*</span> <span class="fu"><a href="../reference/P.html">P</a></span><span class="op">(</span><span class="va">trafo</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="../reference/randomEffects.html">randomEffects</a></span><span class="op">(</span><span class="fu"><a href="../reference/P.html">P</a></span><span class="op">(</span><span class="va">trafo</span><span class="op">)</span><span class="op">)</span>, init <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">fit</span><span class="op">$</span><span class="va">random</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"eta"</span>, <span class="st">"mode"</span>, <span class="st">"p0"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
-<p><code>p0</code> is the posterior probability that the reaction is
-absent. With a grouping,
+<code>insert(trafo, "k &lt;- exp(k)")</code>, the spike corresponds to a
+rate of 0: the reaction is absent, and <code>p0</code> is the posterior
+probability of the absence. <code>gr(dist = )</code> without a grouping
+combines all conditions in one group. With <code>0 +</code>, the random
+effect is then the parameter itself and the fit selects reactions. With
+a grouping,
 <code>k ~ 1 + (1 | gr(ID, dist = spikeSlab(spike = -Inf)))</code>
-switches the reaction off per group. <code>em(method = "focei")</code>
-and <code>em(method = "quadrature")</code> fit these random effects,
-also beside normal ones of the same grouping; <code>"quadrature"</code>
-integrates on a <a href="methods-nlme.html#adaptive-sparse-grid-quadrature">sparse grid</a>
-to <code>tol</code> where <code>"focei"</code> takes the <a href="methods-nlme.html#laplace-approximation">Laplace
-approximation</a>. With few candidates, most of them clearly present, an
-estimated <code>prob</code> tends to 1; a fixed <code>prob</code> is the
-selection prior. Details: <a href="methods-sparsity-priors.html#spike-at-a-given-value">Methods &gt;
-Spike at a given value</a>.</p>
-</div>
-<div class="section level2">
-<h2 id="starts-far-from-the-data">Starts far from the data<a class="anchor" aria-label="anchor" href="#starts-far-from-the-data"></a>
-</h2>
-<p>With a given <code>mean</code> or <code>spike</code>,
-<code><a href="../reference/em.html">em()</a></code> sums over the subsets of candidates per group. The sum
-runs in phases, each from the estimates and inner <a href="methods-sparsity-priors.html#def-mode">modes</a> of the phase
-before; a burn-in may fit the <a href="methods-nlme.html#def-fixed-effect">fixed effects</a> first (<a href="methods-sparsity-priors.html#phases-and-burn-in">Methods &gt;
-Phases and burn-in</a>):</p>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th>entry of <code>control$sparseFit</code>
-</th>
-<th>values</th>
-<th>default</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code>phases</code></td>
-<td>
-<code>"meanfield"</code>, <code>"ec"</code>, <code>"exact"</code> in
-the order they run; a character vector, or a named list with
-<code>maxECM</code> and <code>epsECM</code> per phase</td>
-<td>all three; <code>maxECM = 200</code>, <code>epsECM = 1e-2</code>, in
-the last phase <code>1e-6</code>
-</td>
-</tr>
-<tr class="even">
-<td><code>burnin</code></td>
-<td>
-<code>FALSE</code>, <code>TRUE</code> or
-<code>list(start = , iterlim = )</code>; <code>start</code>
-<code>"random"</code>, <code>"spike"</code>, <code>"slab"</code> or
-names of random effects</td>
-<td>
-<code>FALSE</code>; <code>start = "random"</code>,
-<code>iterlim = 200</code>
-</td>
-</tr>
-<tr class="odd">
-<td><code>termBudget</code></td>
-<td>the most subsets of the exact sum; beyond it <code>"exact"</code> is
-skipped after <code>"ec"</code>, an error without</td>
-<td><code>4096</code></td>
-</tr>
-</tbody>
-</table>
-<p><code>"meanfield"</code> (<a href="methods-sparsity-priors.html#mean-field">mean field</a>) takes the
-inclusion of each candidate from the Laplace integrals of a reference
-subset and of the subsets that differ from it in one candidate, <span class="math inline">\(K + 1\)</span> integrals for <span class="math inline">\(K\)</span> candidates instead of <span class="math inline">\(2^K\)</span>. <code>"ec"</code>, the <a href="methods-sparsity-priors.html#expectation-consistent-approximation-in-the-rate">expectation
-consistent approximation</a>, expands the data term as a Gaussian, at
-the first step with every candidate in the slab; from a start far from
-the data that expansion does not hold, and EC does not converge. The
-burn-in fits the fixed effects in one <a href="methods-trust.html#def-trust-region">trust region</a> with the
-candidates of the start subset in the slab, at the joint mode with the
-prior densities as penalty; the others stay at the spike. A small
-example: two species, four candidate rates, the start of the initial
-values 40 and 10 times too high.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+switches the reaction off per group.</p>
+<p>The example has two species with four candidate rates. In the
+simulated data, <code>x</code> is produced and degraded, whereas
+<code>y</code> is only degraded:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a0"</span>, <span class="st">"a1"</span>, <span class="st">"b0"</span>, <span class="st">"b1"</span><span class="op">)</span></span>
 <span><span class="va">xSw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Xs.html">Xs</a></span><span class="op">(</span><span class="fu"><a href="../reference/odemodel.html">odemodel</a></span><span class="op">(</span><span class="fu"><a href="../reference/eqnvec.html">eqnvec</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"a0 - a1*x"</span>, y <span class="op">=</span> <span class="st">"b0 - b1*y"</span><span class="op">)</span>, modelname <span class="op">=</span> <span class="st">"switch_x"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">gSw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Y.html">Y</a></span><span class="op">(</span><span class="fu"><a href="../reference/eqnvec.html">eqnvec</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"x"</span>, y <span class="op">=</span> <span class="st">"y"</span><span class="op">)</span>, <span class="va">xSw</span>, modelname <span class="op">=</span> <span class="st">"switch_g"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
@@ -718,7 +527,6 @@ values 40 and 10 times too high.</p>
 <span>  <span class="fu"><a href="../reference/define.html">insert</a></span><span class="op">(</span><span class="va">k</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="fu">gr</span><span class="op">(</span>dist <span class="op">=</span> <span class="fu"><a href="../reference/normal.html">spikeSlab</a></span><span class="op">(</span>prob <span class="op">=</span> <span class="fl">0.5</span>, tau <span class="op">=</span> <span class="fl">1</span>, mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.5</span><span class="op">)</span>, spike <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, k <span class="op">=</span> <span class="va">rates</span><span class="op">)</span></span>
 <span><span class="va">pSw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/P.html">P</a></span><span class="op">(</span><span class="va">trafoSw</span>, modelname <span class="op">=</span> <span class="st">"switch_p"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/compile.html">compile</a></span><span class="op">(</span><span class="va">gSw</span>, <span class="va">xSw</span>, <span class="va">pSw</span>, output <span class="op">=</span> <span class="st">"switch"</span><span class="op">)</span></span>
-<span><span class="co"># x is produced and degraded, y only degraded</span></span>
 <span><span class="va">times</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span>, by <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">noisy</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">n</span>, <span class="va">v</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>name <span class="op">=</span> <span class="va">n</span>, time <span class="op">=</span> <span class="va">times</span>, value <span class="op">=</span> <span class="va">v</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">times</span><span class="op">)</span>, <span class="fl">0</span>, <span class="fl">0.05</span><span class="op">)</span>,</span>
@@ -726,176 +534,53 @@ values 40 and 10 times too high.</p>
 <span><span class="va">dataSw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/datalist.html">datalist</a></span><span class="op">(</span>C1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu">noisy</span><span class="op">(</span><span class="st">"x"</span>, <span class="fl">2</span> <span class="op">-</span> <span class="fl">1.5</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.5</span> <span class="op">*</span> <span class="va">times</span><span class="op">)</span><span class="op">)</span>, <span class="fu">noisy</span><span class="op">(</span><span class="st">"y"</span>, <span class="fl">2</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="op">-</span><span class="fl">0.3</span> <span class="op">*</span> <span class="va">times</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">objSw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/normL2.html">normL2</a></span><span class="op">(</span><span class="va">dataSw</span>, <span class="va">gSw</span> <span class="op">*</span> <span class="va">xSw</span> <span class="op">*</span> <span class="va">pSw</span><span class="op">)</span></span>
 <span><span class="va">far</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">20</span>, y <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></code></pre></div>
-<p>EC alone fails at this start:</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span><span class="fu"><a href="../reference/em.html">em</a></span><span class="op">(</span><span class="va">objSw</span>, <span class="fu"><a href="../reference/randomEffects.html">randomEffects</a></span><span class="op">(</span><span class="va">pSw</span><span class="op">)</span>, init <span class="op">=</span> <span class="va">far</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>            control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sparseFit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>phases <span class="op">=</span> <span class="st">"ec"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>         error <span class="op">=</span> <span class="va">conditionMessage</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "em: the expectation consistent (EC) approximation of group all did not converge."</span></span></code></pre></div>
-<p>A burn-in from a random start subset, then the default phases:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<p>In the start <code>far</code>, the initial values are too high by
+factors of 40 and 10. A burn-in fits the <a href="methods-nlme.html#def-fixed-effect">fixed effects</a> for a random
+subset of present reactions before the sum over subsets:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">fitSw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/em.html">em</a></span><span class="op">(</span><span class="va">objSw</span>, <span class="fu"><a href="../reference/randomEffects.html">randomEffects</a></span><span class="op">(</span><span class="va">pSw</span><span class="op">)</span>, init <span class="op">=</span> <span class="va">far</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>            control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sparseFit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>burnin <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">fitSw</span><span class="op">$</span><span class="va">burnin</span></span>
-<span><span class="co">#&gt; [1] "eta_a0_all" "eta_a1_all"</span></span>
 <span><span class="va">fitSw</span><span class="op">$</span><span class="va">phases</span></span>
 <span><span class="co">#&gt;   phase    approx iterations      value converged seconds failed</span></span>
-<span><span class="co">#&gt; 1     1    burnin         11 2588.98159      TRUE   0.019      0</span></span>
-<span><span class="co">#&gt; 2     2 meanfield          2  -95.12004      TRUE   0.093      0</span></span>
-<span><span class="co">#&gt; 3     3        ec          1  -95.07580      TRUE   0.017      0</span></span>
-<span><span class="co">#&gt; 4     4     exact          1  -95.12004      TRUE   0.117      0</span></span>
+<span><span class="co">#&gt; 1     1    burnin         11 2588.98159      TRUE   0.017      0</span></span>
+<span><span class="co">#&gt; 2     2 meanfield          2  -95.12004      TRUE   0.092      0</span></span>
+<span><span class="co">#&gt; 3     3        ec          1  -95.07580      TRUE   0.016      0</span></span>
+<span><span class="co">#&gt; 4     4     exact          1  -95.12004      TRUE   0.081      0</span></span>
 <span><span class="va">fitSw</span><span class="op">$</span><span class="va">random</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"eta"</span>, <span class="st">"mode"</span>, <span class="st">"p0"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;   eta        mode        p0</span></span>
 <span><span class="co">#&gt; 1  a0  0.01735696 0.0000000</span></span>
 <span><span class="co">#&gt; 2  a1 -0.68584252 0.0000000</span></span>
 <span><span class="co">#&gt; 3  b0        -Inf 0.9999634</span></span>
 <span><span class="co">#&gt; 4  b1 -1.18035445 0.0000000</span></span></code></pre></div>
-<p><code>fit$burnin</code> is the start subset, <code>fit$phases</code>
-has a row per phase: <code>value</code> is -2 log L of the approximation
-of the phase (for the burn-in data plus prior at the mode),
-<code>failed</code> the subsets whose inner search failed. An error
-names the phase. <code><a href="../reference/msem.html">msem()</a></code> draws a start subset per attempt
-and repeats a failed start (<code>retry</code>); <code>multistart</code>
-lists the start subset in <code>subset</code>. Around a fitted model, as
-for DCF above, the spike is that model and the start is near the data:
-no burn-in is needed, and <code><a href="../reference/normal.html">spikeSlab()</a></code> with the default
-spike 0 takes the joint trust region of the next section, which has no
-phases.</p>
+<p>The sum is computed in phases, each starting from the estimates of
+the previous one: the approximations <code>"meanfield"</code> and
+<code>"ec"</code>, then <code>"exact"</code>, the sum over all subsets,
+which is skipped for more than <code>termBudget = 4096</code> subsets
+(<a href="methods-sparsity-priors.html#phases-and-burn-in">Methods &gt;
+Phases and burn-in</a>). <code>value</code> is <span class="math inline">\(-2 \log L\)</span> in the approximation of the
+phase, and for the burn-in the data term plus prior at the mode. For
+models far from the data, <code><a href="../reference/msem.html">msem()</a></code> should be started with
+<code>sparseFit = list(burnin = TRUE)</code> in <code>control</code>,
+which draws a subset per start. For starts around a fitted model, as for
+DCF above, no burn-in is required.</p>
 </div>
 <div class="section level2">
 <h2 id="hyperpriors">Hyperpriors<a class="anchor" aria-label="anchor" href="#hyperpriors"></a>
 </h2>
-<p>With one group, as in the selection of reactions above,
-<code>prob</code> and <code>tau</code> rest on the few candidates of the
-block: an estimated <code>prob</code> (<a href="methods-sparsity-priors.html#def-empirical-bayes">empirical
+<p>With one group, as in the selection of reactions, <code>prob</code>
+and <code>tau</code> are determined by few candidates: an estimated
+<code>prob</code> (<a href="methods-sparsity-priors.html#def-empirical-bayes">empirical
 Bayes</a>) tends to 0 or 1, and an estimated <code>tau</code> follows
-the modes. <a href="methods-sparsity-priors.html#def-hyperprior">Hyperpriors</a>
-replace the estimates:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+the modes. Both can be fixed, as above, or assigned <a href="methods-sparsity-priors.html#def-hyperprior">hyperpriors</a>:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/normal.html">spikeSlab</a></span><span class="op">(</span>prob <span class="op">=</span> <span class="fu"><a href="../reference/betaPrior.html">betaPrior</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, tau <span class="op">=</span> <span class="fu"><a href="../reference/betaPrior.html">halfCauchyPrior</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span>, mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.5</span><span class="op">)</span>, spike <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span><span class="op">)</span></span></code></pre></div>
-<p><code>betaPrior(1, 1)</code> integrates <code>prob</code> out, every
-number of candidates in the slab equally likely; <code>fit$slab</code>
-reports the posterior mean of <code>prob</code> with a 95 % interval. A
-scale prior on <code>tau</code> takes the posterior mode, with
-<code>integrate = TRUE</code> the phase <code>"exact"</code> integrates
-over <code>log tau</code>. With many groups the estimates stay the
+<p>With <code>betaPrior(1, 1)</code>, <code>prob</code> is integrated
+out and every number of candidates in the slab is equally likely a
+priori. With a scale prior on <code>tau</code>, the posterior mode is
+used. With many groups, estimation without hyperpriors remains the
 default. Details: <a href="methods-sparsity-priors.html#hyperpriors">Methods &gt;
 Hyperpriors</a>.</p>
-</div>
-<div class="section level2">
-<h2 id="fitting-sparse-random-effects">Fitting sparse random effects<a class="anchor" aria-label="anchor" href="#fitting-sparse-random-effects"></a>
-</h2>
-<p><code>em(method = "focei")</code> integrates sparse random effects by
-the Laplace approximation at the <a href="methods-sparsity-priors.html#joint-mode">joint mode</a> of a
-group, exactly where possible, and by expectation consistent (EC)
-approximation where the data link a <a href="methods-sparsity-priors.html#dirichlet-process-random-effects">Dirichlet-process</a>
-effect to another factor or the subset sum exceeds the budget. Fixed
-effects and hyperparameters move in one trust region.
-<code>fit$coupling</code> is <code>"expectationConsistent"</code> if a
-group needed EC, else <code>NULL</code>. Methods: <a href="methods-sparsity-priors.html#approximate-marginal">Methods &gt;
-Approximate marginal</a>, <a href="methods-sparsity-priors.html#expectation-consistent-approximation">Methods
-&gt; Expectation consistent approximation</a> and <a href="methods-sparsity-priors.html#joint-trust-region">Methods &gt;
-Joint trust region</a>.</p>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th>entry of <code>control$sparseFit</code>
-</th>
-<th>default</th>
-<th>controls</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code>maxOuter</code></td>
-<td><code>200</code></td>
-<td>joint trust-region iterations, all runs</td>
-</tr>
-<tr class="even">
-<td><code>trustControl</code></td>
-<td>
-<code>rinit = 1</code>, <code>rmax = 10</code>,
-<code>ftol = 1e-10</code>, <code>mtol = 1e-5</code>
-</td>
-<td>joint trust region, as <code><a href="../reference/trust.html">trust()</a></code>
-</td>
-</tr>
-</tbody>
-</table>
-<p>Other entries are an error. The DCF fit passes the
-<code>tolerances</code> of <a href="guide-model.html">Setting up
-models</a> in <code>trustControl</code>. A run stopping short of
-<code>mtol</code> restarts while runs lower <span class="math inline">\(-2 \log L\)</span> by more than <code>mtol</code>.
-<code><a href="../reference/msem.html">msem()</a></code> perturbs concentrations and slab standard deviations
-on log scale, probabilities on logit scale.</p>
-</div>
-<div class="section level2">
-<h2 id="reported-structure">Reported structure<a class="anchor" aria-label="anchor" href="#reported-structure"></a>
-</h2>
-<p>The fit reports the most probable subset (spike and slab) or
-partition (Dirichlet process): spike deviations exactly zero, slab
-deviations the posterior mean given the structure (<a href="methods-sparsity-priors.html#reported-structure">Methods &gt;
-Reported structure</a>). <code>fit$random</code> has a row per group and
-random effect:</p>
-<ul>
-<li>
-<code>mode</code>, this value;</li>
-<li>
-<code>se</code>, posterior standard deviation over spike and
-slab;</li>
-<li>spike-and-slab and Dirichlet process: <code>cluster</code>, 0 for
-the population value, 1, 2, … for deviating groups or clusters in group
-order, and <code>p0</code>, posterior probability of zero
-deviation;</li>
-<li>
-<code>data</code>, whether the random effect reaches data of the
-group, where some do not.</li>
-</ul>
-<p>A sparse random effect reaching no data of the group rests at 0 with
-the prior standard deviation and, for spike and slab, <span class="math inline">\(p_0 = 1 - \rho\)</span>. <code>fit$slab</code>
-lists probabilities, concentrations and slab standard deviations, each
-with term symbols, estimate and whether fixed.</p>
-</div>
-<div class="section level2">
-<h2 id="standard-errors">Standard errors<a class="anchor" aria-label="anchor" href="#standard-errors"></a>
-</h2>
-<p>With spike-and-slab random effects <code>fit$hessian</code> is
-<code>NULL</code>; <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> inverts
-<code>fit$information</code>, the empirical information of the group
-scores plus the expected information of the conditions without random
-effects and the priors (<code>hessian = "expected"</code>). It needs
-more groups than parameters, or those terms for the other directions;
-otherwise <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> is an error and standard errors are
-<code>NA</code>. <code>fit$information</code> is not a Hessian of the
-marginal and does not detect saddle points. The DCF fit has one group,
-too few for the empirical information, and the intervals are missing.
-<code><a href="../reference/normal.html">dirichletProcess()</a></code> fits have neither;
-<code>confint(method = "profile")</code> gives intervals. Details: <a href="methods-sparsity-priors.html#standard-errors">Methods &gt;
-Standard errors</a>.</p>
-</div>
-<div class="section level2">
-<h2 id="dirichlet-process-random-effects">Dirichlet-process random effects<a class="anchor" aria-label="anchor" href="#dirichlet-process-random-effects"></a>
-</h2>
-<p>With <code>gr(group, dist = dirichletProcess())</code> groups and
-population value form clusters; the concentration <span class="math inline">\(\alpha\)</span> sets how readily a group opens a
-new one. The population cluster has deviation zero, every other cluster
-one common deviation from <span class="math inline">\(\mathcal{N}(0,
-\tau^2)\)</span>. <span class="math inline">\(\alpha\)</span> and <span class="math inline">\(\tau\)</span> are estimated by marginal maximum
-likelihood in one fit.</p>
-<p><code>method = "focei"</code> sums exactly over partitions of up to
-14 groups. <code>method = "saem"</code> draws partitions, allows normal
-but no other sparse random effects alongside, and reports the most
-frequent partition of the last <code>window</code> iterations after
-burn-in, with standard error <code>valueSE</code> of <span class="math inline">\(-2 \log L\)</span>.
-<code>control$saem$particles</code> sets the importance-sampling
-particles, default 500; <code>converged</code> says whether burn-in
-ended by the drift test. An SAEM fit has no gradient, Hessian or
-empirical information. Details: <a href="methods-sparsity-priors.html#dirichlet-process-random-effects">Methods
-&gt; Sparsity priors</a>.</p>
 <p>Reference: <code><a href="../reference/randomEffects.html">randomEffects()</a></code>, <code><a href="../reference/normal.html">spikeSlab()</a></code>,
 <code><a href="../reference/normal.html">dirichletProcess()</a></code>, <code><a href="../reference/em.html">em()</a></code>, <code><a href="../reference/msem.html">msem()</a></code>,
 <code><a href="../reference/plotValues.html">plotValues()</a></code>, <code><a href="../reference/plotTrace.html">plotTrace()</a></code>,

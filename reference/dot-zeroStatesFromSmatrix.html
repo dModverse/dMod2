@@ -5,31 +5,31 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Detect states that are structurally zero in steady state — .zeroStatesFromSmatrix"><meta name="description" content="Iterated three-layer test on the stoichiometric matrix of an eqnlist, the
-one the steady-state solver of steadyStates() applies:
-Neg-only column: only outflux, must be zero at SS.
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Detect states that are structurally zero in steady state — .zeroStatesFromSmatrix"><meta name="description" content="Iterated three-layer test on the stoichiometric matrix of an eqnlist,
+identical to the test in the steady-state solver of steadyStates():
+Neg-only column: only outflux, the state is zero at steady state.
 Pos-only column with single-state feeder: each feeding flux
-vanishes at SS; if a feeder's rate involves exactly one state, that
-state must be zero.
-Sink cluster (LP): subsets whose combined mass leaks
+vanishes at steady state; if the rate of a feeder involves exactly one
+state, that state is zero.
+Sink cluster (LP): subsets whose combined mass decreases
 monotonically (mass-balance LP via lpSolve::lp).
 For each zero-state the column is dropped, the state symbol is substituted
-by &quot;0&quot; in remaining rates, structurally-zero reactions are removed, and
-detection re-runs (removals can expose new zero-states). A state that some
-reaction changes but none is left to change, outside every conserved
-moiety, rests: the steady state leaves the value of such a state free."><meta property="og:description" content="Iterated three-layer test on the stoichiometric matrix of an eqnlist, the
-one the steady-state solver of steadyStates() applies:
-Neg-only column: only outflux, must be zero at SS.
+by &quot;0&quot; in the remaining rates and structurally zero reactions are removed.
+The detection is repeated, since removals can yield new zero-states. A state
+whose reactions have all been removed and that is not part of a conserved
+moiety is a resting state; the steady state does not determine the value."><meta property="og:description" content="Iterated three-layer test on the stoichiometric matrix of an eqnlist,
+identical to the test in the steady-state solver of steadyStates():
+Neg-only column: only outflux, the state is zero at steady state.
 Pos-only column with single-state feeder: each feeding flux
-vanishes at SS; if a feeder's rate involves exactly one state, that
-state must be zero.
-Sink cluster (LP): subsets whose combined mass leaks
+vanishes at steady state; if the rate of a feeder involves exactly one
+state, that state is zero.
+Sink cluster (LP): subsets whose combined mass decreases
 monotonically (mass-balance LP via lpSolve::lp).
 For each zero-state the column is dropped, the state symbol is substituted
-by &quot;0&quot; in remaining rates, structurally-zero reactions are removed, and
-detection re-runs (removals can expose new zero-states). A state that some
-reaction changes but none is left to change, outside every conserved
-moiety, rests: the steady state leaves the value of such a state free."></head><body>
+by &quot;0&quot; in the remaining rates and structurally zero reactions are removed.
+The detection is repeated, since removals can yield new zero-states. A state
+whose reactions have all been removed and that is not part of a conserved
+moiety is a resting state; the steady state does not determine the value."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -37,7 +37,7 @@ moiety, rests: the steady state leaves the value of such a state free."></head><
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,8 +45,7 @@ moiety, rests: the steady state leaves the value of such a state free."></head><
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -80,19 +79,6 @@ moiety, rests: the steady state leaves the value of such a state free."></head><
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -113,18 +99,18 @@ moiety, rests: the steady state leaves the value of such a state free."></head><
     </div>
 
     <div class="ref-description section level2">
-    <p>Iterated three-layer test on the stoichiometric matrix of an <code>eqnlist</code>, the
-one the steady-state solver of <code><a href="steadyStates.html">steadyStates()</a></code> applies:</p><ol><li><p><em>Neg-only column</em>: only outflux, must be zero at SS.</p></li>
+    <p>Iterated three-layer test on the stoichiometric matrix of an <code>eqnlist</code>,
+identical to the test in the steady-state solver of <code><a href="steadyStates.html">steadyStates()</a></code>:</p><ol><li><p><em>Neg-only column</em>: only outflux, the state is zero at steady state.</p></li>
 <li><p><em>Pos-only column with single-state feeder</em>: each feeding flux
-vanishes at SS; if a feeder's rate involves exactly one state, that
-state must be zero.</p></li>
-<li><p><em>Sink cluster (LP)</em>: subsets whose combined mass leaks
+vanishes at steady state; if the rate of a feeder involves exactly one
+state, that state is zero.</p></li>
+<li><p><em>Sink cluster (LP)</em>: subsets whose combined mass decreases
 monotonically (mass-balance LP via <code><a href="https://rdrr.io/pkg/lpSolve/man/lp.html" class="external-link">lpSolve::lp</a></code>).</p></li>
 </ol><p>For each zero-state the column is dropped, the state symbol is substituted
-by <code>"0"</code> in remaining rates, structurally-zero reactions are removed, and
-detection re-runs (removals can expose new zero-states). A state that some
-reaction changes but none is left to change, outside every conserved
-moiety, rests: the steady state leaves the value of such a state free.</p>
+by <code>"0"</code> in the remaining rates and structurally zero reactions are removed.
+The detection is repeated, since removals can yield new zero-states. A state
+whose reactions have all been removed and that is not part of a conserved
+moiety is a resting state; the steady state does not determine the value.</p>
     </div>
 
     <div class="section level2">

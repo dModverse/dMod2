@@ -1,11 +1,10 @@
 # Threshold for a Profile Likelihood
 
-How far a profile has to rise for a parameter value to leave the
-confidence region. `"chisq"` is the asymptotic \\\chi^2_1\\ quantile.
-`"F"` is the finite-sample threshold \\n\log(1 +
-F\_{1,\nu,1-\alpha}/\nu)\\, \\\nu = n - p\\, exact for Gaussian errors
-with a single sigma profiled out and the generalization of the classical
-t interval.
+Computes the increase of a profile that delimits the confidence region
+of a parameter. `"chisq"` is the asymptotic \\\chi^2_1\\ quantile. `"F"`
+is the finite-sample threshold \\n\log(1 + F\_{1,\nu,1-\alpha}/\nu)\\,
+\\\nu = n - p\\, exact for Gaussian errors with a single sigma profiled
+out and the generalization of the classical t interval.
 
 ## Usage
 
@@ -17,7 +16,7 @@ profileThreshold(level = 0.95, method = c("chisq", "F"), n = NULL, p = NULL)
 
 - level:
 
-  the confidence level required.
+  the confidence level.
 
 - method:
 
@@ -30,10 +29,10 @@ profileThreshold(level = 0.95, method = c("chisq", "F"), n = NULL, p = NULL)
 - p:
 
   number of estimated mean parameters, that is without the error-model
-  parameters. Only for `method = "F"`.
+  parameters. Only for `method = "F"`. With non-identifiable directions,
+  the effective number returned by
   [remlLeverage](https://dmodverse.github.io/dMod2/reference/remlLeverage.md)
-  reports the effective count, which is what to pass when directions are
-  non-identifiable.
+  is to be used.
 
 ## Value
 

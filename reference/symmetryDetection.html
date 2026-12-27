@@ -5,21 +5,21 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Structural Non-Identifiabilities of an ODE Model — symmetryDetection"><meta name="description" content="Finds the directions in parameters and initial values along which
-the observations of a model do not change: the nullspace of the observability
-matrix over finite fields, with exact closed forms and a level that says whether
-each one is proven. The model f, the observables g and an optional trafo are
-equations in any form as.eqnvec() accepts. The computation runs in the Python
-package symident through reticulate, installed from PyPI on first use.
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Structural Non-Identifiabilities of an ODE Model — symmetryDetection"><meta name="description" content="Performs the structural identifiability analysis of an ODE model. The
+directions in parameters and initial values that leave the observations invariant are
+computed as the nullspace of the observability matrix over finite fields, with exact closed
+forms and a level that states whether each one is proven. The model f, the observables
+g and an optional trafo are equations in any form accepted by as.eqnvec(). The
+computation is performed by the Python package symident through reticulate, installed from PyPI on first use.
 Right-hand sides, observables and initial values may contain exp(),
 exp10(), b^x, hyperbolic and trigonometric functions, free exponents x^n,
 and log(), fractional powers and abs() of positive coordinates. time is
-the model time."><meta property="og:description" content="Finds the directions in parameters and initial values along which
-the observations of a model do not change: the nullspace of the observability
-matrix over finite fields, with exact closed forms and a level that says whether
-each one is proven. The model f, the observables g and an optional trafo are
-equations in any form as.eqnvec() accepts. The computation runs in the Python
-package symident through reticulate, installed from PyPI on first use.
+the model time."><meta property="og:description" content="Performs the structural identifiability analysis of an ODE model. The
+directions in parameters and initial values that leave the observations invariant are
+computed as the nullspace of the observability matrix over finite fields, with exact closed
+forms and a level that states whether each one is proven. The model f, the observables
+g and an optional trafo are equations in any form accepted by as.eqnvec(). The
+computation is performed by the Python package symident through reticulate, installed from PyPI on first use.
 Right-hand sides, observables and initial values may contain exp(),
 exp10(), b^x, hyperbolic and trigonometric functions, free exponents x^n,
 and log(), fractional powers and abs() of positive coordinates. time is
@@ -31,7 +31,7 @@ the model time."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,8 +39,7 @@ the model time."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -74,19 +73,6 @@ the model time."></head><body>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -107,12 +93,12 @@ the model time."></head><body>
     </div>
 
     <div class="ref-description section level2">
-    <p>Finds the directions in parameters and initial values along which
-the observations of a model do not change: the nullspace of the observability
-matrix over finite fields, with exact closed forms and a level that says whether
-each one is proven. The model <code>f</code>, the observables <code>g</code> and an optional <code>trafo</code> are
-equations in any form <code><a href="as.eqnvec.html">as.eqnvec()</a></code> accepts. The computation runs in the Python
-package <code>symident</code> through <code>reticulate</code>, installed from PyPI on first use.</p>
+    <p>Performs the structural identifiability analysis of an ODE model. The
+directions in parameters and initial values that leave the observations invariant are
+computed as the nullspace of the observability matrix over finite fields, with exact closed
+forms and a level that states whether each one is proven. The model <code>f</code>, the observables
+<code>g</code> and an optional <code>trafo</code> are equations in any form accepted by <code><a href="as.eqnvec.html">as.eqnvec()</a></code>. The
+computation is performed by the Python package <code>symident</code> through <code>reticulate</code>, installed from PyPI on first use.</p>
 <p>Right-hand sides, observables and initial values may contain <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp()</a></code>,
 <code>exp10()</code>, <code>b^x</code>, hyperbolic and trigonometric functions, free exponents <code>x^n</code>,
 and <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log()</a></code>, fractional powers and <code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs()</a></code> of <code>positive</code> coordinates. <code>time</code> is
@@ -162,7 +148,7 @@ the model time.</p>
 <dt id="arg-g">g<a class="anchor" aria-label="anchor" href="#arg-g"></a></dt>
 <dd><p>Observables: one <a href="eqnvec.html">eqnvec</a> or named character vector for all conditions,
 or a list with one per row of <code>conditions</code>. An observable <code>a*log(h) + c</code> with a
-number <code>a</code> is analyzed through <code>h</code>.</p></dd>
+number <code>a</code> is replaced by <code>h</code> in the analysis.</p></dd>
 
 
 <dt id="arg-trafo">trafo<a class="anchor" aria-label="anchor" href="#arg-trafo"></a></dt>
@@ -197,9 +183,9 @@ to fix (<code>*</code> as wildcard). The gauge is returned as <code>$gauge</code
 
 <dt id="arg-unknowninputs">unknownInputs<a class="anchor" aria-label="anchor" href="#arg-unknowninputs"></a></dt>
 <dd><p>Character vector of unknown functions of time of no assumed
-form: symbols in <code>f</code> and <code>g</code> without an equation. A direction may change them along with the
-parameters; an exact one lists that change as <code>inputChange</code>. A character cell of
-<code>conditions</code> renames an unknown input in that condition.</p></dd>
+form: symbols in <code>f</code> and <code>g</code> without an equation. A direction may act on them in addition to
+the parameters; for an exact direction this change is returned as <code>inputChange</code>. A
+character cell of <code>conditions</code> renames an unknown input in that condition.</p></dd>
 
 
 <dt id="arg-knowninputs">knownInputs<a class="anchor" aria-label="anchor" href="#arg-knowninputs"></a></dt>
@@ -222,30 +208,30 @@ direction is reported only if it is non-identifiable in every condition.</p></dd
 
 
 <dt id="arg-regimes">regimes<a class="anchor" aria-label="anchor" href="#arg-regimes"></a></dt>
-<dd><p>For a model with switches, the regimes an experiment visits: a
+<dd><p>For a model with switches, the regimes of an experiment: a
 character vector of comparisons such as <code>"x &gt; c"</code>, each selecting the regimes on
-that side of a switch, or a list of such vectors whose comparisons hold together;
+that side of a switch, or a list of such vectors whose comparisons are satisfied jointly;
 the first entry is the regime at the start. A list named by the rows of
-<code>conditions</code> gives them per condition. Without it every regime counts; a switch on
-parameters alone needs the side of the switch named here.</p></dd>
+<code>conditions</code> specifies them per condition. By default every regime is included; for a switch
+on parameters only, the side of the switch has to be specified here.</p></dd>
 
 
 <dt id="arg-equilibrate">equilibrate<a class="anchor" aria-label="anchor" href="#arg-equilibrate"></a></dt>
 <dd><p>Logical. Start at a steady state of <code>f</code> with the inputs at 0;
-the earliest events apply on top. Coupled steady states may need msolve; when
-it is missing, an interactive session asks whether to build it into the
+the earliest events are applied to it. Coupled steady states may require msolve; if
+it is missing, an interactive session offers to build it into the
 symident cache (on Windows with Rtools). Defaults to <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-reducecq">reduceCQ<a class="anchor" aria-label="anchor" href="#arg-reducecq"></a></dt>
-<dd><p>Logical, <a href="eqnlist.html">eqnlist</a> only. Report the freedom of a conserved moiety
-on the total of the moiety (<code>TRUE</code>) or on the initial value of one species (<code>FALSE</code>,
+<dd><p>Logical, <a href="eqnlist.html">eqnlist</a> only. Assign the degree of freedom of a conserved moiety
+to the total of the moiety (<code>TRUE</code>) or to the initial value of one species (<code>FALSE</code>,
 default).</p></dd>
 
 
 <dt id="arg-freeinitial">freeInitial<a class="anchor" aria-label="anchor" href="#arg-freeinitial"></a></dt>
-<dd><p>States, at most one per conserved quantity, holding the free
-resting value of their moiety under <code>equilibrate = TRUE, reduceCQ = FALSE</code>.</p></dd>
+<dd><p>States, at most one per conserved quantity, that represent the
+free resting value of their moiety under <code>equilibrate = TRUE, reduceCQ = FALSE</code>.</p></dd>
 
 
 <dt id="arg-reconstruct">reconstruct<a class="anchor" aria-label="anchor" href="#arg-reconstruct"></a></dt>
@@ -272,7 +258,7 @@ not proven sufficient; the result is in <code>$info$verification</code>. Default
 
 
 <dt id="arg-scalingsonly">scalingsOnly<a class="anchor" aria-label="anchor" href="#arg-scalingsonly"></a></dt>
-<dd><p>Logical. Only the scaling symmetries, from an exact integer
+<dd><p>Logical. Compute only the scaling symmetries, from an exact integer
 kernel; <code>identifiable</code>, <code>rank</code> and <code>dim</code> are <code>NA</code>. Defaults to <code>FALSE</code>.</p></dd>
 
 
@@ -282,11 +268,11 @@ models without <code>equilibrate</code> and later events).</p></dd>
 
 
 <dt id="arg-mode">mode<a class="anchor" aria-label="anchor" href="#arg-mode"></a></dt>
-<dd><p><code>"local"</code> (default) analyzes local identifiability only. <code>"global"</code> analyzes it
-first, reduces the directions found and then counts the values of the coordinates with the
-output of a generic one and reconstructs the maps between them, as <code><a href="discreteSymmetries.html">discreteSymmetries()</a></code>
-(needs msolve, implies <code>reconstruct = TRUE</code>). A model the global analysis does not handle
-gets the reason in <code>info$discrete$unsupported</code> and a warning.</p></dd>
+<dd><p><code>"local"</code> (default) analyzes local identifiability only. <code>"global"</code> additionally
+reduces the detected directions, counts the coordinate values with the same output as a
+generic one and reconstructs the maps between them, as <code><a href="discreteSymmetries.html">discreteSymmetries()</a></code>
+(requires msolve, implies <code>reconstruct = TRUE</code>). For a model not supported by the global
+analysis, a warning is issued and the reason is returned in <code>info$discrete$unsupported</code>.</p></dd>
 
 
 <dt id="arg-globaloptions">globalOptions<a class="anchor" aria-label="anchor" href="#arg-globaloptions"></a></dt>
@@ -302,8 +288,8 @@ gets the reason in <code>info$discrete$unsupported</code> and a warning.</p></dd
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>symmetrydetection</code>:</p><dl><dt><code>identifiable</code></dt>
-<dd><p><code>TRUE</code> or <code>FALSE</code>, <code>NA</code> with <code>scalingsOnly</code>; <code>FALSE</code> holds as far as
-<code>info$rankStatus</code> says.</p></dd>
+<dd><p><code>TRUE</code> or <code>FALSE</code>, <code>NA</code> with <code>scalingsOnly</code>; <code>FALSE</code> is
+subject to <code>info$rankStatus</code>.</p></dd>
 
 <dt><code>rank</code>, <code>dim</code></dt>
 <dd><p>rank of the observability matrix and number of
@@ -312,8 +298,8 @@ coordinates.</p></dd>
 <dt><code>symmetries</code></dt>
 <dd><p>the directions, each a generator
 \(X = \sum_i \xi_i \partial_{\theta_i}\): <code>generator</code> (\(\xi\) by
-coordinate), <code>weights</code> (a scaling's integer weights), <code>type</code> (<code>"scaling"</code> or
-<code>"general"</code>), <code>kind</code> (the orbit geometry: <code>"scaling"</code>, \(\xi_i = w_i \theta_i\), a
+coordinate), <code>weights</code> (the integer weights of a scaling, <code>NULL</code> for a direction
+without integer weights), <code>kind</code> (the orbit geometry: <code>"scaling"</code>, \(\xi_i = w_i \theta_i\), a
 line in logarithmic coordinates; <code>"translation"</code>, constant \(\xi\), a line in linear
 coordinates; <code>"curved"</code>, all others; <code>NULL</code> without closed form), <code>degree</code>, <code>support</code>,
 <code>explicit</code>, <code>level</code>, <code>stateComponents</code>,
@@ -322,8 +308,8 @@ coordinates; <code>"curved"</code>, all others; <code>NULL</code> without closed
 checked at random points modulo a large prime with an error bound,
 <code>"checked"</code> for one checked without an error bound (an unproven Lie or gap
 order, or a model outside the scope of the bound) and <code>"open"</code> without closed
-form; <code>stateComponents</code> holds, for an exact
-direction, the components on the states of the field that proves it.</p></dd>
+form; <code>stateComponents</code> contains, for an exact
+direction, the state components of the vector field that proves it.</p></dd>
 
 <dt><code>info</code></dt>
 <dd><p><code>engine</code>, the Lie order and whether it is proven sufficient
@@ -331,19 +317,20 @@ direction, the components on the states of the field that proves it.</p></dd>
 the gap order of the events after the start and whether it is proven
 sufficient (<code>gapOrderUsed</code>, <code>gapCertified</code>, <code>NULL</code> without such events, and
 <code>gapCertificate</code>, why not), <code>rankProven</code>, <code>rankProof</code>, <code>rankFields</code> (a rank
-the invariant fields establish, checked at random points modulo a prime),
+established by the invariant fields, checked at random points modulo a prime),
 <code>rankFieldsBound</code> (the probability that a wrong field passes), <code>rankStatus</code>
 (<code>status</code> <code>"proven"</code>, <code>"verified"</code> or <code>"lower bound"</code>, <code>why</code> and
-<code>probability</code>), <code>proof</code> (why each <code>"verified"</code> or <code>"checked"</code> direction is not
+<code>errorBound</code>), <code>proof</code> (why each <code>"verified"</code> or <code>"checked"</code> direction is not
 proven), <code>assumptions</code> (<code>domain</code>, the declared positive coordinates, <code>starts</code>,
 the sides of switches declared at the start, and <code>errorBound</code>, the probability
 that a verified closed form or rank is wrong),
-<code>bound</code> (the probability that a wrong closed form passes the check, only where
-both orders are proven sufficient or the rank is settled), <code>limits</code> (what
-stopped part of the analysis), <code>errors</code> (exceptions turned into failed
+<code>closedFormBound</code> (the <code>probability</code> that a wrong closed form passes the check, or
+<code>why</code> no bound applies), <code>limits</code> (the limits
+that terminated part of the analysis), <code>errors</code> (exceptions turned into failed
 routes), <code>branches</code> (resting states with several roots modulo a prime, of
-which the first is taken), <code>conditions</code>, <code>segments</code>, <code>coordinates</code>,
-<code>settings</code>, <code>elapsed</code> and <code>verification</code>.</p></dd>
+which the first is used), <code>conditions</code>, <code>segments</code>, <code>coordinates</code>,
+<code>settings</code>, <code>seconds</code>, <code>verification</code> and <code>internal</code> (entries used by
+<code><a href="symmetryReduction.html">symmetryReduction()</a></code>, not part of the documented result).</p></dd>
 
 <dt><code>gauge</code></dt>
 <dd><p>the coordinates fixed under <code>gaugePreference</code>.</p></dd>
@@ -355,8 +342,8 @@ which the first is taken), <code>conditions</code>, <code>segments</code>, <code
 <dd><p>the matched call.</p></dd>
 
 
-</dl><p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows the verdict and the generators, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> also the
-computation. Both take <code>verbose</code> and <code>width</code>.</p>
+</dl><p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> displays the result and the generators, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> also the
+computation. Both accept <code>verbose</code> and <code>width</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -364,9 +351,8 @@ computation. Both take <code>verbose</code> and <code>width</code>.</p>
 line into segments. Directions are reported in the original coordinates.</p>
 <p>Every environment variable <code>SYMIDENT_&lt;NAME&gt;</code> set in R, also with
 <code><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv()</a></code> during the session, is passed to symident for the call.
-The environment variables a user may need
-are <code>SYMIDENT_MSOLVE</code>, the path of the msolve executable (unset by
-default, msolve is then searched in the symident cache and on the
+The relevant environment variables are <code>SYMIDENT_MSOLVE</code>, the path of the
+msolve executable (unset by default; msolve is then searched for in the symident cache and on the
 <code>PATH</code>), and <code>SYMIDENT_CACHE</code>, the directory of that cache (by default
 <code>~/.cache/symident</code> on Linux). <code>SYMIDENT_MSOLVE_GB</code> sets the address space in GiB of
 one call of msolve where <code>memory</code> of <code><a href="discreteSymmetries.html">discreteSymmetries()</a></code> is not given. The other
@@ -397,8 +383,6 @@ symident documentation at <a href="https://dmodverse.github.io/symident/" class=
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> exact = proven over Q.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Discrete symmetries: 0</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ------------------------------------------------------------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> detect  |  observability   engine: modular (GF(p) + CRT)</span>

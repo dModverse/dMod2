@@ -15,18 +15,19 @@ Xd(data, condition = NULL)
 
   `data.frame` with columns `name` (the state) and `time`, one row per
   grid point. The row names are the parameter names. An optional column
-  `value` holds start values, kept as attribute `pouter` of the mapping.
+  `value` contains start values, stored as attribute `pouter` of the
+  mapping.
 
 - condition:
 
   `NULL` for a prediction valid in every condition, or the name of the
-  condition it belongs to.
+  condition.
 
 ## Value
 
 A [prdfn](https://dmodverse.github.io/dMod2/reference/prdfn.md), called
 as `x(times, pars, ...)`, see section Calling a dMod function. Outside
-the grid a state holds the value of the first or the last point.
+the grid a state has the value of the first or the last point.
 Second-order derivatives are not available.
 
 ## Calling a dMod function
@@ -51,9 +52,9 @@ by name:
 
 `pars` is a named numeric vector. If it has a `deriv` attribute, as the
 output of a parameter transformation does, the derivatives are taken
-with respect to the parameters behind it. A composition is called
-according to the resulting class: `g * x * p` is a prediction function,
-`(g * x * p)(times, pars)`.
+with respect to the parameters of that attribute. A composition is
+called according to the resulting class: `g * x * p` is a prediction
+function, `(g * x * p)(times, pars)`.
 
 The other arguments are named:
 
@@ -77,11 +78,11 @@ The other arguments are named:
 - `sweep`: objective functions only. `"forward"` (default) propagates
   the sensitivities through the chain; `"reverse"` computes the gradient
   in one backward pass, whose cost does not grow with the number of
-  parameters. `"reverse"` needs every function of the chain built with
-  `derivMode = "reverse"`, and with `"forward-reverse"` for
+  parameters. `"reverse"` requires every function of the chain to be
+  built with `derivMode = "reverse"`, and with `"forward-reverse"` for
   `deriv2 = TRUE`.
 
-- `conditions`: character vector, the conditions to evaluate. Default
+- `conditions`: character vector, the conditions to evaluate. Default:
   all conditions of the function.
 
 - `env`: environment for intermediate results. Default `NULL`, a new
@@ -92,8 +93,8 @@ The other arguments are named:
   Default `getOption("dMod2.cores", 1L)`.
 
 Prediction, observation and parameter functions accept `hessian` and
-`sweep` and ignore them. With `deriv = TRUE` an objective function
-returns this Hessian:
+`sweep` without effect. With `deriv = TRUE`, the Hessian returned by an
+objective function is:
 
 |             |                |                      |                      |
 |-------------|----------------|----------------------|----------------------|
@@ -107,7 +108,7 @@ returns this Hessian:
 `hessian = "sparse"` returns the Gauss-Newton Hessian of the forward
 sweep as a sparse `Matrix`, assembled from the blocks of the conditions;
 [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md)
-factorizes it where the argument `sparse` takes the sparse path, and
+factorizes it where the argument `sparse` selects the sparse path, and
 [`vcov()`](https://dmodverse.github.io/dMod2/reference/vcov.objlist.md)
 solves it for the columns of `which`.
 
@@ -115,11 +116,11 @@ solves it for the columns of `which`.
 the forward sweep, the expected (Fisher) information of the likelihood:
 `2 / sigma^2` in the prediction and `4 / sigma^2` in sigma per data
 point, positive semidefinite also where an error model depends on the
-parameters. The Gauss-Newton Hessian keeps the exact curvature of the
-loss in the prediction and sigma, which is indefinite there and shows
-the optimizer a saddle.
+parameters. The Gauss-Newton Hessian contains the exact curvature of the
+loss in the prediction and sigma, which is indefinite in this case and
+exposes saddle points to the optimizer.
 
-With `deriv = FALSE` it returns the value alone.
+With `deriv = FALSE`, an objective function returns the value only.
 
 ## See also
 

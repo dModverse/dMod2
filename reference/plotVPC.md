@@ -1,8 +1,8 @@
 # Visual predictive check
 
-Per observable and bin of time the 5th, 50th and 95th percentiles of the
-readings against the 95 percent prediction intervals of the same
-percentiles of `nsim` data sets simulated from the fit
+Compares, per observable and time bin, the 5th, 50th and 95th
+percentiles of the readings with the 95 percent prediction intervals of
+the same percentiles of `nsim` data sets simulated from the fit
 ([simulate()](https://dmodverse.github.io/dMod2/reference/simulate.em.md)).
 Censored readings and simulations enter at their limit, and a percentile
 at or below the limit of the bin is not drawn. Where the data have a
@@ -49,16 +49,17 @@ plotVPC(
 
 - pc:
 
-  `TRUE`: prediction corrected (Bergstrand et al. 2011), every reading
-  and simulation times the median population prediction of the bin over
-  the population prediction of that reading. Without `logScale`,
-  readings whose population prediction is not positive are left out,
-  with their simulations.
+  `TRUE`: prediction corrected (Bergstrand et al. 2011); every reading
+  and simulation is multiplied by the ratio of the median population
+  prediction of the bin to the population prediction of that reading.
+  Without `logScale`, readings whose population prediction is not
+  positive are excluded, together with their simulations.
 
 - logScale:
 
   With `pc`, `TRUE` for observables on a log scale: the correction adds
-  the median population prediction of the bin minus the own one instead.
+  the median population prediction of the bin minus that of the reading
+  instead.
 
 - strata:
 
@@ -99,10 +100,10 @@ x <- Xt()
 g <- Y(c(y = "amt * Ka / (V * Ka - Cl) * (exp(-Cl / V * time) - exp(-Ka * time))"),
        states = "time", modelname = "theoph_obs", compile = FALSE, derivMode = dm,
        outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/theoph_obs.cpp
+#> Overwriting: /tmp/RtmplzC3eK/theoph_obs.cpp
 err <- Y(c(y = "sigma_add"), g, attachInput = FALSE, modelname = "theoph_err", compile = FALSE,
          derivMode = dm, outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/theoph_err.cpp
+#> Overwriting: /tmp/RtmplzC3eK/theoph_err.cpp
 ## one condition per subject with the subject dose; the effect formula replaces each log parameter
 ## by an intercept plus a random effect per subject
 doses <- tapply(th$Dose * th$Wt, th$Subject, `[`, 1)[subjects]

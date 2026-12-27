@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -21,8 +21,7 @@
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -56,19 +55,6 @@
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -87,6 +73,77 @@
       <small>Source: <a href="https://github.com/dModverse/dMod2/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.18.3" id="dmod2-0183">dMod2 0.18.3<a class="anchor" aria-label="anchor" href="#dmod2-0183"></a></h2>
+<ul><li>
+<code><a href="../reference/symmetryDetection.html">symmetryDetection()</a></code>, <code><a href="../reference/symmetryReduction.html">symmetryReduction()</a></code> and <code><a href="../reference/discreteSymmetries.html">discreteSymmetries()</a></code> need symident &gt;= 0.19.0, which reads decimal numbers in model expressions as exact fractions. Numbers in <code>conditions</code> and the stoichiometry go to symident as R writes them, so <code>0.1</code> is <code>1/10</code>.</li>
+<li>Renamed fields of the results, as in symident 0.19.0: a direction has <code>kind</code> and, for integer weights, <code>weights</code>, but no <code>type</code>; <code>info$bound</code> is <code>info$closedFormBound</code>, <code>info$elapsed</code> is <code>info$seconds</code>, <code>probability</code> in <code>info$rankStatus</code> and <code>info$projection</code> is <code>errorBound</code>, and <code>symEngine</code> and <code>gaugePreference</code> in <code>info$settings</code> are <code>engine</code> and <code>gauge</code>. <code>info$discrete$certificate$complete</code> is <code>level</code>, with <code>"excess"</code> in place of <code>"no"</code>. <code><a href="../reference/symmetryReduction.html">symmetryReduction()</a></code> returns the <code>choices</code> of the pinned coordinates per block in place of <code>family</code>.</li>
+<li>
+<code><a href="../reference/reconstControl.html">reconstControl()</a></code> has <code>homotopyWork</code> and <code>inputJetOrder</code>.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> of a <code><a href="../reference/symmetryDetection.html">symmetryDetection()</a></code> or <code><a href="../reference/symmetryReduction.html">symmetryReduction()</a></code> result lists discrete symmetries only after a global analysis.</li>
+<li>
+<code><a href="../reference/steadyStates.html">steadyStates()</a></code> takes a <code>file</code> or a model path with <code>~</code>.</li>
+<li>
+<code><a href="../reference/Pimpl.html">Pimpl()</a></code> starts each root from the last root of the same condition and the same start values (<code>controlsPTC$warmStart</code>, default <code>TRUE</code>), before the starts it tried so far. Every start converges to <code>reltol</code> and <code>abstol</code>, so a root depends on the calls before it within these tolerances where the parameters have one root; in a multistable system it stays on the branch it was on. <code>warmStart = FALSE</code> restores roots independent of the calls before them.</li>
+<li>The inner mode search of <code><a href="../reference/em.html">em()</a></code> stops at the tolerance: <code>innerControl$iterlim</code> is 1000 by default (before 30, and 100 over several groupings), so a slow group no longer stops early with modes, and a FOCEI value, that depend on where the search started. FOCEI over several groupings warns where a group still reaches the limit.</li>
+<li>
+<code><a href="../reference/getEquations.html">getEquations()</a></code> of a product <code>p1 * p2</code> of two <code>parfn</code> returns the equations of <code>p1</code> with those of <code>p2</code> inserted, per condition, and <code>NULL</code> where an operand is an implicit steady state. <code><a href="../reference/exportPEtab.html">exportPEtab()</a></code> therefore writes such a product, for example a closed-form steady state times the trafo per condition, and refuses one it cannot write as explicit equations.</li>
+<li>
+<code>em(method = "saem")</code> with normal random effects reports convergence by the Monte Carlo gap of the averaging alone, also where the burn-in ends at <code>nBurnin</code>.</li>
+<li>
+<code>em(method = "saem")</code> with normal random effects ends with draws at fixed parameters: their mean score is the gradient of the marginal likelihood, and a Newton step with the quadrature Hessian follows where it is significant. The Monte Carlo gap takes the variance of the mean score from the autocorrelation of the draws (Geyer’s initial monotone sequence); a fit converges once the gap is below <code>mcTol</code>, the draws span 50 autocorrelation times, the last step lowers -2 log L by at most <code>4 * mcTol</code> and the Hessian is positive definite.</li>
+<li>The burn-in of SAEM keeps an exponentially weighted average of the quadratic models of past iterations.</li>
+<li>The independence proposals of SAEM are multivariate Cauchy at the conditional modes, so a chain leaves a state of small mass far from the mode.</li>
+<li>SAEM and Laplace-EM report -2 log L at the estimate on adaptive grids, as the quadrature method does.</li>
+<li>The quadrature grids of <code><a href="../reference/em.html">em()</a></code> move from the conditional mode to the posterior mean and covariance they compute until both agree with the grid (<code>control$quadrature$maxRecenter</code>, default 5), also per subset of spike-and-slab random effects, so a posterior with a skewed or curved ridge is integrated where it has mass. A move that leaves a nonpositive sum or raises the level error above the tolerance is taken back, and the difference between the two grids enters the level error. The certificate samples at the grid center and covariance; the M-step of Omega and tau over spike-and-slab subsets takes the moments of the quadrature.</li>
+<li>The quadrature method of <code><a href="../reference/em.html">em()</a></code> stops with <code>"resolution"</code> only where the decrease a step predicts on the frozen nodes lies within the level error and within the jump from the frozen to the rebuilt nodes; a rise after a larger predicted decrease halves the step.</li>
+<li>The results of the quadrature method, SAEM and Laplace-EM evaluate the second derivatives at the estimate once, on grids of a tenth of <code>control$quadrature$tol</code>: the smallest eigenvalues of the Hessian, which set the largest standard errors, need finer grids than -2 log L.</li>
+<li>
+<code><a href="../reference/em.html">em()</a></code> and <code><a href="../reference/msem.html">msem()</a></code> fit nested groupings, such as <code>(1 | ID) + (1 | ID:OCC)</code>, by quadrature, SAEM and Laplace-EM as well as by FOCEI; crossed groupings are fitted by FOCEI.</li>
+<li>The nodes of quadrature, SAEM and Laplace-EM integrate sensitivities along the parameters alone that reach the states. The Hessian of the data at a node is forward over reverse from four such parameters on, also for models without <code>"forward-forward"</code>; <code>control$derivMode</code> sets the mode.</li>
+<li>
+<code><a href="../reference/em.html">em()</a></code> takes <code>cores</code> from the option <code>dMod2.cores</code> by default.</li>
+<li>
+<code><a href="../reference/trust.html">trust()</a></code>, and with it <code><a href="../reference/mstrust.html">mstrust()</a></code>, <code><a href="../reference/profile.html">profile()</a></code> and <code><a href="../reference/em.html">em()</a></code>, protects the Hessian of the result from a garbage collection during the return, which could overwrite it or end the session.</li>
+<li>
+<code>control$quadrature$hessian = FALSE</code> leaves the Hessian at the estimate out of fits by quadrature, SAEM and Laplace-EM. <code><a href="../reference/msem.html">msem()</a></code> fits every start of these methods without it and computes it for the best fit.</li>
+<li>The table <code>multistart</code> of <code><a href="../reference/msem.html">msem()</a></code> holds the estimates of every start, the seconds per fit and, for SAEM, the Monte Carlo gap. Printing an <code><a href="../reference/msem.html">msem()</a></code> fit counts the starts within 0.1 of the best, the failed and the unconverged ones.</li>
+<li>The error estimate of an adaptive quadrature grid sums the absolute values of the terms of the forward neighbors, so terms of opposite sign no longer cancel. Groups whose error exceeds <code>tol / G</code> within <code>maxNodes</code> show as capped.</li>
+<li>FOCEI over one grouping reports <code>stopReason</code> (<code>"fvalue"</code>, <code>"preddiff"</code>, <code>"stagnation"</code> or <code>"iterlim"</code>), also in the table of <code><a href="../reference/msem.html">msem()</a></code>.</li>
+<li>The inner <code><a href="../reference/trust.html">trust()</a></code> steps of <code><a href="../reference/em.html">em()</a></code> no longer warn that a fit is not converged; the fit reports convergence in <code>converged</code> and <code>stopReason</code>.</li>
+<li>
+<code>inst/extdata/kok/outframe_KokMSB2020.rds</code> is removed; the fits of the example project are in <code>examples/kokMSB2020/Results/</code>.</li>
+<li>Each project in <code>examples/</code> has the folders <code>Models/</code>, <code>Scripts/</code>, <code>Results/</code>, <code>Plots/</code> and, where needed, <code>Data/</code>; <code>main.R</code> runs the project.</li>
+<li>
+<code><a href="../reference/plotValues.html">plotValues()</a></code> draws the panels of a list square, in several rows from four collections on.</li>
+<li>
+<code><a href="../reference/plotRandomEffects.html">plotRandomEffects()</a></code> draws square panels.</li>
+<li>
+<code><a href="../reference/trust.html">trust()</a></code> and <code><a href="../reference/trust.html">trustL1()</a></code> report a run that ends on stagnation as converged only if the gradient is also small along directions of negative curvature.</li>
+<li>
+<code><a href="../reference/trust.html">trust()</a></code> reads a sparse Hessian without row and column names by position, as a dense one.</li>
+<li>FOCEI over one grouping reports a run that ends on stagnation as converged only where the full Newton step predicts a decrease of -2 log L of at most the square root of <code>mtol</code>.</li>
+<li>
+<code>residuals(type = "CWRES")</code> of an <code><a href="../reference/em.html">em()</a></code> fit is <code>NA</code> for a reading at or below the limit of quantification and leaves such readings out of the linearization of the group; <code><a href="../reference/plotResiduals.html">plotResiduals()</a></code> omits them.</li>
+<li>The docs of <code><a href="../reference/symmetryReduction.html">symmetryReduction()</a></code> and the symmetry articles call the result of the reduction a reparametrization.</li>
+<li>
+<code>walltime</code> of <code><a href="../reference/steadyStates.html">steadyStates()</a></code> interrupts the solver at any step on platforms with <code>SIGALRM</code>; expressions not yet simplified then stay as they are.</li>
+<li>The spectrum of a <code><a href="../reference/Pimpl.html">Pimpl()</a></code> steady state, used by <code><a href="../reference/constraintStability.html">constraintStability()</a></code>, groups a defective eigenvalue of any multiplicity into one cluster whose members take the real part and gradient of the cluster mean.</li>
+<li>A negative term of a rate that vanishes when a product of the reaction is 0, such as <code>kr*C</code> in <code>kf*A*B - kr*C</code> for <code>A + B -&gt; C</code>, is the backward reaction. <code><a href="../reference/importSbml.html">importSbml()</a></code> and <code><a href="../reference/importPEtab.html">importPEtab()</a></code> write it as a separate reaction with the reversed stoichiometry, and the steady-state analysis of <code><a href="../reference/Pimpl.html">Pimpl()</a></code> lets such a reaction run in both directions. Other negative terms, such as a switch <code>k*(1 - b)</code>, stay in the rate.</li>
+<li>The steady-state analysis of <code><a href="../reference/Pimpl.html">Pimpl()</a></code> decides whether a rate vanishes identically at generic values of the symbols, so a rate with a switch such as <code>k*(1 - b)</code> keeps the reaction, and the product of the reaction is not taken as zero at rest.</li>
+<li>
+<code><a href="../reference/importSbml.html">importSbml()</a></code> keeps a species with <code>boundaryCondition</code> or <code>constant</code> set unchanged by reactions; rate rules and events still change it.</li>
+<li>
+<code><a href="../reference/importPEtab.html">importPEtab()</a></code> accepts a preequilibration whose condition rows set a model parameter to a parameter of the parameter table or to a formula in such parameters.</li>
+<li>
+<code><a href="../reference/importPEtab.html">importPEtab()</a></code> keeps a parameter of the parameter table that is named like a noise or observable placeholder as a parameter.</li>
+<li>
+<code><a href="../reference/Pimpl.html">Pimpl()</a></code> solves steady states of models whose rates are not finite with every state at 0, such as a rate divided by a state.</li>
+<li>The steady-state analysis of <code><a href="../reference/Pimpl.html">Pimpl()</a></code> keeps the last species of a conserved moiety out of the states zero at rest, names a conserved total apart from the states, and <code><a href="../reference/importPEtab.html">importPEtab()</a></code> computes the totals of a preequilibration from the start values of all states, those zero at rest included.</li>
+<li>
+<code><a href="../reference/exportPEtab.html">exportPEtab()</a></code> writes compartment volumes that the parameter transformation sets per condition to the condition table, and takes priors in the new argument <code>priors</code>, written to the parameter table. <code><a href="../reference/importSbml.html">importSbml()</a></code> keeps a compartment of size 1 that <code>keep</code> names as volume symbol, so a condition table that sizes such a compartment reaches the model.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.18.2" id="dmod2-0182">dMod2 0.18.2<a class="anchor" aria-label="anchor" href="#dmod2-0182"></a></h2>
 <ul><li>

@@ -1,7 +1,7 @@
 # Loaded Shared Objects in the Working Directory
 
 Only the working directory is searched, not `getOption("dMod2.outdir")`
-or the directories the objects were generated in.
+or the directories in which the objects were generated.
 
 ## Usage
 

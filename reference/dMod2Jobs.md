@@ -3,7 +3,7 @@
 Lists the jobs submitted with
 [`distributedComputing()`](https://dmodverse.github.io/dMod2/reference/distributedComputing.md)
 that were not deleted with `purge(local = TRUE)`, from every working
-directory. Their functions come with
+directory. The functions of a job are returned by
 `distributedComputing(NULL, jobname = , recover = TRUE)`.
 
 ## Usage
@@ -14,10 +14,10 @@ dMod2Jobs()
 
 ## Value
 
-A data frame with one row per job: `jobname`, `on` (where it runs),
-`tasks`, `jobid` (of SLURM), `submitted`, `wd` (the working directory it
-was submitted from) and `local` (whether the local job folder is still
-there).
+A data frame with one row per job: `jobname`, `on` (the compute
+resources), `tasks`, `jobid` (of SLURM), `submitted`, `wd` (the working
+directory of the submission) and `local` (whether the local job folder
+still exists).
 
 ## See also
 

@@ -20,9 +20,9 @@ theme_dMod2(base_size = 12, base_family = "", showGrid = FALSE)
 
 - showGrid:
 
-  Logical, keep the panel grid. `FALSE` (default) drops it; `TRUE` keeps
-  the grid of
+  Logical, draw the panel grid of
   [`ggplot2::theme_bw()`](https://ggplot2.tidyverse.org/reference/ggtheme.html).
+  Defaults to `FALSE`.
 
 ## Value
 

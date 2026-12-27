@@ -2,8 +2,8 @@
 
 Plasma concentration of mavoglurant (`cp`) in 120 subjects after an
 intravenous infusion of 10 min (20 min in one occasion); 78 subjects
-were dosed on two occasions. Time counts from the start of the infusion
-of each occasion.
+were dosed on two occasions. Time is relative to the start of the
+infusion of each occasion.
 
 ## Format
 
@@ -58,7 +58,7 @@ data. The AAPS Journal 18(1):196-209.
 ## See also
 
 The example project [Theophylline, warfarin and
-mavoglurant](https://dmodverse.github.io/dMod2/articles/pharmacometrics.html)
+mavoglurant](https://github.com/dModverse/dMod2/tree/master/examples/pharmacometrics)
 fits a two-compartment model with variability between occasions.
 
 ## Examples

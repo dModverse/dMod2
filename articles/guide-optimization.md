@@ -4,16 +4,16 @@ dMod2 [\[1\]](#ref-kaschek2019dmod) minimizes \\-2 \log L\\ (with a
 [prior](https://dmodverse.github.io/dMod2/articles/methods-objective.html#prior),
 \\-2 \log\\ of the posterior) by the [trust-region
 method](https://dmodverse.github.io/dMod2/articles/methods-trust.html#trust-region-method)
-[`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md), from
-many starts by
-[`mstrust()`](https://dmodverse.github.io/dMod2/reference/mstrust.md),
-here on the model of [Setting up
+[`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md).
+Multistart optimization is performed by
+[`mstrust()`](https://dmodverse.github.io/dMod2/reference/mstrust.md).
+This chapter applies both to the model of [Setting up
 models](https://dmodverse.github.io/dMod2/articles/guide-model.md) with
 the
 [gauge](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-gauge)
 of
 [Symmetries](https://dmodverse.github.io/dMod2/articles/guide-symmetries.md).
-Derivations: [Methods \> Trust-region
+The derivations are given in [Methods \> Trust-region
 optimization](https://dmodverse.github.io/dMod2/articles/methods-trust.md).
 
 ## Trust-region method
@@ -22,27 +22,28 @@ Each iteration minimizes a [quadratic
 model](https://dmodverse.github.io/dMod2/articles/methods-trust.html#def-quadratic-model)
 inside a ball of
 [radius](https://dmodverse.github.io/dMod2/articles/methods-trust.html#def-radius)
-\\r\\, first `rinit`; the [ratio of actual to predicted
+\\r\\ with initial value `rinit`. The [ratio of actual to predicted
 decrease](https://dmodverse.github.io/dMod2/articles/methods-trust.html#radius-update)
-decides on step and radius. A trial point where the objective fails
-counts as rejected. `stepControl$nonmonotone` in \\(0, 1)\\ also accepts
-rising steps ([nonmonotone
-acceptance](https://dmodverse.github.io/dMod2/articles/methods-trust.html#nonmonotone-acceptance))
-and returns the best iterate.
+determines the acceptance of the step and the update of the radius. A
+trial point at which the evaluation of the objective fails is rejected.
+With `stepControl$nonmonotone` in \\(0, 1)\\, steps that increase the
+objective can also be accepted ([nonmonotone
+acceptance](https://dmodverse.github.io/dMod2/articles/methods-trust.html#nonmonotone-acceptance)),
+and the best iterate is returned.
 
 `parlower` and `parupper` set
 [bounds](https://dmodverse.github.io/dMod2/articles/methods-trust.html#bound-constraints).
-`boundary = "reflective"` (default) keeps the iterates strictly inside
-and lists bound parameters in `atBound`; `boundary = "clip"` removes
-them from the
+`boundary = "reflective"` (default) restricts the iterates to the
+interior and lists parameters at a bound in `atBound`;
+`boundary = "clip"` removes these parameters from the
 [subproblem](https://dmodverse.github.io/dMod2/articles/methods-trust.html#def-subproblem)
-and runs
+and uses
 [Gauss-Newton](https://dmodverse.github.io/dMod2/articles/methods-trust.html#gauss-newton-approximation)
-only, with `ftol` and `mtol`.
+only.
 
 ### Termination criteria
 
-`stopReason` names the test that ended the run:
+`stopReason` reports the criterion that terminated the optimization:
 
 | `stopReason` | test | `converged` |
 |----|----|----|
@@ -50,16 +51,17 @@ only, with `ftol` and `mtol`.
 | `"fvalue"` | an accepted step changed the value by less than `ftol` | `TRUE` |
 | `"preddiff"` | predicted decrease below `mtol` | `TRUE` |
 | `"step"` | step norm below `xtol` (default 0, off) | `TRUE` |
-| `"stagnation"` | five rejected steps in a row, value flat within `ftol` | `TRUE` where the full Newton step predicts at most `mtol` |
+| `"stagnation"` | five rejected steps in a row, value flat within `ftol` | `TRUE` where the full Newton step, negative curvature included, predicts at most `mtol` |
 | `"radius"` | radius below `rmin`, or a step that no longer changes the parameters | `FALSE` |
 | `"objfun"` | three failed evaluations in a row | `FALSE` |
 | `"iterlim"` | `iterlim` iterations | `FALSE` |
 
-`"gradient"`, `"fvalue"` and `"preddiff"` stop only where the full
-Newton step also predicts at most `mtol` ([Methods \> Termination
+The criteria `"gradient"`, `"fvalue"` and `"preddiff"` additionally
+require that the predicted decrease of the full Newton step is at most
+`mtol` ([Methods \> Termination
 criteria](https://dmodverse.github.io/dMod2/articles/methods-trust.html#termination-criteria)).
-`ftol` and `gtol` belong at or above the numerical error; `model.R`
-defines them as `tolerances`, passed as `tolControl`.
+`ftol` and `gtol` should not be set below the numerical error; `model.R`
+defines them as `tolerances`, which is passed as `tolControl`.
 
 ## Model Hessian
 
@@ -70,40 +72,32 @@ defines them as `tolerances`, passed as `tolControl`.
 | `"bfgs"` | damped [BFGS update](https://dmodverse.github.io/dMod2/articles/methods-trust.html#bfgs-update), positive definite | value, gradient |
 | `"sr1"` | [symmetric rank-one update](https://dmodverse.github.io/dMod2/articles/methods-trust.html#sr1-update), possibly indefinite | value, gradient |
 
-The default is the hybrid of Fides [\[2\]](#ref-froehlich2022fides):
-Gauss-Newton until the radius stayed the same for 20 iterations, then
-BFGS ([Methods \> Hessian
-phases](https://dmodverse.github.io/dMod2/articles/methods-trust.html#hessian-phases)).
-The [sparse
-path](https://dmodverse.github.io/dMod2/articles/methods-trust.html#sparse-hessians),
-[multiple
-shooting](https://dmodverse.github.io/dMod2/articles/methods-multiple-shooting.html#def-multiple-shooting)
-and `boundary = "clip"` run Gauss-Newton. With an [error
-model](https://dmodverse.github.io/dMod2/articles/methods-objective.html#error-model)
-the Gauss-Newton Hessian can be indefinite ([Methods \> Gauss-Newton
-with an error
-model](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#gauss-newton-with-an-error-model)).
-`"exact"` needs a chain built with `derivMode = "forward-forward"` or
+The default is the hybrid method of Fides
+[\[2\]](#ref-froehlich2022fides): Gauss-Newton until the radius has
+remained unchanged for 20 iterations, followed by BFGS. `"exact"`
+requires a chain built with `derivMode = "forward-forward"` or
 `"forward-reverse"`
 ([Sensitivities](https://dmodverse.github.io/dMod2/articles/guide-sensitivities.md)).
-Quasi-Newton settings, entries of `qnControl`:
+The [structured secant
+updates](https://dmodverse.github.io/dMod2/articles/methods-trust.html#structured-secant-updates)
+add a secant-based correction to the Gauss-Newton Hessian. `qnControl`
+specifies the settings of the quasi-Newton updates, such as the [seed
+and
+memory](https://dmodverse.github.io/dMod2/articles/methods-trust.html#seed-and-memory).
 
-| entry | default | controls |
-|----|----|----|
-| `hessianInit` | `"gn"` | [seed](https://dmodverse.github.io/dMod2/articles/methods-trust.html#seed-and-memory): `"gn"`, `"identity"`, `"exact"`, or `"tracked"` (later phases) |
-| `hessianReseed` | `"never"` | `"stall"`: reseed instead of stopping on stagnation, up to 8 times |
-| `qnMemory` | `0` | `0` accumulates all updates; \\m \> 0\\ rebuilds from the last \\m\\ pairs |
-| `qnCautious` | `1e-8` | [cautious test](https://dmodverse.github.io/dMod2/articles/methods-trust.html#def-cautious-test) of BFGS; `0` turns it off |
-| `qnRejected` | `TRUE` for `"sr1"` | SR1 also updates from rejected trial points |
+On the Oppelt model, the exact Hessian yields the highest number of
+converged fits, whereas Gauss-Newton followed by BFGS on the reverse
+gradient requires the least computation time per fit that attains the
+best value ([Methods \> Comparison on the Oppelt
+model](https://dmodverse.github.io/dMod2/articles/methods-trust.html#comparison-on-the-oppelt-model)).
 
 ### Hessian phases and reverse sweep
 
-`phases` runs several sources in turn ([Hessian
-phases](https://dmodverse.github.io/dMod2/articles/methods-trust.html#hessian-phases)),
-each a list with `hessianMethod` and optionally `iterlim`,
-`radiusStall`, `sweep`, `keepRadius`, `onStop` and `qnControl`. A phase
-hands over on a stop other than `"gradient"`, on `iterlim` or after
-`radiusStall` iterations at one radius; `switches` bounds the handovers.
+`phases` applies several Hessian sources in sequence ([Hessian
+phases](https://dmodverse.github.io/dMod2/articles/methods-trust.html#hessian-phases)).
+The transition to the next phase occurs on termination by a criterion
+other than `"gradient"`, on `iterlim`, or after `radiusStall` iterations
+with unchanged radius.
 
 ``` r
 
@@ -115,47 +109,29 @@ fit[c("phaseIterations", "evalBySource", "nSwitch", "stopReason")]
 `sweep = "reverse"` computes the gradient of a quasi-Newton phase by one
 [backward
 sweep](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#reverse-sweep),
-for models built with `derivMode = c("forward", "reverse")`; a `"bfgs"`
-or `"sr1"` phase does so by default.
+for models built with `derivMode = c("forward", "reverse")`. This is the
+default for a `"bfgs"` or `"sr1"` phase.
 
 ### Sparse Hessians
 
-`sparse = TRUE` uses sparse Cholesky factors, plus a [low-rank
-part](https://dmodverse.github.io/dMod2/articles/methods-trust.html#def-low-rank-part),
-for many parameters that each act on few conditions; it reaches the same
-fit as the dense path. `"auto"` (default) takes it from 100 parameters
-on where it costs fewer flops (`options(dMod2.sparseAuto = )`).
-
-### Arguments and result
-
-| argument | default | controls |
-|----|----|----|
-| `rinit`, `rmax` | `0.1`, `10` | first and largest radius |
-| `iterlim` | `1000` | iterations over all phases |
-| `hessianMethod` | Gauss-Newton, then BFGS | source of the model Hessian |
-| `phases`, `switches` | none | several sources in turn |
-| `parlower`, `parupper`, `boundary` | none, `"reflective"` | bounds |
-| `tolControl` | `ftol`, `mtol`, `gtol` `1e-6`; `xtol`, `rmin` `0`; `ctol` `1e-6` | termination; `ctol` for multiple shooting |
-| `qnControl` | see above | quasi-Newton update |
-| `stepControl` | `thetaMax = 0.99995`, `nonmonotone = 0` | step; further entries for multiple shooting |
-| `minimize` | `TRUE` | `FALSE` maximizes |
-| `sparse` | `"auto"` | sparse path |
-| `blather`, `printIter`, `traceFile` | `FALSE`, `FALSE`, none | trace in the result, printed values, CSV log |
-
-Other arguments go to the objective, such as `fixed`. The `trustfit`
-holds `argument`, `value`, `gradient`, `hessian`, `iterations`,
-`converged`, `atBound` and `stopReason`.
+`sparse = TRUE` uses [sparse Cholesky
+factors](https://dmodverse.github.io/dMod2/articles/methods-trust.html#sparse-hessians).
+This setting is intended for problems with many parameters that each
+affect few conditions, and yields the same fit as the dense path. With
+`"auto"` (default), sparse factors are used from 100 parameters on if
+they reduce the cost of a step.
 
 ## Single fit
 
-`onefit.R` fits from one start drawn with standard deviation 0.5 around
-the best fit; the fit is loaded from `results/onefit.rds`:
+`onefit.R` performs a single fit from a start drawn with standard
+deviation 0.5 around the best fit. The result is loaded from
+`Results/onefit.rds`:
 
 ``` r
 
 # the start drawn with standard deviation 0.5 around the best fit, and drawn again where the
 # model cannot be evaluated
-best <- as.parvec(readRDS("results/fits.rds"))
+best <- as.parvec(readRDS("Results/fits.rds"))
 set.seed(1)
 fit <- mstrust(obj, best, fixed = gauge, sd = 0.5, fits = 1, rinit = 0.1, rmax = 10,
                iterlim = 1000, tolControl = tolerances)[[1]]
@@ -163,7 +139,7 @@ fit <- mstrust(obj, best, fixed = gauge, sd = 0.5, fits = 1, rinit = 0.1, rmax =
 
 ``` r
 
-fit <- readRDS("results/onefit.rds")
+fit <- readRDS("Results/onefit.rds")
 fit[c("value", "converged", "iterations", "stopReason")]
 #> $value
 #> [1] -488.6772
@@ -181,10 +157,10 @@ fit[c("value", "converged", "iterations", "stopReason")]
 ## Multistart fitting
 
 [`mstrust()`](https://dmodverse.github.io/dMod2/reference/mstrust.md)
-fits from many starts (multistart);
+performs fits from multiple starts (multistart);
 [`as.parframe()`](https://dmodverse.github.io/dMod2/reference/as.parframe.md)
-sorts the fits by value. `fit.R` draws 200 starts from the prior of
-[Setting up
+sorts the fits by objective value. In `fit.R`, 200 starts are drawn from
+the prior of [Setting up
 models](https://dmodverse.github.io/dMod2/articles/guide-model.html#likelihood-and-prior):
 
 ``` r
@@ -198,34 +174,25 @@ fits <- mstrust(obj, mu[free], fixed = gauge, sd = sigma[free], fits = 200, iter
   as.parframe()
 ```
 
-Arguments go by name to
+Further arguments are passed by name to
 [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md), the
-sampler or the objective;
-[`set.seed()`](https://rdrr.io/r/base/Random.html) reproduces a run for
-any `cores`.
-
-| argument | default | controls |
-|----|----|----|
-| `center` |  | center of the starts, or a parframe of starts |
-| `fits` | `20` | number of fits |
-| `samplefun` | `"rnorm"` | sampler of the offsets |
-| `startFromCenter` | `FALSE` | first fit starts at `center` |
-| `retry`, `nTries` | `TRUE`, `10` | a failed fit restarts from the next draw |
-| `cores` | `1` | parallel fits, or `c(fits = , conditions = )` |
-| `optmethod` | `"trust"` | optimizer, e.g. `"trustL1"` |
-| `output`, `cautiousMode` | `FALSE` | write fits to `resultPath` during the run |
-
+sampler or the objective. With
+[`set.seed()`](https://rdrr.io/r/base/Random.html), a run is
+reproducible for any value of `cores`. `samplefun` specifies the
+distribution of the starts, `startFromCenter = TRUE` starts the first
+fit at `center`, and `output = TRUE` writes the fits to `resultPath`
+during the run.
 [`msParframe()`](https://dmodverse.github.io/dMod2/reference/msParframe.md)
-draws shareable starts;
+generates shareable starts;
 [`load.parlist()`](https://dmodverse.github.io/dMod2/reference/load.parlist.md)
 reads the fits of a running or aborted run. The fits of `fit.R` ([Remote
 computing](https://dmodverse.github.io/dMod2/articles/guide-remote-computing.md))
-are loaded from `results/fits.rds`:
+are loaded from `Results/fits.rds`:
 
 ``` r
 
 library(ggplot2)
-fits <- readRDS("results/fits.rds")
+fits <- readRDS("Results/fits.rds")
 best <- as.parvec(fits)
 ```
 
@@ -237,26 +204,27 @@ c(fits = nrow(fits), converged = sum(fits$converged), best = min(fits$value),
 #>  200.0000  187.0000 -488.6774   15.0000
 ```
 
-Sorted values; each
+The values of all fits are plotted in ascending order, those more than
+400 above the best at the upper edge. Each
 [plateau](https://dmodverse.github.io/dMod2/articles/methods-trust.html#def-plateau)
-is a local optimum:
+corresponds to a local optimum:
 
 ``` r
 
-# every fit on a pseudo-log scale; each plateau is a local optimum
-plotValues(fits, pseudoLog = TRUE)
+plotValues(fits) +
+  ggplot2::scale_y_continuous(limits = c(NA, min(fits$value) + 400), oob = scales::oob_squish_any)
 ```
 
-![](guide-optimization_files/figure-html/waterfall-1.png)
+![](guide-optimization_files/figure-html/unnamed-chunk-7-1.png)
 
-Parameters that differ by more than 0.1 between the plateaus within 5 of
-the best:
+Only parameters that differ by more than 0.5 between the plateaus within
+5 of the best value are plotted:
 
 ``` r
 
 pl <- plotPars(fits, value < min(value) + 5)
 med <- with(pl$data, tapply(parvalue, list(name, step), median))
-differ <- rownames(med)[apply(med, 1, function(m) diff(range(m, na.rm = TRUE))) > 0.1]
+differ <- rownames(med)[apply(med, 1, function(m) diff(range(m, na.rm = TRUE))) > 0.5]
 pl$data <- subset(pl$data, name %in% differ)
 ```
 
@@ -265,46 +233,11 @@ pl$data <- subset(pl$data, name %in% differ)
 pl +
   coord_flip() +
   scale_x_discrete(limits = rev) +
+  guides(x = guide_axis()) +
   labs(x = NULL, y = "log value", color = "plateau")
 ```
 
-![](guide-optimization_files/figure-html/unnamed-chunk-8-1.png)
-
-## Comparison of Hessian sources
-
-`optimizers.R` fits from the same 100 starts with several Hessian
-sources, loaded from `results/optimizers.rds`. `hits` counts the fits
-within 5 of the best value:
-
-``` r
-
-opt <- readRDS("results/optimizers.rds")
-top <- min(opt$value, na.rm = TRUE)
-shown <- c("default (Fides hybrid)", "Gauss-Newton", "BFGS", "exact", "GN, then BFGS", "GN, then BFGS at stall 50", "SSR1, scaled",
-           "GNSBFGS")
-opt <- opt[opt$method %in% shown, ]
-method <- factor(opt$method, shown)
-t(rbind(converged = tapply(opt$converged, method, sum),
-        hits = tapply(opt$value < top + 5, method, sum, na.rm = TRUE),
-        secondsPerHit = round(tapply(opt$elapsed, method, sum, na.rm = TRUE) /
-                              tapply(opt$value < top + 5, method, sum, na.rm = TRUE))))
-#>                           converged hits secondsPerHit
-#> default (Fides hybrid)           92   21           238
-#> Gauss-Newton                     84   21           222
-#> BFGS                             85   17            91
-#> exact                            97   15          1247
-#> GN, then BFGS                    91   21            64
-#> GN, then BFGS at stall 50        85   21           114
-#> SSR1, scaled                     95   25           161
-#> GNSBFGS                          88   20           154
-```
-
-The exact Hessian converges most often, scaled SR1 ([structured secant
-updates](https://dmodverse.github.io/dMod2/articles/methods-trust.html#structured-secant-updates))
-reaches the best plateaus most often, and Gauss-Newton followed by BFGS
-on the reverse gradient needs the least time per hit. Details: [Methods
-\> Forward and reverse derivatives on the Oppelt
-fit](https://dmodverse.github.io/dMod2/articles/methods-trust.html#forward-and-reverse-derivatives-on-the-oppelt-fit).
+![](guide-optimization_files/figure-html/unnamed-chunk-9-1.png)
 
 ## L1 penalties
 
@@ -312,11 +245,11 @@ fit](https://dmodverse.github.io/dMod2/articles/methods-trust.html#forward-and-r
 the L1 penalty \\\sum_i \lambda_i \lvert \theta_i - \mu_i \rvert\\ for
 the parameters named in `mu`; a scan over `lambda` selects the
 parameters that differ from the reference. `one.sided`, `gate` and
-`fuse` vary the penalty ([Methods \> L1
+`fuse` modify the penalty ([Methods \> L1
 penalties](https://dmodverse.github.io/dMod2/articles/methods-trust.html#l1-penalties)).
 
-Multiple shooting for oscillating or spiking systems: [Methods \>
-Multiple
+Multiple shooting for oscillating or spiking systems is described in
+[Methods \> Multiple
 shooting](https://dmodverse.github.io/dMod2/articles/methods-multiple-shooting.md).
 
 Reference:

@@ -38,9 +38,9 @@ fitErrorModel(
 - errorModel:
 
   Character, the variance of a single measurement as an expression in
-  the mean `x` and the parameters, built from the functions
-  [`stats::deriv()`](https://rdrr.io/r/stats/deriv.html) differentiates.
-  Default `"exp(s0)+exp(srel)*x^2"`.
+  the mean `x` and the parameters, composed of functions supported by
+  [`stats::deriv()`](https://rdrr.io/r/stats/deriv.html). Default
+  `"exp(s0)+exp(srel)*x^2"`.
 
 - par:
 
@@ -70,8 +70,8 @@ fitErrorModel(
 
 ## Value
 
-`data` with `sigma` replaced by the standard error of the mean that the
-fitted model gives.
+`data` with `sigma` replaced by the standard error of the mean according
+to the fitted model.
 
 With `blather = TRUE`, a data frame with the columns of `data`, `sigma`
 replaced as above, one column per parameter of `errorModel` with the

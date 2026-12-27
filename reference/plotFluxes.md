@@ -29,7 +29,8 @@ plotFluxes(pouter, x, times, fluxEquations, legendTitle = "Fluxes:", ...)
   Character vector or list of flux expressions in the states and inner
   parameters, e.g. the `rates` of an
   [eqnlist](https://dmodverse.github.io/dMod2/reference/eqnlist.md).
-  Names are shown in the legend; without names the expressions are.
+  Names are shown in the legend; unnamed expressions are labeled by the
+  expressions themselves.
 
 - legendTitle:
 
@@ -46,7 +47,7 @@ A `ggplot` object with the flux data frame as attribute `"out"`.
 ## See also
 
 [`subset.eqnlist()`](https://dmodverse.github.io/dMod2/reference/subset.eqnlist.md)
-to select reactions.
+for the selection of reactions.
 
 ## Examples
 

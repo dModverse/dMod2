@@ -1,7 +1,7 @@
 # Confidence Intervals from Profiles
 
-Reads confidence intervals off profile likelihoods. Where a profile does
-not reach the threshold, the last part of it is extrapolated linearly.
+Computes confidence intervals from profile likelihoods. If a profile
+does not reach the threshold, the last part is extrapolated linearly.
 
 ## Usage
 
@@ -28,8 +28,8 @@ confint(
 
 - parm:
 
-  Names of the parameters to give intervals for. Default `NULL`, all
-  profiled parameters.
+  Names of the parameters for which intervals are computed. Default
+  `NULL`, all profiled parameters.
 
 - level:
 
@@ -57,16 +57,16 @@ confint(
 - p:
 
   number of estimated mean parameters, that is without the error-model
-  parameters. Only for `method = "F"`.
+  parameters. Only for `method = "F"`. With non-identifiable directions,
+  the effective number returned by
   [remlLeverage](https://dmodverse.github.io/dMod2/reference/remlLeverage.md)
-  reports the effective count, which is what to pass when directions are
-  non-identifiable.
+  is to be used.
 
 ## Value
 
 A data frame with one row per parameter and columns `name`, `value` (the
 value at the optimum), `lower` and `upper`. A bound is `NA` or infinite
-when the profile on that side is too short or does not rise toward the
+if the profile on that side is too short or does not increase toward the
 threshold.
 
 ## See also

@@ -1,7 +1,7 @@
 # Index
 
-Terms of the guide and the methods articles, each linked to the place
-where the text defines it.
+The index lists the terms of the guide and the methods articles. Each
+entry links to the definition of the term.
 
 ## Symbols
 
@@ -46,12 +46,7 @@ where the text defines it.
   Trust-region optimization
 - [cavity](https://dmodverse.github.io/dMod2/articles/methods-sparsity-priors.html#def-cavity),
   Sparsity priors
-- [chain
-  `g*x*p`](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#def-chain-gxp),
-  Sensitivities and Hessians
-- [chart](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-chart),
-  Structural identifiability and Lie symmetries
-- [Checkpoints](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#def-checkpoint),
+- [checkpoint](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#def-checkpoint),
   Sensitivities and Hessians
 - [clustered
   lasso](https://dmodverse.github.io/dMod2/articles/methods-trust.html#def-clustered-lasso),
@@ -64,17 +59,14 @@ where the text defines it.
   Steady states
 - [condensing](https://dmodverse.github.io/dMod2/articles/methods-multiple-shooting.html#def-condensing),
   Multiple shooting
-- [condition](https://dmodverse.github.io/dMod2/articles/dMod2.html#def-condition),
-  Get started
+- [condition](https://dmodverse.github.io/dMod2/articles/guide-model.html#def-condition), 1.
+  Setting up models
 - [conditional
   mode](https://dmodverse.github.io/dMod2/articles/methods-nlme.html#def-conditional-mode),
   Marginal likelihood of mixed-effects models
 - [Conditional standard
   errors](https://dmodverse.github.io/dMod2/articles/methods-nlme.html#def-conditional-standard-error),
   Marginal likelihood of mixed-effects models
-- [confidence
-  interval](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-confidence-interval),
-  Profile likelihood
 - [conservation
   class](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#def-conservation-class),
   Steady states
@@ -87,9 +79,6 @@ where the text defines it.
 - [conserved
   quantity](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#def-conserved-quantity),
   Steady states
-- [constrained
-  optimum](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-constrained-optimum),
-  Profile likelihood
 - [continuity
   constraint](https://dmodverse.github.io/dMod2/articles/methods-multiple-shooting.html#def-continuity-constraint),
   Multiple shooting
@@ -104,9 +93,6 @@ where the text defines it.
 
 - [damped](https://dmodverse.github.io/dMod2/articles/methods-trust.html#def-damping),
   Trust-region optimization
-- [data
-  term](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-data-term),
-  Profile likelihood
 - [determined
   parameter](https://dmodverse.github.io/dMod2/articles/methods-objective.html#def-determined-parameter),
   Likelihood and prior
@@ -170,9 +156,6 @@ where the text defines it.
 - [forward
   sweep](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#def-forward-sweep),
   Sensitivities and Hessians
-- [free
-  energy](https://dmodverse.github.io/dMod2/articles/methods-sparsity-priors.html#def-free-energy),
-  Sparsity priors
 - [frozen
   nodes](https://dmodverse.github.io/dMod2/articles/methods-nlme.html#def-frozen-nodes),
   Marginal likelihood of mixed-effects models
@@ -213,7 +196,7 @@ where the text defines it.
   Multiple shooting
 - [hit](https://dmodverse.github.io/dMod2/articles/methods-trust.html#def-hit),
   Trust-region optimization
-- [hyperpriors](https://dmodverse.github.io/dMod2/articles/methods-sparsity-priors.html#def-hyperprior),
+- [hyperprior](https://dmodverse.github.io/dMod2/articles/methods-sparsity-priors.html#def-hyperprior),
   Sparsity priors
 
 ## I
@@ -228,11 +211,11 @@ where the text defines it.
   Sparsity priors
 - [indicator](https://dmodverse.github.io/dMod2/articles/methods-nlme.html#def-indicator),
   Marginal likelihood of mixed-effects models
-- [indicator](https://dmodverse.github.io/dMod2/articles/methods-sparsity-priors.html#def-indicator),
+- [indicators](https://dmodverse.github.io/dMod2/articles/methods-sparsity-priors.html#def-indicator),
   Sparsity priors
-- [inner
-  parameters](https://dmodverse.github.io/dMod2/articles/dMod2.html#def-inner-parameters),
-  Get started
+- [Inner
+  parameters](https://dmodverse.github.io/dMod2/articles/guide-model.html#def-inner-parameters), 1.
+  Setting up models
 - [integral
   curves](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-integral-curve),
   Structural identifiability and Lie symmetries
@@ -295,9 +278,6 @@ where the text defines it.
 - [Multiple
   shooting](https://dmodverse.github.io/dMod2/articles/methods-multiple-shooting.html#def-multiple-shooting),
   Multiple shooting
-- [multiplicity
-  correction](https://dmodverse.github.io/dMod2/articles/methods-sparsity-priors.html#def-multiplicity-correction),
-  Sparsity priors
 - [multiplier](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#def-multiplier),
   Sensitivities and Hessians
 - [multiplier](https://dmodverse.github.io/dMod2/articles/methods-trust.html#def-multiplier),
@@ -329,8 +309,8 @@ where the text defines it.
 - [objective](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-objective),
   Profile likelihood
 - [objective
-  function](https://dmodverse.github.io/dMod2/articles/dMod2.html#def-objfn),
-  Get started
+  function](https://dmodverse.github.io/dMod2/articles/guide-model.html#def-objfn), 1.
+  Setting up models
 - [objective
   function](https://dmodverse.github.io/dMod2/articles/methods-objective.html#def-objective-function),
   Likelihood and prior
@@ -340,8 +320,8 @@ where the text defines it.
   matrix](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-oim),
   Structural identifiability and Lie symmetries
 - [observation
-  function](https://dmodverse.github.io/dMod2/articles/dMod2.html#def-obsfn),
-  Get started
+  function](https://dmodverse.github.io/dMod2/articles/guide-model.html#def-obsfn), 1.
+  Setting up models
 - [`obsfn`](https://dmodverse.github.io/dMod2/articles/methods-objective.html#def-obsfn),
   Likelihood and prior
 - [Occam
@@ -353,8 +333,8 @@ where the text defines it.
 - [orbit](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-orbit),
   Structural identifiability and Lie symmetries
 - [outer
-  parameters](https://dmodverse.github.io/dMod2/articles/dMod2.html#def-outer-parameters),
-  Get started
+  parameters](https://dmodverse.github.io/dMod2/articles/guide-model.html#def-outer-parameters), 1.
+  Setting up models
 
 ## P
 
@@ -362,37 +342,25 @@ where the text defines it.
   path](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-parameter-path),
   Profile likelihood
 - [parameter
-  region](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-parameter-region),
-  Profile likelihood
-- [parameter
-  transformation](https://dmodverse.github.io/dMod2/articles/dMod2.html#def-parfn),
-  Get started
+  transformation](https://dmodverse.github.io/dMod2/articles/guide-model.html#def-parfn), 1.
+  Setting up models
 - [parameter
   transformation](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#def-parameter-transformation),
   Steady states
-- [Pareto
-  shape](https://dmodverse.github.io/dMod2/articles/methods-nlme.html#def-pareto-shape),
-  Marginal likelihood of mixed-effects models
 - [path
   equation](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-path-equation),
   Profile likelihood
-- [phase](https://dmodverse.github.io/dMod2/articles/methods-trust.html#def-phase),
+- [phases](https://dmodverse.github.io/dMod2/articles/methods-trust.html#def-phase),
   Trust-region optimization
 - [pivot](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#def-pivot),
   Steady states
 - [plateau](https://dmodverse.github.io/dMod2/articles/methods-trust.html#def-plateau),
   Trust-region optimization
-- [population
-  parameters](https://dmodverse.github.io/dMod2/articles/methods-nlme.html#def-population-parameters),
-  Marginal likelihood of mixed-effects models
 - [posterior](https://dmodverse.github.io/dMod2/articles/methods-nlme.html#def-posterior),
   Marginal likelihood of mixed-effects models
-- [practically
-  non-identifiable](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-practical-non-identifiability),
-  Profile likelihood
 - [prediction
-  function](https://dmodverse.github.io/dMod2/articles/dMod2.html#def-prdfn),
-  Get started
+  function](https://dmodverse.github.io/dMod2/articles/guide-model.html#def-prdfn), 1.
+  Setting up models
 - [prediction profile
   likelihood](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-prediction-profile-likelihood),
   Profile likelihood
@@ -435,11 +403,11 @@ where the text defines it.
 - [relative
   error](https://dmodverse.github.io/dMod2/articles/methods-objective.html#def-relative-error),
   Likelihood and prior
+- [reparametrization](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-reparametrization),
+  Structural identifiability and Lie symmetries
 - [replacement
   synchronization](https://dmodverse.github.io/dMod2/articles/methods-multiple-shooting.html#def-replacement-synchronization),
   Multiple shooting
-- [reseed](https://dmodverse.github.io/dMod2/articles/methods-trust.html#def-reseed),
-  Trust-region optimization
 - [residual](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#def-residual),
   Sensitivities and Hessians
 - [resting
@@ -449,9 +417,6 @@ where the text defines it.
   Multiple shooting
 - [reverse
   mode](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#def-reverse-mode),
-  Sensitivities and Hessians
-- [reverse
-  sweep](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#def-reverse-sweep),
   Sensitivities and Hessians
 - [right-hand
   side](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#def-right-hand-side),
@@ -560,12 +525,6 @@ where the text defines it.
 - [validation
   profiles](https://dmodverse.github.io/dMod2/articles/methods-objective.html#def-validation-profile),
   Likelihood and prior
-- [value
-  pass](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#def-value-pass),
-  Sensitivities and Hessians
-- [volume
-  term](https://dmodverse.github.io/dMod2/articles/methods-nlme.html#def-volume-term),
-  Marginal likelihood of mixed-effects models
 
 ## W
 

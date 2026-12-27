@@ -5,15 +5,15 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Remove Detected Symmetries by Reparameterization — symmetryReduction"><meta name="description" content="Turns the non-identifiable directions of a symmetryDetection() result into a
-parameter transformation that removes them. A scaling fixes one coordinate to 1.
-A general direction is replaced by the invariants of that direction, held by new parameters
-q_&amp;lt;k&amp;gt;, searched up to the degree bounds dPoly, dDarboux and dExp. The
-computation runs in the Python package symident."><meta property="og:description" content="Turns the non-identifiable directions of a symmetryDetection() result into a
-parameter transformation that removes them. A scaling fixes one coordinate to 1.
-A general direction is replaced by the invariants of that direction, held by new parameters
-q_&amp;lt;k&amp;gt;, searched up to the degree bounds dPoly, dDarboux and dExp. The
-computation runs in the Python package symident."></head><body>
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Remove Detected Symmetries by Reparameterization — symmetryReduction"><meta name="description" content="Computes a parameter transformation that removes the non-identifiable directions of a
+symmetryDetection() result. For a scaling, one coordinate is fixed to 1.
+A general direction is replaced by the invariants of that direction, represented by new
+parameters q_&amp;lt;k&amp;gt; and determined up to the degree bounds dPoly, dDarboux and dExp. The
+computation is performed by the Python package symident."><meta property="og:description" content="Computes a parameter transformation that removes the non-identifiable directions of a
+symmetryDetection() result. For a scaling, one coordinate is fixed to 1.
+A general direction is replaced by the invariants of that direction, represented by new
+parameters q_&amp;lt;k&amp;gt; and determined up to the degree bounds dPoly, dDarboux and dExp. The
+computation is performed by the Python package symident."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -21,7 +21,7 @@ computation runs in the Python package symident."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,8 +29,7 @@ computation runs in the Python package symident."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -64,19 +63,6 @@ computation runs in the Python package symident."></head><body>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -97,11 +83,11 @@ computation runs in the Python package symident."></head><body>
     </div>
 
     <div class="ref-description section level2">
-    <p>Turns the non-identifiable directions of a <code><a href="symmetryDetection.html">symmetryDetection()</a></code> result into a
-parameter transformation that removes them. A scaling fixes one coordinate to 1.
-A general direction is replaced by the invariants of that direction, held by new parameters
-<code>q_&lt;k&gt;</code>, searched up to the degree bounds <code>dPoly</code>, <code>dDarboux</code> and <code>dExp</code>. The
-computation runs in the Python package <code>symident</code>.</p>
+    <p>Computes a parameter transformation that removes the non-identifiable directions of a
+<code><a href="symmetryDetection.html">symmetryDetection()</a></code> result. For a scaling, one coordinate is fixed to 1.
+A general direction is replaced by the invariants of that direction, represented by new
+parameters <code>q_&lt;k&gt;</code> and determined up to the degree bounds <code>dPoly</code>, <code>dDarboux</code> and <code>dExp</code>. The
+computation is performed by the Python package <code>symident</code>.</p>
     </div>
 
     <div class="section level2">
@@ -134,13 +120,13 @@ computation runs in the Python package <code>symident</code>.</p>
 
 
 <dt id="arg-fixed">fixed<a class="anchor" aria-label="anchor" href="#arg-fixed"></a></dt>
-<dd><p>Coordinates with known values; scalings they remove are dropped.
+<dd><p>Coordinates with known values; scalings removed by them are dropped.
 <code>NULL</code> (default) uses the gauge of <code>object</code>.</p></dd>
 
 
 <dt id="arg-positive">positive<a class="anchor" aria-label="anchor" href="#arg-positive"></a></dt>
 <dd><p>Coordinates known to be positive: <code>TRUE</code> (all), <code>FALSE</code> (none) or a
-character vector. <code>NULL</code> (default) takes the declaration of the detection in <code>object</code>.</p></dd>
+character vector. <code>NULL</code> (default) uses the declaration of the detection in <code>object</code>.</p></dd>
 
 
 <dt id="arg-dpoly">dPoly<a class="anchor" aria-label="anchor" href="#arg-dpoly"></a></dt>
@@ -168,39 +154,40 @@ drive to 0. Defaults to <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-alternatives">alternatives<a class="anchor" aria-label="anchor" href="#arg-alternatives"></a></dt>
-<dd><p>Logical. Also return the charts of the other valid pins
+<dd><p>Logical. Also return the reparametrizations of the other valid pins
 in <code>$alternatives</code>. Defaults to <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-allowopen">allowOpen<a class="anchor" aria-label="anchor" href="#arg-allowopen"></a></dt>
-<dd><p>Logical. Reduce the directions with a closed form and leave those
-of level <code>"open"</code> in place with a warning; <code>FALSE</code> makes such a direction an error. A
-direction of level <code>"verified"</code>, and a section claim left unproven, give a warning.
+<dd><p>Logical. Reduce the directions with a closed form and retain those
+of level <code>"open"</code> with a warning; with <code>FALSE</code> such a direction is an error. A
+direction of level <code>"verified"</code> and an unproven section claim cause a warning.
 Defaults to <code>TRUE</code>.</p></dd>
 
 
 <dt id="arg-allowchecked">allowChecked<a class="anchor" aria-label="anchor" href="#arg-allowchecked"></a></dt>
 <dd><p>Logical. Reduce also on a direction of level <code>"checked"</code>, which
-holds at random points but has no proof, and on a result whose saturation check
-failed, with a warning; <code>FALSE</code> makes either an error. Defaults to <code>TRUE</code>.</p></dd>
+is confirmed at random points but not proven, and on a result whose saturation check
+failed, with a warning; with <code>FALSE</code> either is an error. Defaults to <code>TRUE</code>.</p></dd>
 
 
 <dt id="arg-check">check<a class="anchor" aria-label="anchor" href="#arg-check"></a></dt>
-<dd><p>Logical. Run the detection again on the model with the trafo applied
-and record in <code>checks$loop</code> whether exactly the remaining directions are left.
-Defaults to <code>TRUE</code>; large models may turn it off.</p></dd>
+<dd><p>Logical. Repeat the detection on the model with the trafo applied
+and record in <code>checks$loop</code> whether exactly the remaining directions are detected.
+Defaults to <code>TRUE</code>; <code>FALSE</code> reduces the computation time for large models.</p></dd>
 
 
 <dt id="arg-workcap">workCap<a class="anchor" aria-label="anchor" href="#arg-workcap"></a></dt>
-<dd><p>Number of candidate sections the search of one block may try;
-reaching it is an entry in <code>limits</code>. Defaults to 4000.</p></dd>
+<dd><p>Maximum number of candidate sections in the search of one block;
+reaching it is recorded in <code>limits</code>. Defaults to 4000.</p></dd>
 
 
 <dt id="arg-branch">branch<a class="anchor" aria-label="anchor" href="#arg-branch"></a></dt>
 <dd><p>With a discrete symmetry of <code>symmetryDetection(mode = "global")</code>: the side of
-the fixed set of the symmetry as an inequality, e.g. <code>"k01 &gt; k12"</code>, whose chart becomes the trafo: free values
-in the positive orthant map one to one onto that side, chained with the section. Without it
-every branch is in <code>$alternatives</code>; <code>$discrete$branches</code> lists them with <code>injective</code>, <code>reach</code>,
+the fixed set of the symmetry as an inequality, e.g. <code>"k01 &gt; k12"</code>,
+whose reparametrization becomes the trafo: free values in the positive orthant
+map one to one onto that side, chained with the section. Without it every branch
+is in <code>$alternatives</code>; <code>$discrete$branches</code> lists them with <code>injective</code>, <code>reach</code>,
 <code>unproven</code> and the <code>boundary</code>. Defaults to <code>NULL</code>.</p></dd>
 
 
@@ -212,33 +199,34 @@ every branch is in <code>$alternatives</code>; <code>$discrete$branches</code> l
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>symmetryreduction</code>:</p><dl><dt><code>blocks</code></dt>
 <dd><p>one entry per set of coupled directions, with
-<code>invariants</code>, <code>section</code>, <code>newParameters</code> (the invariant each <code>q_&lt;k&gt;</code>
-holds), <code>solvedDomain</code>, <code>coverage</code> and <code>status</code> (<code>"fixed"</code>,
+<code>kind</code> (that of the directions, <code>"curved"</code> where they differ), <code>choices</code> (the
+sets of coordinates that can be pinned in a scaling block), <code>invariants</code>,
+<code>section</code>, <code>newParameters</code> (the invariant represented by each <code>q_&lt;k&gt;</code>), <code>solvedDomain</code>, <code>coverage</code> and <code>status</code> (<code>"fixed"</code>,
 <code>"reduced"</code>, <code>"invariant_only"</code> or <code>"unresolved"</code>), <code>level</code>,
 <code>generatorLevel</code> (the lowest level of the directions in the block), <code>unproven</code> (the claims
 of the section that are not proven) and, for a curved block, <code>count</code>
 (<code>"exact"</code> or <code>"upper bound"</code>), <code>injective</code> and <code>reach</code>. A section on a face
-(<code>face</code>) holds <code>faceWhy</code>, why the model is not shown continuous up to the face
-(<code>NULL</code> when it is), and <code>faceLevel</code>, <code>"checked"</code> when the resting state under
+(<code>face</code>) contains <code>faceWhy</code>, the reason why continuity of the model up to the face is not
+established (<code>NULL</code> if it is), and <code>faceLevel</code>, <code>"checked"</code> when the resting state under
 <code>equilibrate</code> is checked at random points only.</p></dd>
 
 <dt><code>level</code></dt>
-<dd><p>how far the reduction is established, the lowest over the
+<dd><p>the degree of certainty of the reduction, the lowest over the
 reduced blocks: <code>"exact"</code>, <code>"verified"</code> or <code>"checked"</code> (a direction rests on a
 closed form verified with an error bound, or checked without one, or a face on a
-checked resting state) or <code>"open"</code> (a claim of a section is not proven, named
+checked resting state) or <code>"open"</code> (a claim of a section is not proven, listed
 under <code>unproven</code>).</p></dd>
 
 <dt><code>assumptions</code></dt>
-<dd><p>what the reduction assumes: <code>domain</code> (the declared positive
+<dd><p>the assumptions of the reduction: <code>domain</code> (the declared positive
 coordinates) and <code>starts</code> (the sides of switches declared at the start), with
 <code>errorBound</code>, the probability that a verified closed form is wrong.</p></dd>
 
 <dt><code>limits</code></dt>
-<dd><p>the work caps that stopped a section or invariant search.</p></dd>
+<dd><p>the work caps that terminated a section or invariant search.</p></dd>
 
 <dt><code>checks</code></dt>
-<dd><p><code>pins</code> and <code>invariants</code>, whether every pin holds under the trafo
+<dd><p><code>pins</code> and <code>invariants</code>, whether every pin is satisfied under the trafo
 and every invariant of a block maps to the matching new parameter over Q, <code>failed</code>,
 and with <code>check = TRUE</code> <code>loop</code>: the <code>directions</code> the reduced model has, the
 number <code>expected</code>, <code>rank</code>, <code>dim</code> and <code>rankStatus</code>, and <code>ok</code>.</p></dd>
@@ -251,45 +239,42 @@ coordinates that can vanish together and the <code>condition</code> for it.</p><
 <dd><p>an <a href="eqnvec.html">eqnvec</a> over all coordinates for <code><a href="P.html">P()</a></code> or
 <code>symmetryDetection(trafo = )</code>; <code>NULL</code> if nothing was reduced.</p></dd>
 
-<dt><code>family</code></dt>
-<dd><p>the valid gauges of each reduced block.</p></dd>
-
 <dt><code>removed</code>, <code>remaining</code></dt>
 <dd><p>labels of the directions.</p></dd>
 
 <dt><code>dependent</code></dt>
-<dd><p>labels of directions that depend on the others and need
+<dd><p>labels of directions that depend on the others and require
 no reduction.</p></dd>
 
 <dt><code>partial</code></dt>
-<dd><p>labels of removed directions whose chart covers only part of
+<dd><p>labels of removed directions whose reparametrization covers only part of
 the positive orthant.</p></dd>
 
 <dt><code>alternatives</code></dt>
-<dd><p>the other charts, each with <code>trafo</code>, <code>removed</code>,
+<dd><p>the other reparametrizations, each with <code>trafo</code>, <code>removed</code>,
 <code>remaining</code>, <code>rational</code> and <code>pins</code>.</p></dd>
 
 <dt><code>discrete</code></dt>
 <dd><p>with discrete symmetries in <code>object</code> (see
 <code><a href="discreteSymmetries.html">discreteSymmetries()</a></code>): the <code>symmetries</code> that can map a point of the domain
-into it, the <code>fundamentalDomain</code>, inequalities that keep one point of each of
-their orbits, and the <code>coordinates</code> they are stated in, the reduced model's for
-a model with directions.</p></dd>
+into it, the <code>fundamentalDomain</code>, inequalities that select one point of each
+of their orbits, and the <code>coordinates</code> of these inequalities, those of the reduced
+model for a model with directions.</p></dd>
 
 <dt><code>coordinates</code>, <code>fixed</code>, <code>settings</code>, <code>call</code></dt>
 <dd><p>provenance.</p></dd>
 
 
-</dl><p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> shows the verdict, the trafo, the new parameters and the sections,
-<code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> also one line per block. Both take <code>width</code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> also
-<code>verbose</code> and <code>detailed</code>, which explains each section.</p>
+</dl><p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> displays the result, the trafo, the new parameters and the sections,
+<code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> also one line per block. Both accept <code>width</code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> also
+<code>verbose</code> and <code>detailed</code>, which adds an explanation of each section.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>A chart is returned only if it is valid on the domain declared by
+    <p>A reparametrization is returned only if it is valid on the domain declared by
 <code>positive</code>. A <code>q_&lt;k&gt;</code> that takes both signs is marked <code>[real-valued]</code> and is
-estimated on a linear scale; a chart valid only for positive values of the <code>q_&lt;k&gt;</code> has
-<code>coverage = "partial"</code>. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> lists the invariant behind each <code>q_&lt;k&gt;</code>.</p>
+estimated on a linear scale; a reparametrization valid only for positive values of the
+<code>q_&lt;k&gt;</code> has <code>coverage = "partial"</code>. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> lists the invariant represented by each <code>q_&lt;k&gt;</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -311,8 +296,6 @@ estimated on a linear scale; a chart valid only for positive values of the <code
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sections:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   {X₁}  ktl = 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   summary(x, detailed = TRUE) explains each section.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Discrete symmetries: 0</span>
 <span class="r-in"><span><span class="va">red</span><span class="op">$</span><span class="va">trafo</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Idx Inner &lt;- Outer</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   1    dm &lt;- dm</span>

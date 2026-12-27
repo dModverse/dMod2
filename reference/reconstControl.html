@@ -6,10 +6,10 @@
     }
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Settings of the Observability Engine — reconstControl"><meta name="description" content="Saturation and closed-form reconstruction settings for
-symmetryDetection(control = reconstControl()). Raise the caps to reconstruct
-wide or high-degree directions, at the cost of more samples."><meta property="og:description" content="Saturation and closed-form reconstruction settings for
-symmetryDetection(control = reconstControl()). Raise the caps to reconstruct
-wide or high-degree directions, at the cost of more samples."></head><body>
+symmetryDetection(control = reconstControl()). Higher caps allow the
+reconstruction of wide or high-degree directions and require more samples."><meta property="og:description" content="Saturation and closed-form reconstruction settings for
+symmetryDetection(control = reconstControl()). Higher caps allow the
+reconstruction of wide or high-degree directions and require more samples."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -17,7 +17,7 @@ wide or high-degree directions, at the cost of more samples."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -25,8 +25,7 @@ wide or high-degree directions, at the cost of more samples."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -60,19 +59,6 @@ wide or high-degree directions, at the cost of more samples."></head><body>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -94,8 +80,8 @@ wide or high-degree directions, at the cost of more samples."></head><body>
 
     <div class="ref-description section level2">
     <p>Saturation and closed-form reconstruction settings for
-<code>symmetryDetection(control = reconstControl())</code>. Raise the caps to reconstruct
-wide or high-degree directions, at the cost of more samples.</p>
+<code>symmetryDetection(control = reconstControl())</code>. Higher caps allow the
+reconstruction of wide or high-degree directions and require more samples.</p>
     </div>
 
     <div class="section level2">
@@ -122,7 +108,9 @@ wide or high-degree directions, at the cost of more samples.</p>
 <span>  degreeCapMax <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  exactProof <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  exactWorkCap <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  seed <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  homotopyWork <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  inputJetOrder <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -182,7 +170,7 @@ general sparse rational fit. Default to 4 and 3.</p></dd>
 <dt id="arg-gapordercap">gapOrderCap<a class="anchor" aria-label="anchor" href="#arg-gapordercap"></a></dt>
 <dd><p>Maximum order of the power series in the time between
 events. Curve samples of resting conditions start at this order and double
-it at most twice where a kernel at eps = 1 needs more. Defaults to 8.</p></dd>
+it at most twice where a kernel at eps = 1 requires a higher order. Defaults to 8.</p></dd>
 
 
 <dt id="arg-minsupportcandcap">minSupportCandCap<a class="anchor" aria-label="anchor" href="#arg-minsupportcandcap"></a></dt>
@@ -206,12 +194,12 @@ fitted along lines in parameter space as a last route. Defaults to <code>TRUE</c
 
 
 <dt id="arg-homotopydegree">homotopyDegree<a class="anchor" aria-label="anchor" href="#arg-homotopydegree"></a></dt>
-<dd><p>Total degree bound of the entries the homotopy route fits.</p></dd>
+<dd><p>Total degree bound of the entries fitted by the homotopy route.</p></dd>
 
 
 <dt id="arg-degreecapmax">degreeCapMax<a class="anchor" aria-label="anchor" href="#arg-degreecapmax"></a></dt>
-<dd><p>Degree up to which an entry past <code>degreeCap</code> is probed again,
-the bound doubled each time.</p></dd>
+<dd><p>Degree up to which an entry that exceeds <code>degreeCap</code> is probed again,
+with the bound doubled each time.</p></dd>
 
 
 <dt id="arg-exactproof">exactProof<a class="anchor" aria-label="anchor" href="#arg-exactproof"></a></dt>
@@ -221,11 +209,21 @@ the fields of each regime, one detection per regime.</p></dd>
 
 <dt id="arg-exactworkcap">exactWorkCap<a class="anchor" aria-label="anchor" href="#arg-exactworkcap"></a></dt>
 <dd><p>Work bound of that proof: regimes times coordinates times tape
-instructions; above it the proof is skipped and the limit noted.</p></dd>
+instructions; above it the proof is skipped and the limit is recorded.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Seed of the random choices.</p></dd>
+
+
+<dt id="arg-homotopywork">homotopyWork<a class="anchor" aria-label="anchor" href="#arg-homotopywork"></a></dt>
+<dd><p>Work bound of the homotopy route: order of the series times columns of
+the kernel, summed over the lines; directions not fitted within it remain open.</p></dd>
+
+
+<dt id="arg-inputjetorder">inputJetOrder<a class="anchor" aria-label="anchor" href="#arg-inputjetorder"></a></dt>
+<dd><p>Number of jets per known or unknown input, that is, the input and the
+time derivatives of the input; <code>0</code> determines the number from the model.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -234,9 +232,9 @@ instructions; above it the proof is skipped and the limit noted.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><code>homotopyDegree</code>, <code>degreeCapMax</code>, <code>exactProof</code>, <code>exactWorkCap</code> and <code>seed</code>
-default to <code>NULL</code>, which keeps the value of symident (4, 8, <code>TRUE</code>, 500000 and
-0).</p>
+    <p><code>homotopyDegree</code>, <code>degreeCapMax</code>, <code>exactProof</code>, <code>exactWorkCap</code>, <code>seed</code>,
+<code>homotopyWork</code> and <code>inputJetOrder</code> default to <code>NULL</code>, which selects the value of
+symident (4, 8, <code>TRUE</code>, 1000000, 0, 30000 and 0).</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -310,6 +308,12 @@ default to <code>NULL</code>, which keeps the value of symident (4, 8, <code>TRU
 <span class="r-out co"><span class="r-pr">#&gt;</span> NULL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $seed</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $homotopyWork</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> NULL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $inputJetOrder</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> NULL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"class")</span>

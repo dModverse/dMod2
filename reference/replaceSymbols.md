@@ -4,7 +4,7 @@ Substitutes symbols in character expressions. A replacement that is not
 a single symbol, a non-negative number, a function call or already
 bracketed is put in parentheses, so `x/a` with `a = "b+c"` becomes
 `x/(b+c)`. Only variables are replaced, not function names, argument
-names or list elements; the rest of the text is left as it is.
+names or list elements; the remaining text is unchanged.
 
 ## Usage
 

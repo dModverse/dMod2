@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -72,21 +71,6 @@
     <li><a class="dropdown-item" href="../articles/methods-sparsity-priors.html">Sparsity priors</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
-  </ul>
-</li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -126,22 +110,23 @@ the chain rule through every <a href="methods-sensitivities.html#def-chain-gxp">
 Code: <code>sensitivities.R</code>; details: <a href="methods-sensitivities.html">Methods &gt; Sensitivities and
 Hessians</a>.</p>
 <p><code>derivMode</code> of <code><a href="../reference/odemodel.html">odemodel()</a></code>, <code><a href="../reference/Y.html">Y()</a></code>,
-<code><a href="../reference/P.html">P()</a></code> and <code><a href="../reference/Pimpl.html">Pimpl()</a></code> selects the derivatives a
-function object is built with: <code>"forward"</code>,
+<code><a href="../reference/P.html">P()</a></code> and <code><a href="../reference/Pimpl.html">Pimpl()</a></code> determines the derivatives for
+which a function object is built: <code>"forward"</code>,
 <code>"reverse"</code>, <code>"forward-forward"</code>,
 <code>"forward-reverse"</code>, or <code>"none"</code>. The arguments
 <code>deriv</code>, <code>deriv2</code> and <code>sweep</code> of a call
-select what the call computes; a call that asks for a derivative not
-built is an error.</p>
+select the derivatives that are computed in the call. A request for a
+derivative that was not built results in an error.</p>
 <div class="section level2">
 <h2 id="forward-sensitivities">Forward sensitivities<a class="anchor" aria-label="anchor" href="#forward-sensitivities"></a>
 </h2>
-<p>The default, <code>derivMode = "forward"</code>: <code><a href="../reference/Xs.html">Xs()</a></code>
+<p>The default is <code>derivMode = "forward"</code>: <code><a href="../reference/Xs.html">Xs()</a></code>
 integrates <span class="math inline">\(\partial x / \partial
-\theta\)</span> with the states, the objective returns gradient and <a href="methods-sensitivities.html#gauss-newton-with-an-error-model">Gauss-Newton
-Hessian</a>. <code>sensErrCon</code> in <code>optionsSens</code> sets
-whether sensitivities enter the error test (default
-<code>TRUE</code>).</p>
+\theta\)</span> together with the states, and the objective returns the
+gradient and the <a href="methods-sensitivities.html#gauss-newton-with-an-error-model">Gauss-Newton
+Hessian</a>. <code>sensErrCon</code> in <code>optionsSens</code>
+determines whether the sensitivities are included in the error test
+(default <code>TRUE</code>).</p>
 </div>
 <div class="section level2">
 <h2 id="forward-over-forward">Forward over forward<a class="anchor" aria-label="anchor" href="#forward-over-forward"></a>
@@ -150,35 +135,40 @@ whether sensitivities enter the error test (default
 <code><a href="../reference/odemodel.html">odemodel()</a></code>, <code><a href="../reference/Y.html">Y()</a></code>, <code><a href="../reference/P.html">P()</a></code> and
 <code><a href="../reference/Pimpl.html">Pimpl()</a></code> builds second-order sensitivities, and a call with
 <code>deriv2 = TRUE</code> returns the <a href="methods-sensitivities.html#forward-over-forward">exact Hessian</a>
-from them. The equation count grows with the square of the parameters
-(guide model: 63); it suits small models such as those of <a href="guide-nlme.html">Nonlinear mixed-effects models</a>.</p>
+from them. The number of equations increases quadratically with the
+number of parameters (guide model: 63). The method is therefore suited
+to small models such as those of <a href="guide-nlme.html">Nonlinear
+mixed-effects models</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="reverse-sweep">Reverse sweep<a class="anchor" aria-label="anchor" href="#reverse-sweep"></a>
 </h2>
-<p>One backward sweep of the <a href="methods-sensitivities.html#def-adjoint">adjoint</a> system gives
-the gradient at a cost independent of the parameter count (<a href="methods-sensitivities.html#reverse-sweep">Methods &gt; Reverse
-sweep</a>). Build with <code>derivMode = c("forward", "reverse")</code>
-(<code><a href="../reference/Pimpl.html">Pimpl()</a></code> passes the sweep through the <a href="methods-steady-states.html#derivatives-of-the-root">Jacobian of
-the root</a>), call with <code>sweep = "reverse"</code>. Both passes
-solve with <code>options</code> alone; solves with sensitivities use
+<p>One backward sweep of the <a href="methods-sensitivities.html#def-adjoint">adjoint</a> system yields
+the gradient at a computational cost independent of the number of
+parameters (<a href="methods-sensitivities.html#reverse-sweep">Methods
+&gt; Reverse sweep</a>). The function objects are built with
+<code>derivMode = c("forward", "reverse")</code> and called with
+<code>sweep = "reverse"</code>. <code><a href="../reference/Pimpl.html">Pimpl()</a></code> propagates the
+sweep through the <a href="methods-steady-states.html#derivatives-of-the-root">Jacobian of
+the root</a>. Both passes use only the solver settings in
+<code>options</code>, whereas solves with sensitivities use
 <code>optionsSens</code> merged over <code>options</code>. In
-<code><a href="../reference/trust.html">trust()</a></code> the sweep is set per <a href="methods-trust.html#hessian-phases">phase</a>:</p>
+<code><a href="../reference/trust.html">trust()</a></code> the sweep is specified per <a href="methods-trust.html#hessian-phases">phase</a>:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trust.html">trust</a></span><span class="op">(</span><span class="va">obj</span>, <span class="va">start</span>,</span>
 <span>             phases <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>hessianMethod <span class="op">=</span> <span class="st">"gn"</span><span class="op">)</span>,</span>
 <span>                           <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>hessianMethod <span class="op">=</span> <span class="st">"sr1"</span>, sweep <span class="op">=</span> <span class="st">"reverse"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fit</span><span class="op">$</span><span class="va">phaseSweep</span></span></code></pre></div>
-<p>Without <code>sweep</code>, <code>"bfgs"</code> and
-<code>"sr1"</code> (quasi-Newton updates) phases sweep backwards if the
-objective allows it. Gauss-Newton needs forward sensitivities: a
-<code>"gn"</code> phase with <code>sweep = "reverse"</code> is an error.
-<code>"exact"</code> with <code>sweep = "reverse"</code> and
-<code>deriv2 = TRUE</code> uses forward over reverse.</p>
-<p>The backward sweep follows the step grid of the <a href="methods-sensitivities.html#def-value-pass">value pass</a> by
-default; on the cppDE backend <code>optionsReverse</code> of
-<code><a href="../reference/Xs.html">Xs()</a></code> sets the accuracy, see
-<code><a href="https://dmodverse.github.io/cppDE/reference/adjointControl.html" class="external-link">cppDE::adjointControl()</a></code>:</p>
+<p>If <code>sweep</code> is not specified, <code>"bfgs"</code> and
+<code>"sr1"</code> (quasi-Newton updates) phases use the reverse sweep
+whenever the objective supports it. Gauss-Newton requires forward
+sensitivities: a <code>"gn"</code> phase with
+<code>sweep = "reverse"</code> results in an error. <code>"exact"</code>
+with <code>sweep = "reverse"</code> and <code>deriv2 = TRUE</code> uses
+forward over reverse.</p>
+<p>By default, the backward sweep uses the step grid of the <a href="methods-sensitivities.html#def-value-pass">value pass</a>. On the
+cppDE backend the accuracy is controlled by <code>optionsReverse</code>
+of <code><a href="../reference/Xs.html">Xs()</a></code>, see <code><a href="https://dmodverse.github.io/cppDE/reference/adjointControl.html" class="external-link">cppDE::adjointControl()</a></code>:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Xs.html">Xs</a></span><span class="op">(</span><span class="va">model</span>, options <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>atol <span class="op">=</span> <span class="fl">1e-8</span>, rtol <span class="op">=</span> <span class="fl">1e-6</span><span class="op">)</span>,</span>
 <span>        optionsReverse <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>refine <span class="op">=</span> <span class="cn">TRUE</span>, gradtol <span class="op">=</span> <span class="fl">1e-3</span><span class="op">)</span><span class="op">)</span></span>
@@ -196,8 +186,8 @@ default; on the cppDE backend <code>optionsReverse</code> of
 <tr class="odd">
 <td><code>refine</code></td>
 <td>
-<code>TRUE</code>: each sweep step passes the error test of the
-solve, else is redone in substeps</td>
+<code>TRUE</code>: each sweep step must satisfy the error test of
+the solve, otherwise it is repeated in substeps</td>
 </tr>
 <tr class="even">
 <td><code>gradtol</code></td>
@@ -205,18 +195,20 @@ solve, else is redone in substeps</td>
 </tr>
 </tbody>
 </table>
-<p>Under <code>refine</code>, value and <code>chi2</code> include the
-change to the refined trajectory, attribute <code>correction</code> (<a href="methods-sensitivities.html#accuracy-of-a-reverse-gradient">Methods
+<p>With <code>refine</code>, the value and <code>chi2</code> include the
+change to the refined trajectory. This change is returned in the
+attribute <code>correction</code> (<a href="methods-sensitivities.html#accuracy-of-a-reverse-gradient">Methods
 &gt; Accuracy of a reverse gradient</a>).</p>
 </div>
 <div class="section level2">
 <h2 id="forward-over-reverse">Forward over reverse<a class="anchor" aria-label="anchor" href="#forward-over-reverse"></a>
 </h2>
-<p>The exact Hessian without second-order sensitivities, one column per
-parameter (<a href="methods-sensitivities.html#forward-over-reverse">Methods &gt;
-Forward over reverse</a>). Build with
-<code>derivMode = c("forward", "reverse", "forward-reverse")</code>,
-call with <code>sweep = "reverse", deriv2 = TRUE</code>. <a href="methods-nlme.html#def-focei">FOCEI</a> in <a href="guide-nlme.html">Nonlinear mixed-effects models</a> uses it for <a href="methods-sensitivities.html#second-derivatives-along-directions">directional
+<p>Forward over reverse computes the exact Hessian without second-order
+sensitivities, one column per parameter (<a href="methods-sensitivities.html#forward-over-reverse">Methods &gt;
+Forward over reverse</a>). The function objects are built with
+<code>derivMode = c("forward", "reverse", "forward-reverse")</code> and
+called with <code>sweep = "reverse", deriv2 = TRUE</code>. <a href="methods-nlme.html#def-focei">FOCEI</a> in <a href="guide-nlme.html">Nonlinear mixed-effects models</a> uses this
+method for <a href="methods-sensitivities.html#second-derivatives-along-directions">directional
 second derivatives</a>.</p>
 </div>
 <div class="section level2">
@@ -276,7 +268,7 @@ adjoint</a></td>
 </tr>
 </tbody>
 </table>
-<p>cppDE on <a href="https://dmodverse.github.io/cppDE/articles/methods-stepping.html" class="external-link">stepping</a>,
+<p>The cppDE documentation describes <a href="https://dmodverse.github.io/cppDE/articles/methods-stepping.html" class="external-link">stepping</a>,
 <a href="https://dmodverse.github.io/cppDE/articles/methods-cvode.html" class="external-link">CVODES</a>
 and <a href="https://dmodverse.github.io/cppDE/articles/benchmarks.html" class="external-link">benchmarks</a>
 against CVODES.</p>
@@ -285,7 +277,7 @@ against CVODES.</p>
 <h2 id="costs-on-the-guide-model">Costs on the guide model<a class="anchor" aria-label="anchor" href="#costs-on-the-guide-model"></a>
 </h2>
 <p><code>sensitivities.R</code> evaluates the data term of <a href="guide-model.html">Setting up models</a> at the best fit of <a href="guide-optimization.html">Optimization</a>; the results are loaded
-from <code>results/sensitivities.rds</code>.</p>
+from <code>Results/sensitivities.rds</code>.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the chain and objective of model.R once more, every function object with the reverse sweep and</span></span>
 <span><span class="co"># second derivatives; Pimpl() passes the reverse sweep through the Jacobian of the root</span></span>
@@ -302,11 +294,11 @@ from <code>results/sensitivities.rds</code>.</p>
 <span><span class="va">objR</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/normL2.html">normL2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">gR</span> <span class="op">*</span> <span class="va">xR</span> <span class="op">*</span> <span class="va">pSSR</span> <span class="op">*</span> <span class="va">pR</span>, <span class="va">eR</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="../reference/constraintL2.html">constraintL2</a></span><span class="op">(</span><span class="va">mu</span>, sigma <span class="op">=</span> <span class="va">sigma</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/constraintStability.html">constraintStability</a></span><span class="op">(</span><span class="va">pSSR</span>, <span class="va">pR</span>, width <span class="op">=</span> <span class="va">rampWidth</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/sensitivities.rds"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"Results/sensitivities.rds"</span><span class="op">)</span></span></code></pre></div>
 <p>Relative difference of reverse and forward gradient:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the data term, whose gradient the prior balances at the optimum, so that it does not vanish</span></span>
-<span><span class="va">best</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/parvec.html">as.parvec</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/fits.rds"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">best</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/parvec.html">as.parvec</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"Results/fits.rds"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">dataTerm</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/normL2.html">normL2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">gR</span> <span class="op">*</span> <span class="va">xR</span> <span class="op">*</span> <span class="va">pSSR</span> <span class="op">*</span> <span class="va">pR</span>, <span class="va">eR</span><span class="op">)</span></span>
 <span><span class="va">forward</span> <span class="op">&lt;-</span> <span class="fu">dataTerm</span><span class="op">(</span><span class="va">best</span>, fixed <span class="op">=</span> <span class="va">gauge</span>, sweep <span class="op">=</span> <span class="st">"forward"</span><span class="op">)</span></span>
 <span><span class="va">reverse</span> <span class="op">&lt;-</span> <span class="fu">dataTerm</span><span class="op">(</span><span class="va">best</span>, fixed <span class="op">=</span> <span class="va">gauge</span>, sweep <span class="op">=</span> <span class="st">"reverse"</span><span class="op">)</span></span>
@@ -332,8 +324,8 @@ from <code>results/sensitivities.rds</code>.</p>
 <code class="sourceCode R"><span><span class="va">s</span><span class="op">$</span><span class="va">timing</span></span>
 <span><span class="co">#&gt;           value         forward         reverse forward-reverse </span></span>
 <span><span class="co">#&gt;           0.007           0.185           0.024           1.014</span></span></code></pre></div>
-<p>Forward over reverse costs about 5.5 forward gradients; forward over
-forward, once:</p>
+<p>The cost of forward over reverse corresponds to about 5.5 forward
+gradients. Forward over forward, evaluated once:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># one evaluation of the exact Hessian forward over forward, with second-order sensitivities in all</span></span>
 <span><span class="co"># pairs of parameters: the time and the peak memory of the process in GB</span></span>
@@ -346,9 +338,9 @@ forward, once:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>seconds <span class="op">=</span> <span class="va">s</span><span class="op">$</span><span class="va">forwardForward</span>, <span class="va">s</span><span class="op">$</span><span class="va">memory</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        seconds         before forwardForward </span></span>
 <span><span class="co">#&gt;     16.0610000      0.6090393      0.7765503</span></span></code></pre></div>
-<p>It takes 16 times as long as forward over reverse and raises the peak
-memory of the process from 0.6 to 0.8 GB. Relative difference of the two
-Hessians:</p>
+<p>Forward over forward requires 16 times the computation time of
+forward over reverse and raises the peak memory of the process from 0.6
+to 0.8 GB. Relative difference of the two Hessians:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">exact</span> <span class="op">&lt;-</span> <span class="fu">dataTerm</span><span class="op">(</span><span class="va">best</span>, fixed <span class="op">=</span> <span class="va">gauge</span>, sweep <span class="op">=</span> <span class="st">"reverse"</span>, deriv2 <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">hessian</span></span>
 <span><span class="co"># the two exact Hessians agree up to the error of the solver</span></span>

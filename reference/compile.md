@@ -28,9 +28,9 @@ compile(
 
 - output:
 
-  character, the name of a combined shared object. Default `NULL`. A
-  bare name places it next to the generated sources, a name with a
-  directory is taken as given.
+  character, the name of a combined shared object. Default `NULL`.
+  Without a directory in the name, the file is written next to the
+  generated sources; a name with a directory is used unchanged.
 
 - args:
 
@@ -61,19 +61,19 @@ Compile and link flags are taken per source from the `"compileInfo"`
 attribute of the objects. Objects without it are matched to sources in
 the working directory by model name.
 
-Without `output`, each source goes through `R CMD SHLIB` and becomes a
-shared object named after it, i.e. after the model name. With `output`,
+Without `output`, each source is compiled with `R CMD SHLIB` to a shared
+object named after the source, i.e. after the model name. With `output`,
 all sources are linked into one shared object of that name, and the
 model name of every `prdfn`, `obsfn` or `parfn` passed as a plain
 variable is set to `output`, see
 [`modelname()`](https://dmodverse.github.io/dMod2/reference/modelname.md).
-The object file of a source is then reused while the source, the compile
-command and the installed cppDE and cOde are unchanged. If a shared
-object of that name is already loaded, a suffix `_2`, `_3`, ... is
-appended with a warning. With many sources, set `output`: R limits the
-number of loaded shared objects.
+The object file of a source is then reused as long as the source, the
+compile command and the installed cppDE and cOde are unchanged. If a
+shared object of that name is already loaded, a suffix `_2`, `_3`, ...
+is appended with a warning. `output` is recommended for a large number
+of sources, since R limits the number of loaded shared objects.
 
-Named arguments other than the ones below are an error.
+Named arguments other than those listed below are an error.
 
 ## See also
 

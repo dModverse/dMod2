@@ -2,17 +2,19 @@
 
 Estimates the parameters of an
 [`alignmentModel()`](https://dmodverse.github.io/dMod2/reference/alignmentModel.md)
-by maximum likelihood, the marginal one with random terms
-([`em()`](https://dmodverse.github.io/dMod2/reference/em.md)), with the
-normalization of the values per block of experiments (see
-[`alignmentModel()`](https://dmodverse.github.io/dMod2/reference/alignmentModel.md))
-in the objective; the error parameters and the hyperparameters of normal
-random terms by default by restricted likelihood. The Hessian is sparse
-over the experiments, with the normalization as a low-rank part (see
+by maximum likelihood, with random terms by maximum marginal likelihood
+([`em()`](https://dmodverse.github.io/dMod2/reference/em.md)). The
+objective includes the normalization of the values per block of
+experiments (see
+[`alignmentModel()`](https://dmodverse.github.io/dMod2/reference/alignmentModel.md)).
+By default, the error parameters and the hyperparameters of normal
+random terms are estimated by restricted likelihood. The Hessian is
+sparse over the experiments, with the normalization as a low-rank part
+(see
 [`objlist()`](https://dmodverse.github.io/dMod2/reference/objlist.md));
 [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md) and
-[`em()`](https://dmodverse.github.io/dMod2/reference/em.md) take the
-sparse path as `sparse = "auto"` decides.
+[`em()`](https://dmodverse.github.io/dMod2/reference/em.md) select the
+sparse path according to `sparse = "auto"`.
 
 ## Usage
 
@@ -63,11 +65,12 @@ align(
 - init:
 
   Optional named start of some parameters; the intercepts of the
-  biological symbols start where the symbol is the median reading, the
-  other intercepts where their symbol is 1, the other parameters at 0.
-  The coefficients of the first scaling symbol then start where the
+  biological symbols start at the value for which the symbol equals the
+  median reading, the other intercepts at the value for which their
+  symbol equals 1, the other parameters at 0. The start values of the
+  coefficients of the first scaling symbol are then chosen such that the
   predictor of that symbol is, per experiment, the median of the
-  predictors at which the prediction meets the relative readings.
+  predictors at which the prediction equals the relative readings.
 
 - reml:
 
@@ -77,12 +80,12 @@ align(
   [`alignmentModel()`](https://dmodverse.github.io/dMod2/reference/alignmentModel.md))
   integrated out under a flat prior (Lindstrom and Bates 1990), in at
   most 20 rounds from the best maximum likelihood fit until the error
-  parameters and hyperparameters move by less than 1e-4. Without random
-  terms or with normal ones and `method = "focei"`; else maximum
-  likelihood. Where the information of the values and scales is
-  singular, at the maximum likelihood fit or at a round, the restricted
-  likelihood is not defined, and the fit is by maximum likelihood with a
-  warning. `FALSE`: maximum likelihood.
+  parameters and hyperparameters change by less than 1e-4. This applies
+  without random terms or with normal ones and `method = "focei"`;
+  otherwise maximum likelihood is used. Where the information of the
+  values and scales is singular, at the maximum likelihood fit or at a
+  round, the restricted likelihood is not defined, and maximum
+  likelihood is used, with a warning. `FALSE`: maximum likelihood.
 
 ## Value
 
@@ -108,7 +111,7 @@ Gauss-Newton Schur complement of the expected information over the
 random effects; `"none"` where that fails too, without standard errors),
 `fit`, `objfn`, `omega`, `random` and `randomEffects` with random terms,
 and the `model`. `scaled` also has `scaled`, the value of the biological
-symbol at which the prediction meets the reading with the other symbols
+symbol at which the prediction equals the reading with the other symbols
 at the fit (`NaN` where none does), and `scaledSigma`, the error model
 over the slope of the prediction there; `aligned` has `lloq`, the
 smallest such value of the censored readings of a combination.
@@ -117,7 +120,7 @@ smallest such value of the censored readings of a combination.
 
 The objective of an alignment is exact to rounding, so the fits stop at
 changes of the objective, predicted decreases and gradients below
-`sqrt(.Machine$double.eps)`, the inner fits of the random effects too.
+`sqrt(.Machine$double.eps)`, as do the inner fits of the random effects.
 
 ## References
 

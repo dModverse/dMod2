@@ -1,18 +1,11 @@
 # Articles
 
-### Get started
-
-- [Get started](https://dmodverse.github.io/dMod2/articles/dMod2.md):
-- [Installation and
-  troubleshooting](https://dmodverse.github.io/dMod2/articles/installation.md):
-- [Migrating from
-  dMod](https://dmodverse.github.io/dMod2/articles/migrating.md):
-
 ### Guide
 
-The NFκB project of Oppelt et al. (2018), chapter by chapter. The
-mixed-effects chapter fits theophylline; the alignment chapter aligns
-simulated Western blots, qPCR and targeted mass spectrometry.
+Model definition, parameter estimation and uncertainty analysis for the
+NFκB model of Oppelt et al. (2018). Mixed effects are introduced on
+theophylline data, alignment on simulated Western blot, qPCR and
+targeted mass spectrometry data.
 
 - [1. Setting up
   models](https://dmodverse.github.io/dMod2/articles/guide-model.md):
@@ -37,9 +30,16 @@ simulated Western blots, qPCR and targeted mass spectrometry.
 - [11. Remote
   computing](https://dmodverse.github.io/dMod2/articles/guide-remote-computing.md):
 
+### Installation and migration
+
+- [Installation and
+  troubleshooting](https://dmodverse.github.io/dMod2/articles/installation.md):
+- [Migrating from
+  dMod](https://dmodverse.github.io/dMod2/articles/migrating.md):
+
 ### Methods
 
-Derivations behind the guide, with the comparisons that support them.
+Mathematical derivations and method comparisons.
 
 - [Likelihood and
   prior](https://dmodverse.github.io/dMod2/articles/methods-objective.md):
@@ -60,30 +60,3 @@ Derivations behind the guide, with the comparisons that support them.
 - [Sparsity
   priors](https://dmodverse.github.io/dMod2/articles/methods-sparsity-priors.md):
 - [Index](https://dmodverse.github.io/dMod2/articles/index-terms.md):
-
-### Examples: signaling models
-
-Published models of signaling pathways and bile acid transport, each a
-project in `examples/` of the repository with data, scripts and saved
-results.
-
-- [NFκB signaling (Oppelt
-  2018)](https://dmodverse.github.io/dMod2/articles/oppeltNPJSystBiolAppl2018.md):
-- [JAK2-STAT5 signaling (Bachmann
-  2011)](https://dmodverse.github.io/dMod2/articles/bachmannMSB2011.md):
-- [STAT5 dimerization (Boehm
-  2014)](https://dmodverse.github.io/dMod2/articles/boehmJProteomeRes2014.md):
-- [IFN-α sensitization (Kok
-  2020)](https://dmodverse.github.io/dMod2/articles/kokMSB2020.md):
-- [Bile acid
-  transport](https://dmodverse.github.io/dMod2/articles/bileAcidTransport.md):
-
-### Examples: pharmacometrics
-
-Population pharmacokinetics with mixed effects, each a project in
-`examples/` of the repository.
-
-- [Theophylline, warfarin and
-  mavoglurant](https://dmodverse.github.io/dMod2/articles/pharmacometrics.md):
-- [Target-mediated drug
-  disposition](https://dmodverse.github.io/dMod2/articles/TMDD.md):

@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -74,21 +73,6 @@
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -120,19 +104,19 @@
 
     
     
-<p>dMod2 compiles C++ code for every model during the R session. It
-needs a C++17 compiler, Python with SymPy for code generation, and
-further Python packages for some features.</p>
+<p>dMod2 compiles C++ code for every model during the R session. This
+requires a C++17 compiler and Python with SymPy for code generation.
+Some features require further Python packages.</p>
 <div class="section level2">
 <h2 id="package-installation">Package installation<a class="anchor" aria-label="anchor" href="#package-installation"></a>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"dModverse/dMod2"</span><span class="op">)</span></span></code></pre></div>
 <p><a href="https://dmodverse.github.io/cppDE/" class="external-link">cppDE</a> and <a href="https://github.com/dkaschek/cOde" class="external-link">cOde</a> are listed under
-<code>Remotes:</code> and installed with it. Models compile against the
-installed cppDE headers, so cppDE is installed first; after a cppDE
-reinstall, the next <code><a href="../reference/compile.html">compile()</a></code> recompiles the model
-sources.</p>
+<code>Remotes:</code> and installed together with dMod2. Models are
+compiled against the installed cppDE headers, so cppDE is installed
+first; after a cppDE reinstall, the next <code><a href="../reference/compile.html">compile()</a></code>
+recompiles the model sources.</p>
 </div>
 <div class="section level2">
 <h2 id="c-compiler">C++ compiler<a class="anchor" aria-label="anchor" href="#c-compiler"></a>
@@ -168,15 +152,15 @@ matching the R version</td>
 </table>
 <p><code><a href="../reference/compile.html">compile()</a></code> calls <code>R CMD SHLIB</code> with the
 compiler and flags of R, <code>~/.R/Makevars</code> included.
-<code>pkgbuild::check_build_tools(debug = TRUE)</code> tests whether R
-finds a compiler.</p>
+<code>pkgbuild::check_build_tools(debug = TRUE)</code> tests whether a
+compiler is available to R.</p>
 </div>
 <div class="section level2">
 <h2 id="python-environment">Python environment<a class="anchor" aria-label="anchor" href="#python-environment"></a>
 </h2>
 <p>cppDE and dMod2 declare their Python packages with
 <code><a href="https://rstudio.github.io/reticulate/reference/py_require.html" class="external-link">reticulate::py_require()</a></code>; <a href="https://rstudio.github.io/reticulate/" class="external-link">reticulate</a> provides a
-Python with them on first use.</p>
+Python environment with these packages on first use.</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -215,47 +199,49 @@ Python with them on first use.</p>
 </tr>
 </tbody>
 </table>
-<p>These functions also need R packages that dMod2 only suggests, so
-<code>install_github()</code> leaves them out: <code>rjson</code> for
-SBML, <code>yaml</code> for PEtab and <code>jsonlite</code> for the
-symmetries.</p>
-<p>With <code>RETICULATE_PYTHON</code> set, reticulate uses that Python
-and provisions nothing; dMod2 installs a missing symident or
-python-libsbml into it with <code><a href="https://rstudio.github.io/reticulate/reference/py_install.html" class="external-link">reticulate::py_install()</a></code>, or
-beforehand:</p>
+<p>These functions also require R packages that are only suggested by
+dMod2 and are therefore not installed by <code>install_github()</code>:
+<code>rjson</code> for SBML, <code>yaml</code> for PEtab and
+<code>jsonlite</code> for the symmetries.</p>
+<p>With <code>RETICULATE_PYTHON</code> set, reticulate uses the
+specified Python and does not provision an environment. A missing
+symident or python-libsbml is installed into it by dMod2 with
+<code><a href="https://rstudio.github.io/reticulate/reference/py_install.html" class="external-link">reticulate::py_install()</a></code>. The packages can also be
+installed beforehand:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> pip install sympy numpy scipy python-libsbml symident</span></code></pre></div>
-<p><code><a href="https://rstudio.github.io/reticulate/reference/py_config.html" class="external-link">reticulate::py_config()</a></code> shows the Python of the session.
-The SBML and PEtab interfaces run libsbml in a separate Python process,
-whose interpreter <code>DMOD_LIBSBML_PYTHON</code> sets.</p>
+<p><code><a href="https://rstudio.github.io/reticulate/reference/py_config.html" class="external-link">reticulate::py_config()</a></code> reports the Python of the
+session. The SBML and PEtab interfaces run libsbml in a separate Python
+process, whose interpreter is specified by
+<code>DMOD_LIBSBML_PYTHON</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="symident-and-msolve">symident and msolve<a class="anchor" aria-label="anchor" href="#symident-and-msolve"></a>
 </h2>
 <p>On first use of <code><a href="../reference/symmetryDetection.html">symmetryDetection()</a></code> or
 <code><a href="../reference/symmetryReduction.html">symmetryReduction()</a></code>, dMod2 installs <a href="https://dmodverse.github.io/symident/" class="external-link">symident</a> from PyPI into
-the session Python. On failure the error names the interpreter;
-<code>pip install -U symident</code> with that interpreter installs
-it.</p>
-<p>Coupled steady states in a steady-state start need <a href="https://msolve.lip6.fr/" class="external-link">msolve</a>. Interactively,
+the session Python. If the installation fails, the error message states
+the interpreter; <code>pip install -U symident</code> with that
+interpreter installs the package.</p>
+<p>Coupled steady states in a steady-state start require <a href="https://msolve.lip6.fr/" class="external-link">msolve</a>. Interactively,
 <code><a href="../reference/symmetryDetection.html">symmetryDetection()</a></code> offers to build it into the symident
-cache, on Windows with Rtools. <code>SYMIDENT_MSOLVE</code> points to an
-msolve built elsewhere:</p>
+cache, on Windows with Rtools. <code>SYMIDENT_MSOLVE</code> specifies
+the path of an existing msolve build:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>SYMIDENT_MSOLVE <span class="op">=</span> <span class="st">"/opt/msolve/bin/msolve"</span><span class="op">)</span></span></code></pre></div>
-<p>Every environment variable <code>SYMIDENT_&lt;NAME&gt;</code> reaches
-symident as the switch <code>&lt;name&gt;</code>, see Details of
-<code><a href="../reference/symmetryDetection.html">?symmetryDetection</a></code>.</p>
+<p>Every environment variable <code>SYMIDENT_&lt;NAME&gt;</code> is
+passed to symident as the switch <code>&lt;name&gt;</code>, see Details
+of <code><a href="../reference/symmetryDetection.html">?symmetryDetection</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="optional-solver-libraries">Optional solver libraries<a class="anchor" aria-label="anchor" href="#optional-solver-libraries"></a>
 </h2>
-<p>The default backend needs no further libraries.
-<code>odemodel(backend = "Sundials")</code> needs SUNDIALS, a sparse
-Jacobian SuiteSparse/KLU; cppDE finds both at install time. Without
-administrator rights,</p>
+<p>The default backend requires no further libraries.
+<code>odemodel(backend = "Sundials")</code> requires SUNDIALS, and a
+sparse Jacobian requires SuiteSparse/KLU; cppDE detects both at install
+time. Without administrator rights,</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">cppDE</span><span class="fu">::</span><span class="fu"><a href="https://dmodverse.github.io/cppDE/reference/installLibs.html" class="external-link">installLibs</a></span><span class="op">(</span><span class="st">"sundials"</span><span class="op">)</span>      <span class="co"># or "suitesparse"</span></span></code></pre></div>
-<p>builds them into a user cache; afterwards cppDE is reinstalled with
+<p>builds them in a user cache; cppDE is subsequently reinstalled with
 the printed command.</p>
 </div>
 <div class="section level2">
@@ -264,10 +250,10 @@ the printed command.</p>
 <p>The constructors (<code><a href="../reference/odemodel.html">odemodel()</a></code>, <code><a href="../reference/Y.html">Y()</a></code>,
 <code><a href="../reference/P.html">P()</a></code>, …) write C++ sources into
 <code>getOption("dMod2.outdir")</code>, by default the working
-directory; <code><a href="../reference/compile.html">compile()</a></code> puts object files and shared object
-next to them and skips unchanged sources.
+directory; <code><a href="../reference/compile.html">compile()</a></code> writes the object files and the shared
+object to the same directory and skips unchanged sources.
 <code>odemodel(backend = "deSolve")</code> compiles in the working
-directory only. For scratch work:</p>
+directory only. For temporary files:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>dMod2.outdir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -275,20 +261,22 @@ directory only. For scratch work:</p>
 <h2 id="common-errors">Common errors<a class="anchor" aria-label="anchor" href="#common-errors"></a>
 </h2>
 <p><strong><code>Compilation failed: ...</code> with “command not found”
-or <code>make</code> missing.</strong> No compiler: Rtools missing or
-mismatched (Windows), command line tools missing (macOS).
-<code>pkgbuild::check_build_tools(debug = TRUE)</code> shows what R
-tries.</p>
+or <code>make</code> missing.</strong> No compiler is available: Rtools
+is missing or does not match the R version (Windows), or the command
+line tools are missing (macOS).
+<code>pkgbuild::check_build_tools(debug = TRUE)</code> reports the steps
+of the compiler check.</p>
 <p><strong><code>Compilation failed: ...</code> with C++ errors in
-generated code.</strong> The compiler lacks C++17; update it, on Windows
-with Rtools.</p>
-<p><strong>Python or SymPy errors when building the model.</strong> No
-Python, or one without SymPy. Check
+generated code.</strong> The compiler does not support C++17. Update the
+compiler, on Windows by updating Rtools.</p>
+<p><strong>Python or SymPy errors when building the model.</strong>
+Python is not available or does not provide SymPy. Check
 <code><a href="https://rstudio.github.io/reticulate/reference/py_config.html" class="external-link">reticulate::py_config()</a></code>; with
 <code>RETICULATE_PYTHON</code> set, install SymPy there.</p>
 <p><strong><code>Could not provision a Python with python-libsbml</code>.</strong>
 Install <code>python-libsbml</code> into the session Python, or set
-<code>DMOD_LIBSBML_PYTHON</code> to an interpreter that has it.</p>
+<code>DMOD_LIBSBML_PYTHON</code> to an interpreter that provides the
+package.</p>
 <p><strong><code>... source files would need as many shared objects, but R can load at most ...</code>.</strong>
 Pass <code>output = "&lt;name&gt;"</code> to <code><a href="../reference/compile.html">compile()</a></code> to
 link all sources into one shared object.</p>

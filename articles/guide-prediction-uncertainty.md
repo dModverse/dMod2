@@ -2,38 +2,40 @@
 
 The [prediction profile
 likelihood](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-prediction-profile-likelihood)
-[\[1\]](#ref-kreutz2012likelihood) gives the confidence band of a
-prediction, here of unmeasured nuclear IκBα after TNFα [\[2, Fig.
-5\]](#ref-oppelt2018model) in the reduced model of [Profile
+[\[1\]](#ref-kreutz2012likelihood) yields the confidence band of a
+prediction. In this chapter, the band is computed for unmeasured nuclear
+IκBα after TNFα stimulation [\[2, Fig. 5\]](#ref-oppelt2018model) in the
+reduced model of [Profile
 likelihood](https://dmodverse.github.io/dMod2/articles/guide-profiles.md).
-Code: `prediction.R`.
+The code is contained in `prediction.R`.
 
 ## Prediction profiles and validation data points
 
 [`datapointL2()`](https://dmodverse.github.io/dMod2/reference/datapointL2.md)
-ties a parameter `v` to the prediction by a [validation data
+couples a parameter `v` to the prediction by a [validation data
 point](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-validation-data-point)
-of small standard deviation; the
+with small standard deviation. The
 [profile](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-profile)
 of `v` is the prediction profile, and the values within the \\\chi^2_1\\
-threshold form the [confidence
+threshold constitute the [confidence
 interval](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-confidence-interval).
 `attrName = "data"` adds the validation term to the [data
 term](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-data-term),
-so `stop = "data"` and `confint(val.column = "data")` leave the
+so that `stop = "data"` and `confint(val.column = "data")` exclude the
 [prior](https://dmodverse.github.io/dMod2/articles/methods-objective.html#prior)
-out ([Methods \> Prediction
+([Methods \> Prediction
 profiles](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#prediction-profiles)).
 
 ## Prediction band
 
-`prediction.R` computes the profile at 44 times of the stimulated
-condition, from 2 minutes on; the results are loaded from
-`results/prediction.rds`. The prediction spans seven orders of
-magnitude, so the validation point has standard deviation \\0.01\\\hat
-v(t)\\. The profiles run on linear scale, since the [resting
+`prediction.R` computes the profile at 44 time points of the stimulated
+condition, starting at 2 minutes; the results are loaded from
+`Results/prediction.rds`. Since the prediction spans seven orders of
+magnitude, the standard deviation of the validation point is set to
+\\0.01\\\hat v(t)\\. The profiles are computed on linear scale, since
+the [resting
 state](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#stability)
-holds no nuclear IκBα.
+contains no nuclear IκBα.
 
 ``` r
 
@@ -43,7 +45,7 @@ gPrediction <- Y(c(observablesReduced, nIkb = "nIkb"), xReduced,
 ePrediction <- Y(errors, gPrediction, modelname = "oppelt_red_prediction_err", compile = FALSE)
 compile(gPrediction, ePrediction, output = "oppelt_red_prediction")
 prdPrediction <- gPrediction * xReduced * pReduced
-bestReduced <- as.parvec(readRDS("results/reduced.rds")$fits)
+bestReduced <- as.parvec(readRDS("Results/reduced.rds")$fits)
 predicted <- function(t) {
   out <- prdPrediction(t, c(bestReduced, gaugeReduced), deriv = FALSE)$TNF
   unname(out[match(t, out[, "time"]), "nIkb"])
@@ -82,45 +84,44 @@ band <- do.call(rbind, Map(function(t, pr) {
 
 ``` r
 
-saved <- readRDS("results/prediction.rds")
+saved <- readRDS("Results/prediction.rds")
 band <- saved$band
-band[band$time %in% c(0, 10, 30, 55, 60, 70, 85, 90, 120, 240, 360), ]
+band[band$time %in% c(10, 30, 60, 70, 90, 120, 240, 360), ]
 #>    time        value        lower        upper
 #> 3    10 2.020525e-06 2.717045e-07 2.995184e-06
 #> 7    30 4.396870e-05 3.661171e-05 5.001264e-05
-#> 12   55 6.834861e-04 4.412469e-04 1.180039e-03
 #> 16   60 2.175954e-02 2.695389e-03 4.596583e-02
 #> 18   70 9.074657e-02 6.449853e-02 1.169932e-01
-#> 21   85 3.227577e-02 4.503377e-03 6.095573e-02
 #> 26   90 4.750976e-04 9.351126e-05 1.187016e-02
 #> 32  120 3.424331e-05 1.782182e-05 5.057914e-05
 #> 38  240 1.082636e-04 8.056947e-05 1.395295e-04
 #> 44  360 8.493785e-05 5.922719e-05 1.124198e-04
 ```
 
-Profiles at three times, all in [All prediction
-profiles](#all-prediction-profiles):
+The profiles at three time points are plotted relative to the prediction
+\\\hat v(t)\\ of the best fit:
 
 ``` r
 
-times <- c(10, 70, 240)
-shown <- setNames(saved$profiles[match(times, band$time)], paste(times, "min"))
-plotProfile(shown, mode == "data") +
-  ggplot2::facet_wrap(~proflist, scales = "free_x") +
-  ggplot2::scale_x_continuous(breaks = scales::breaks_pretty(n = 3), labels = function(x) signif(x, 2)) +
-  ggplot2::guides(color = "none", x = ggplot2::guide_axis(check.overlap = TRUE)) +
-  ggplot2::theme(panel.spacing.x = grid::unit(1.5, "lines")) +
-  ggplot2::labs(x = "nuclear IκBα [total NFκB]")
+shown <- match(c(10, 70, 240), band$time)
+relative <- Map(function(pr, v) { pr$v <- pr$v / v; pr }, saved$profiles[shown], band$value[shown])
+names(relative) <- paste(band$time[shown], "min")
+plotProfile(relative, mode == "data") +
+  ggplot2::facet_wrap(~factor(proflist, names(relative))) +
+  ggplot2::theme(aspect.ratio = 1) +
+  ggplot2::guides(color = "none") +
+  ggplot2::labs(x = "nuclear IκBα / prediction")
 ```
 
-![](guide-prediction-uncertainty_files/figure-html/unnamed-chunk-7-1.png)
+![](guide-prediction-uncertainty_files/figure-html/unnamed-chunk-6-1.png)
 
-Band and prediction of the best fit:
+The confidence band is plotted together with the prediction of the best
+fit:
 
 ``` r
 
 controls(gReduced, name = "attachInput") <- TRUE
-bestReduced <- as.parvec(readRDS("results/reduced.rds")$fits)
+bestReduced <- as.parvec(readRDS("Results/reduced.rds")$fits)
 out <- prdReduced(1:360, c(bestReduced, gaugeReduced), deriv = FALSE)$TNF
 # the resting state holds no nuclear IκBα, which the log scale leaves out
 course <- subset(data.frame(time = out[, "time"], value = out[, "nIkb"]), value > 0)
@@ -136,30 +137,12 @@ ggplot2::ggplot(course, ggplot2::aes(time, value)) +
   theme_dMod2()
 ```
 
-![](guide-prediction-uncertainty_files/figure-html/unnamed-chunk-8-1.png)
+![](guide-prediction-uncertainty_files/figure-html/unnamed-chunk-7-1.png)
 
-Units of total NFκB follow from the
+The units of total NFκB result from the
 [gauge](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#gauge-and-reduction)
 of
 [Symmetries](https://dmodverse.github.io/dMod2/articles/guide-symmetries.md).
-
-## All prediction profiles
-
-In units of the prediction \\\hat v(t)\\ of the best fit:
-
-``` r
-
-relative <- Map(function(pr, v) { pr$v <- pr$v / v; pr }, saved$profiles, band$value)
-names(relative) <- paste(band$time, "min")
-plotProfile(relative, mode == "data") +
-  ggplot2::facet_wrap(~factor(proflist, levels = names(relative)), ncol = 5, scales = "free_x") +
-  ggplot2::scale_x_continuous(breaks = scales::breaks_pretty(n = 3)) +
-  ggplot2::scale_color_manual(values = rep("black", length(relative)), guide = "none") +
-  ggplot2::guides(x = ggplot2::guide_axis(check.overlap = TRUE)) +
-  ggplot2::labs(x = "nuclear IκBα / prediction")
-```
-
-![](guide-prediction-uncertainty_files/figure-html/unnamed-chunk-9-1.png)
 
 Reference:
 [`datapointL2()`](https://dmodverse.github.io/dMod2/reference/datapointL2.md),

@@ -1,6 +1,6 @@
 # Profile likelihood
 
-The profile likelihood gives confidence intervals of parameters and
+The profile likelihood yields confidence intervals of parameters and
 predictions of nonlinear models without a quadratic approximation
 [\[1\]](#ref-raue2009structural), [\[2\]](#ref-kreutz2012likelihood).
 Guide: [Profile
@@ -19,9 +19,9 @@ returns the data term as attribute `data`,
 [`constraintL2()`](https://dmodverse.github.io/dMod2/reference/constraintL2.md)
 the prior term as `prior`, and
 [`profile()`](https://dmodverse.github.io/dMod2/reference/profile.md)
-keeps both as columns. The profile of \\\theta_i\\ is \\\ell\\ minimized
-over all other parameters as a function of \\\theta_i = c\\. The
-minimizing values of the other parameters form the parameter path
+returns both as columns. The profile of \\\theta_i\\ is \\\ell\\
+minimized over all other parameters as a function of \\\theta_i = c\\.
+The minimizing values of the other parameters form the parameter path
 \\\hat\theta(c)\\,
 
 \\\hat\theta(c) = \operatorname\*{arg\\min}\_{\theta \\:\\ \theta_i =
@@ -31,39 +31,42 @@ and the profile likelihood is the objective along this path,
 
 \\\mathrm{PL}\_i(c) = \ell\bigl(\hat\theta(c)\bigr) . \tag{2}\\
 
-A parameter that moves with \\\theta_i\\ along the path compensates the
+A parameter that varies with \\\theta_i\\ along the path compensates the
 change of \\\theta_i\\ in the predictions
 ([`plotPaths()`](https://dmodverse.github.io/dMod2/reference/plotPaths.md)).
 
 Without a prior, (2) is the minimum of \\-2 \log L\\ with \\\theta_i =
-c\\. By the likelihood ratio test, the rise \\\mathrm{PL}\_i(c) -
-\mathrm{PL}\_i(\hat\theta_i)\\ from the optimum \\\hat\theta_i\\ below
-the threshold, the \\1 - \alpha\\ quantile of \\\chi^2_1\\ (3.84 for 95
-%), defines an asymptotic confidence interval, the set of values \\c\\
-compatible with the data, invariant under reparameterization of
-\\\theta_i\\. The optimum is the minimum of (2).
+c\\. By the likelihood ratio test, the values \\c\\ for which the
+increase \\\mathrm{PL}\_i(c) - \mathrm{PL}\_i(\hat\theta_i)\\ from the
+optimum \\\hat\theta_i\\ is below the threshold, the \\1 - \alpha\\
+quantile of \\\chi^2_1\\ (3.84 for 95 %), form an asymptotic confidence
+interval, the set of values compatible with the data. The interval is
+invariant under reparameterization of \\\theta_i\\. The optimum is the
+minimum of (2).
 [`profileThreshold()`](https://dmodverse.github.io/dMod2/reference/profileThreshold.md)
 computes the threshold, `method = "F"` the finite-sample threshold \\n
 \log(1 + F\_{1,\nu,1-\alpha}/\nu)\\ with \\n\\ data points and \\\nu =
 n - p\\ for \\p\\ estimated mean parameters, exact for Gaussian errors
-with one estimated standard deviation. A prior wide against the data
-curvature keeps (1) finite where the data do not determine \\\theta_i\\
-and changes (2) little where they do.
+with one estimated standard deviation. With a prior that is wide
+relative to the curvature of the data term, (1) remains finite where the
+data do not determine \\\theta_i\\, and (2) changes little where they
+do.
 
+By default,
 [`profile()`](https://dmodverse.github.io/dMod2/reference/profile.md)
-stops on (2) by default; `stepControl = list(stop = "data")` ends a
-profile at the threshold of the data term \\-2 \log
+applies the threshold to (2). With `stepControl = list(stop = "data")`,
+a profile ends at the threshold of the data term \\-2 \log
 L\bigl(\hat\theta(c)\bigr)\\ along the path, and
-`confint(val.column = "data")` reads the interval off that term.
+`confint(val.column = "data")` determines the interval from that term.
 
 ## Shapes
 
 A parameter is identifiable when (2) exceeds the threshold on both
-sides, otherwise non-identifiable: practically non-identifiable when the
-profile stays below the threshold on one side or both for the given
-data, structurally non-identifiable when different parameter values give
-the same prediction of every observable and the profile is flat
-([Structural
+sides, and non-identifiable otherwise. It is practically
+non-identifiable when the profile stays below the threshold on one or
+both sides for the given data. It is structurally non-identifiable when
+different parameter values yield the same prediction of every observable
+and the profile is flat ([Structural
 identifiability](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#structural-identifiability)).
 A symmetry is a transformation of the parameters that leaves every
 observable unchanged; a gauge fixes coordinates so that each orbit of
@@ -76,31 +79,33 @@ reduction](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#ga
 | below the threshold on one side | practically non-identifiable |
 | exactly flat | structurally non-identifiable, a symmetry ([Symmetries](https://dmodverse.github.io/dMod2/articles/guide-symmetries.md)), removed by a gauge |
 
-On the log scale, a one-sided profile towards \\-\infty\\ means the
-reaction can be switched off, towards \\+\infty\\ that the process is in
-equilibrium on the time scale of the data, replaceable by a large fixed
-value or the quasi-steady state. Both limits give a reduced model, the
-model with the parameter at the limit, with the same fit
-[\[3\]](#ref-maiwald2016driving). Each profile tests one limit with all
-other parameters free; several limits together need a likelihood ratio
-test of the reduced model.
+On the log scale, a one-sided profile towards \\-\infty\\ indicates that
+the reaction can be switched off. A one-sided profile towards
+\\+\infty\\ indicates that the process is in equilibrium on the time
+scale of the data. The parameter can then be fixed at a large value, or
+the process replaced by the quasi-steady state. Both limits yield a
+reduced model, the model with the parameter at the limit, with the same
+fit [\[3\]](#ref-maiwald2016driving). Each profile tests one limit with
+all other parameters free; several limits together require a likelihood
+ratio test of the reduced model.
 
 ## Computing a profile
 
-A profile is a sequence of constrained fits, each started from the last
-point.
+A profile is a sequence of constrained fits, each initialized at the
+previous point.
 
-- `method = "optimize"` steps \\\theta_i\\ and refits the others with
-  [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md), one
-  converged fit per point.
+- `method = "optimize"` increments \\\theta_i\\ and refits the other
+  parameters with
+  [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md),
+  with one converged fit per point.
 
 - `method = "integrate"`, the integration-based profile, follows the
   constrained optimum \\\hat\theta(c)\\ of (1), the stationary point of
   the Lagrangian \\\ell(\theta) + \lambda\\(\theta_i - c)\\, where
   \\\nabla \ell + \lambda e_i = 0\\ and \\\theta_i = c\\.
-  Differentiating in \\c\\ gives the path equation, the linear system
-  for \\\mathrm{d}\theta/\mathrm{d}c\\ that the profile follows in Euler
-  steps,
+  Differentiation with respect to \\c\\ yields the path equation, the
+  linear system for \\\mathrm{d}\theta/\mathrm{d}c\\ that the profile
+  follows in Euler steps,
 
   \\\begin{pmatrix} H & e_i \\ e_i^\top & 0 \end{pmatrix}
   \begin{pmatrix} \mathrm{d}\theta/\mathrm{d}c \\
@@ -108,26 +113,17 @@ point.
   \end{pmatrix} \tag{3}\\
 
   with the Hessian \\H\\ of \\\ell\\: one evaluation and one linear
-  solve per step. The step solves (3) with \\-\gamma \nabla \ell\\ in
-  place of the upper zero, which pulls it back to the constrained
-  optimum (\\\gamma = 1\\ by default, adapted to the size of the pull).
-  With a Gauss-Newton \\H\\ the path still drifts, so each step is then
-  corrected by a short fit of the other parameters with
-  [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md), at
-  most `optControl$iterlim = 10` iterations;
-  `algoControl = list(reoptimize = FALSE)` leaves out the fit.
+  solve per step. A Gauss-Newton \\H\\ causes the path to drift; each
+  step is therefore corrected by a short fit of the other parameters
+  with
+  [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md).
 
-Step control and stops:
-
-| rule | setting |
-|----|----|
-| step shrinks | mismatch of predicted and actual change above `atol` |
-| step doubles | mismatch below `0.3 * atol`, or below `0.3 * rtol` relative |
-| side ends | objective (or data term, `stop = "data"`) up by the threshold; `limits` relative to the optimum reached; `limit` steps |
-
-A point of \\\ell\\ below the start value is a better optimum: fit and
-profiles are then to be repeated from it. Where the curvature jumps, the
-step shrinks to `min` and stays on the profile.
+The step size is adapted to the discrepancy between the predicted and
+the actual change of \\\ell\\ (`atol`, `rtol`). On each side, the
+profile ends where the objective (or the data term, `stop = "data"`) has
+increased by the threshold, or at `limits`. A point with \\\ell\\ below
+the initial value is a better optimum; the fit and the profiles are then
+to be repeated from this point.
 
 ## Prediction profiles
 
@@ -138,17 +134,17 @@ the objective minimized under the constraint \\g(t, \theta) = z\\,
 \hat\theta(z) &= \operatorname\*{arg\\min}\_{\theta \\:\\ g(t, \theta) =
 z}\\ \ell(\theta) , \end{aligned} \tag{4}\\
 
-whose threshold gives a confidence interval of the prediction
-[\[2\]](#ref-kreutz2012likelihood), over several \\t\\ a pointwise
-confidence band. Without a prior the interval is the image of the
-parameter region at the \\\chi^2_1\\ threshold, the set of \\\theta\\
-with \\-2 \log L\\ less than 3.84 above the minimum, not of the joint
-region, which uses the \\\chi^2_p\\ quantile of all \\p\\ parameters at
-once and is larger.
+whose threshold yields a confidence interval of the prediction
+[\[2\]](#ref-kreutz2012likelihood). The intervals over several \\t\\
+form a pointwise confidence band. Without a prior, the interval is the
+image of the parameter region at the \\\chi^2_1\\ threshold, the set of
+\\\theta\\ with \\-2 \log L\\ less than 3.84 above the minimum. It is
+not the image of the joint region, which is based on the \\\chi^2_p\\
+quantile of all \\p\\ parameters at once and is larger.
 
 A validation data point, a hypothetical measurement \\v\\ of the
-prediction with standard deviation \\\sigma_v\\, makes \\z\\ a parameter
-\\v\\, tied to the prediction by
+prediction with standard deviation \\\sigma_v\\, turns \\z\\ into a
+parameter \\v\\, which is coupled to the prediction by
 
 \\\left( \frac{g(t, \theta) - v}{\sigma_v} \right)^2 . \tag{5}\\
 
@@ -156,14 +152,14 @@ The validation profile, the profile of \\v\\, is (4) for \\\sigma_v \to
 0\\ and lies below (4) otherwise. The interval of \\v\\, the range of a
 new measurement compatible with model and data, is therefore wider: for
 a quadratic (4) of half-width \\w\\ the half-width becomes \\(w^2 +
-\Delta \sigma_v^2)^{1/2}\\, \\\Delta\\ the threshold.
+\Delta \sigma_v^2)^{1/2}\\ with the threshold \\\Delta\\.
 [`datapointL2()`](https://dmodverse.github.io/dMod2/reference/datapointL2.md)
-builds (5) as an `objfn` from the evaluation of
+constructs (5) as an `objfn` from the evaluation of
 [`normL2()`](https://dmodverse.github.io/dMod2/reference/normL2.md),
-which therefore predicts at \\t\\ (`times = t`). With
-`attrName = "data"`, (5) adds to the data term, so `stop = "data"` and
-`confint(val.column = "data")` include it. Where the model cannot follow
-\\v\\, (5) grows and ends the profile.
+which must therefore include the prediction at \\t\\ (`times = t`). With
+`attrName = "data"`, (5) is added to the data term, so `stop = "data"`
+and `confint(val.column = "data")` include it. Where the model cannot
+reproduce \\v\\, (5) increases and the profile ends.
 
 ## References
 

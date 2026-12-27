@@ -34,10 +34,9 @@ objective value is the full `-2 log` density.
 ## Details
 
 Computes the exponential prior on the `-2 log` scale, \$\$2p/s + 2\log
-s.\$\$ It is the gamma prior at shape 1 and pulls a parameter toward 0
-with a constant force, which makes it the smooth one-sided counterpart
-of an L1 penalty at `mu = 0`. The value is `Inf` for a negative
-parameter.
+s.\$\$ It is the gamma prior with shape 1. The gradient of the penalty
+is constant, which makes it the smooth one-sided counterpart of an L1
+penalty at `mu = 0`. The value is `Inf` for a negative parameter.
 
 ## See also
 

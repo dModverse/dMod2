@@ -1,8 +1,8 @@
 # Generate or Coerce to an Equation List
 
 An eqnlist stores an ODE as a stoichiometric matrix, rate expressions,
-state names and compartment information. `eqnlist()` builds one from
-these parts, `as.eqnlist()` from a data frame of reactions.
+state names and compartment information. `eqnlist()` constructs it from
+these components, `as.eqnlist()` from a data frame of reactions.
 
 ## Usage
 
@@ -48,7 +48,8 @@ eqnlist(
   named character of state volumes. Without `compartmentOf`, each
   distinct expression becomes a compartment with ID `c1`, `c2`, ..., and
   `compartments` is ignored. With `compartmentOf`, the compartment
-  layout wins, and a volume that differs from it gives a warning.
+  layout takes precedence, and a volume that differs from it causes a
+  warning.
 
 - ...:
 
@@ -63,8 +64,8 @@ eqnlist(
 - compartmentOf:
 
   named character vector mapping states to compartment IDs. States not
-  listed default to compartment `"defaultComp"` with volume `"1"`. May
-  also name states that do not exist yet; see
+  listed default to compartment `"defaultComp"` with volume `"1"`.
+  States that do not exist yet are allowed; see
   [`assignCompartment()`](https://dmodverse.github.io/dMod2/reference/assignCompartment.md).
 
 - reactionCompartment:
@@ -86,7 +87,7 @@ eqnlist(
 - smatrix:
 
   numeric stoichiometric matrix, one row per reaction and one column per
-  state. Default `NULL` gives an empty equation list.
+  state. Default `NULL` yields an empty equation list.
 
 - states:
 
@@ -114,10 +115,10 @@ eqnlist(
   [`assignCompartment()`](https://dmodverse.github.io/dMod2/reference/assignCompartment.md),
   [`setCompartmentVolume()`](https://dmodverse.github.io/dMod2/reference/setCompartmentVolume.md),
   [`subset()`](https://rdrr.io/r/base/subset.html) and
-  [`c()`](https://rdrr.io/r/base/c.html) drop them, as they keep only
-  totals set by
-  [`customTotals()`](https://dmodverse.github.io/dMod2/reference/customTotals.md).
-  Default `NULL` uses the detected basis.
+  [`c()`](https://rdrr.io/r/base/c.html) drop them, since only totals
+  set by
+  [`customTotals()`](https://dmodverse.github.io/dMod2/reference/customTotals.md)
+  are retained. Default `NULL` uses the detected basis.
 
 ## Value
 
@@ -131,7 +132,7 @@ The data frame for `as.eqnlist()` contains the columns "Description"
 the stoichiometric matrix. Layout attributes of the data frame, as set
 by
 [`as.data.frame.eqnlist()`](https://dmodverse.github.io/dMod2/reference/as.data.frame.eqnlist.md),
-fill in the layout arguments not given; with `volumes` given, the
+are used for omitted layout arguments; with `volumes` given, the
 attributes `compartments` and `compartmentOf` are not used.
 
 ## See also

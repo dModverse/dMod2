@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -74,21 +73,6 @@
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -122,8 +106,8 @@
     
 <p>A <span id="def-steady-state">steady state</span> is a state <span class="math inline">\(x\)</span> at which the <span id="def-right-hand-side">right-hand side</span> <span class="math inline">\(f\)</span> of the ODE <span class="math inline">\(\dot x = f(x, p)\)</span> of states <span class="math inline">\(x\)</span> and parameters <span class="math inline">\(p\)</span> vanishes, a <span id="def-root">root</span> of <span class="math inline">\(f\)</span>. A
 model at rest before a stimulus starts from a steady state.
-<code><a href="../reference/Pimpl.html">Pimpl()</a></code> computes it numerically,
-<code><a href="../reference/steadyStates.html">steadyStates()</a></code> in closed form. Guide: <a href="guide-model.html#steady-state-constraints">Setting up
+<code><a href="../reference/Pimpl.html">Pimpl()</a></code> computes the steady state numerically,
+<code><a href="../reference/steadyStates.html">steadyStates()</a></code> in closed form. The usage is described in <a href="guide-model.html#steady-state-constraints">Setting up
 models</a>.</p>
 <div class="section level2">
 <h2 id="conserved-quantities">Conserved quantities<a class="anchor" aria-label="anchor" href="#conserved-quantities"></a>
@@ -140,8 +124,8 @@ them, the entries of the <span id="def-stoichiometry">stoichiometry</span> matri
 <p><span class="math display">\[\sum_i w_i V_i x_i \tag{2}\]</span></p>
 <p>by (1), a <span id="def-conserved-quantity">conserved
 quantity</span>; <code><a href="../reference/conservedQuantities.html">conservedQuantities()</a></code> lists these amounts.
-Then <span class="math inline">\(f(x, p) = 0\)</span> does not determine
-<span class="math inline">\(x\)</span>: every <span id="def-conservation-class">conservation class</span>, the states with
+In this case <span class="math inline">\(f(x, p) = 0\)</span> does not
+determine <span class="math inline">\(x\)</span> uniquely: every <span id="def-conservation-class">conservation class</span>, the states with
 given totals, has separate roots.</p>
 </div>
 <div class="section level2">
@@ -151,38 +135,37 @@ given totals, has separate roots.</p>
 set the conserved quantities to totals <span class="math inline">\(T\)</span> that enter as parameters:</p>
 <p><span class="math display">\[G(x, p) = \begin{pmatrix} f(x, p) \\
 C(p)\, x - T \end{pmatrix} = 0 . \tag{3}\]</span></p>
-<p>Equations given as an <code>eqnvec</code> or character vector have no
-stoichiometry and are solved as they are, so they have to determine
-<span class="math inline">\(x\)</span> themselves. With
-<code>flow = TRUE</code>, the default for an <code>eqnlist</code>, <span id="def-pseudo-transient-continuation">pseudo-transient
-continuation</span> solves (3) by implicit Euler steps of <span class="math inline">\(\dot x = f(x, p)\)</span> on the <span id="def-conservation-manifold">conservation manifold</span>, the affine
+<p>Equations given as an <code>eqnvec</code> or character vector provide
+no stoichiometry and must therefore determine <span class="math inline">\(x\)</span> without additional conservation
+laws.</p>
+<ul>
+<li>
+<code>flow = TRUE</code>, the default for an <code>eqnlist</code>:
+<span id="def-pseudo-transient-continuation">pseudo-transient
+continuation</span>, implicit Euler steps of <span class="math inline">\(\dot x = f(x, p)\)</span> on the <span id="def-conservation-manifold">conservation manifold</span>, the affine
 subspace <span class="math inline">\(C x = T\)</span> that a trajectory
-never leaves, with a pseudo-time step that grows as the residual falls.
-It follows the flow far from the root and becomes Newton’s method near
-it. Newton steps may also reach an unstable root, which the <a href="#stability">stability test</a> catches. With
-<code>flow = FALSE</code>, the default otherwise, the equations need not
-be the right-hand side of an ODE: the solver takes damped Newton steps,
-without stability test, and returns any regular root. A state no
-reaction changes keeps the given value. The solver is cppDE’s
-<code>ptc()</code>, called from C++ (<a href="https://dmodverse.github.io/cppDE/articles/methods-ptc.html" class="external-link">step,
+never leaves. The pseudo-time step grows as the residual falls, so the
+solver follows the flow far from the root and approaches Newton’s method
+near it. The root is tested for <a href="#stability">stability</a>.</li>
+<li>
+<code>flow = FALSE</code>, the default otherwise: damped Newton
+steps to any regular root, without stability test. The equations need
+not be the right-hand side of an ODE.</li>
+</ul>
+<p>The solver is cppDE’s <code>ptc()</code> (<a href="https://dmodverse.github.io/cppDE/articles/methods-ptc.html" class="external-link">step,
 convergence and stability tests</a>).</p>
-<p>Every root starts from the same guess, a function of parameters and
-controls, never from an earlier root, so the objective is the same
-function of the parameters in every call. Warm starts would change roots
-in the last digits, which the ODE step-size control magnifies in the
-objective.</p>
 </div>
 <div class="section level2">
 <h2 id="derivatives-of-the-root">Derivatives of the root<a class="anchor" aria-label="anchor" href="#derivatives-of-the-root"></a>
 </h2>
 <p>From <span class="math inline">\(G(x(p), p) = 0\)</span> for all
 <span class="math inline">\(p\)</span>, the implicit function theorem
-gives</p>
+yields</p>
 <p><span class="math display">\[\frac{\partial G}{\partial x}\,
 \frac{\partial x}{\partial p} = -\frac{\partial G}{\partial p},
 \tag{4}\]</span></p>
-<p>solvable for <span class="math inline">\(\partial x / \partial
-p\)</span> at a regular root. A root is <span id="def-regular-root">regular</span> where the <span id="def-jacobian">Jacobian</span> <span class="math inline">\(J =
+<p>which is solvable for <span class="math inline">\(\partial x /
+\partial p\)</span> at a regular root. A root is <span id="def-regular-root">regular</span> where the <span id="def-jacobian">Jacobian</span> <span class="math inline">\(J =
 \partial f / \partial x\)</span> restricted to the conservation
 manifold, <span class="math inline">\(N^\top J N\)</span>, is
 nonsingular, with the columns of <span class="math inline">\(N\)</span>
@@ -190,30 +173,25 @@ a <span id="def-basis">basis</span> of the <span id="def-kernel">kernel</span> <
 C\)</span>, the vectors <span class="math inline">\(v\)</span> with
 <span class="math inline">\(C v = 0\)</span>, the directions within the
 conservation class. A regular root is isolated in the conservation
-class. Where the matrix is singular, <code><a href="../reference/Pimpl.html">Pimpl()</a></code> takes the
-pseudo-inverse and warns. Differentiating (4) again gives the second
-derivatives, <code>Pimpl(derivMode = "forward-forward")</code>, with the
-same matrix. A reverse sweep applies the transpose of the solution <span class="math inline">\(\partial x / \partial p\)</span> of (4) (<a href="methods-sensitivities.html#reverse-sweep">Sensitivities and
+class. Repeated differentiation of (4) yields the second derivatives,
+<code>Pimpl(derivMode = "forward-forward")</code>, with the same matrix.
+A reverse sweep applies the transpose of the solution <span class="math inline">\(\partial x / \partial p\)</span> of (4) (<a href="methods-sensitivities.html#reverse-sweep">Sensitivities and
 Hessians</a>).</p>
 </div>
 <div class="section level2">
 <h2 id="stability">Stability<a class="anchor" aria-label="anchor" href="#stability"></a>
 </h2>
 <p>A <span id="def-resting-state">resting state</span> is a stable
-steady state, the state of the model before a stimulus. A root is a
-resting state only if every eigenvalue <span class="math inline">\(\lambda_k\)</span> of <span class="math inline">\(J = \partial f / \partial x\)</span> on the
-conservation manifold has negative real part. At a root whose leading
-eigenvalue has real part above the larger of <span class="math inline">\(10^{-8} s\)</span>, <span class="math inline">\(s\)</span> the largest eigenvalue modulus on the
-conservation manifold and <span class="math inline">\(10^{-8} s\)</span>
-the precision of the eigenvalues, and the stability tolerance <span class="math inline">\(\lambda_{tol}\)</span>, <code>stabilityTol</code>
-with default 0, the solver continues along the leading eigenvector (<a href="https://dmodverse.github.io/cppDE/articles/methods-ptc.html#stability" class="external-link">cppDE</a>).
-Where neither direction leads to a stable root, the next start is tried;
-the evaluation fails only when no start reaches one.
+steady state, the state of the model before a stimulus: every eigenvalue
+<span class="math inline">\(\lambda_k\)</span> of <span class="math inline">\(J\)</span> on the conservation manifold has
+negative real part. At an unstable root the solver proceeds along the
+eigenvector of the leading eigenvalue (<a href="https://dmodverse.github.io/cppDE/articles/methods-ptc.html#stability" class="external-link">cppDE</a>);
+the evaluation fails only when no start reaches a stable root.
 <code>controlsPTC = list(stability = FALSE)</code> returns the unstable
 root.</p>
-<p><code><a href="../reference/constraintStability.html">constraintStability()</a></code> adds a term that rises on a ramp
-below <span class="math inline">\(\lambda_{tol}\)</span>, the sum of
-squares of the residuals</p>
+<p><code><a href="../reference/constraintStability.html">constraintStability()</a></code> penalizes parameter values near or
+beyond the stability boundary <span class="math inline">\(\lambda_{tol}\)</span> (<code>stabilityTol</code>,
+default 0). It adds the sum of squares of the residuals</p>
 <p><span class="math display">\[\begin{aligned}
 \rho_k &amp;= \sqrt{\kappa} \begin{cases} r_k^{3/2}, &amp; r_k \le 1, \\
   1 + \tfrac{3}{2}(r_k - 1), &amp; r_k &gt; 1, \end{cases} \\
@@ -221,98 +199,58 @@ r_k &amp;= \frac{\max\bigl(0,\ \mathrm{Re}\,\lambda_k -
 \lambda_0\bigr)}{\lambda_{tol} - \lambda_0},
   \qquad \lambda_0 = \lambda_{tol} - \max(d, m s),
 \end{aligned} \tag{5}\]</span></p>
-<p>with weight <span class="math inline">\(\kappa\)</span> and the width
-<span class="math inline">\(\max(d, m s)\)</span> of the ramp: at least
-the absolute <code>width</code> <span class="math inline">\(d\)</span>,
-default 0, and at least the <code>margin</code> <span class="math inline">\(m\)</span> relative to the scale, default <span class="math inline">\(10^{-6}\)</span>, the precision of the
-eigenvalues. The term is zero on a root whose leading real part lies
-below <span class="math inline">\(\lambda_0\)</span>, however slowly a
-perturbation decays there. Each eigenvalue whose real part reaches <span class="math inline">\(\lambda_{tol}\)</span> adds <span class="math inline">\(\kappa\)</span>, and beyond, the term grows
-quadratically. Steady states that agree in the parameters, resting
-states and start values they read count once. For a simple eigenvalue
-with right and left eigenvectors <span class="math inline">\(u_k\)</span>, <span class="math inline">\(v_k\)</span> of <span class="math inline">\(J\)</span>, <span class="math inline">\(v_k^{\mathsf H} u_k \ne 0\)</span>, and (4),</p>
+<p>with weight <span class="math inline">\(\kappa\)</span>, the absolute
+<code>width</code> <span class="math inline">\(d\)</span> of the ramp
+and the <code>margin</code> <span class="math inline">\(m\)</span>
+relative to the largest eigenvalue modulus <span class="math inline">\(s\)</span>. The term is zero where all real parts
+lie below <span class="math inline">\(\lambda_0\)</span>, and an
+eigenvalue that reaches <span class="math inline">\(\lambda_{tol}\)</span> adds <span class="math inline">\(\kappa\)</span>. With the right and left
+eigenvectors <span class="math inline">\(u_k\)</span>, <span class="math inline">\(v_k\)</span> of a simple eigenvalue and (4), the
+gradient follows from</p>
 <p><span class="math display">\[
   \frac{\mathrm{d}\lambda_k}{\mathrm{d}p}
   = \frac{v_k^{\mathsf H} \bigl(\partial_p J + \partial_x J\,
 \mathrm{d}x^*/\mathrm{d}p\bigr) u_k}
-         {v_k^{\mathsf H} u_k},
+         {v_k^{\mathsf H} u_k} ,
   \tag{6}
 \]</span></p>
-<p>and <span class="math inline">\(s = |\lambda_m|\)</span>, <span class="math inline">\(\lambda_m\)</span> the eigenvalue of largest
-modulus, has the derivative</p>
-<p><span class="math display">\[\frac{\mathrm{d}s}{\mathrm{d}p} =
-\frac{\mathrm{Re}(\bar\lambda_m\, \mathrm{d}\lambda_m /
-\mathrm{d}p)}{s}\]</span></p>
-<p>by (6), continuous except where the eigenvalue of largest modulus
-changes. Eigenvalues that coincide within the error of the eigenvalues,
-as a defective double eigenvalue of a chain of states with equal rates,
-have no derivative each; each takes the mean <span class="math inline">\(\mathrm{tr}(P\, \mathrm{d}J/\mathrm{d}p) /
-n_c\)</span> over the cluster of <span class="math inline">\(n_c\)</span> eigenvalues with spectral projector
-<span class="math inline">\(P\)</span>, which is (6) for a simple
-eigenvalue and exact for a cluster that stays degenerate. Where two real
-eigenvalues on the ramp meet and become a complex pair, the derivatives
-of both diverge and the gradient of (5) has a kink. Both need
-<code>Pimpl(derivMode = "forward-forward")</code>. The term is a model
-assumption, not data: profiles with <code>stop = "data"</code> and
-likelihood ratios leave it out.</p>
-<p>The Gauss-Newton Hessian of (5),</p>
-<p><span class="math display">\[\begin{aligned}
-&amp;2 \sum_{k \,:\, \mathrm{Re}\,\lambda_k &gt; \lambda_0}
-  \frac{\mathrm{d} \rho_k}{\mathrm{d}p} \frac{\mathrm{d}
-\rho_k}{\mathrm{d}p}^{\mathsf T}, \\
-&amp;\frac{\mathrm{d} \rho_k}{\mathrm{d}p} = \frac{3}{2} \sqrt{\kappa}\,
-\min(r_k, 1)^{1/2}\,
-  \frac{\mathrm{d} r_k}{\mathrm{d}p},
-\end{aligned} \tag{7}\]</span></p>
-<p>vanishes at the onset with the term and the gradient and is
-continuous at <span class="math inline">\(r_k = 1\)</span>. Outside the
-ramp the term and (7) vanish, so the model of a trust-region step sees
-the boundary only from within the ramp; on a ramp narrow against the
-change of <span class="math inline">\(\mathrm{Re}\,\lambda_k\)</span>
-over a step, the steps cross it and are rejected, and the iterates creep
-along the boundary. A <code>width</code> <span class="math inline">\(d\)</span> in the units of the rates, wide against
-that change, avoids it and leaves a resting state untouched whose
-slowest mode decays faster than <span class="math inline">\(d\)</span>;
-the ramp then does not move with <span class="math inline">\(s\)</span>.
-A ramp <span class="math inline">\(m s\)</span> wide gives <span class="math inline">\(r_k\)</span> as accurate as the root relative to
-that width. The eigenvalues above the onset, their conditions,
-half-lives and the states with the largest entries of the right
-eigenvectors are the attribute <code>"eigenvalues"</code> of a call of
-the term.</p>
+<p>which requires <code>Pimpl(derivMode = "forward-forward")</code>;
+coinciding eigenvalues enter with their mean real part.</p>
+<p>By default the width of the ramp equals the eigenvalue precision. The
+boundary therefore affects a trust-region step only at a late stage, and
+the iterates can progress slowly along it. A <code>width</code> in the
+units of the rates avoids this and does not affect a resting state whose
+slowest mode decays faster than <span class="math inline">\(d\)</span>.
+The term represents a model assumption rather than data and is excluded
+from profiles with <code>stop = "data"</code> and from likelihood
+ratios.</p>
 </div>
 <div class="section level2">
 <h2 id="analytical-steady-state-constraints">Analytical steady-state constraints<a class="anchor" aria-label="anchor" href="#analytical-steady-state-constraints"></a>
 </h2>
 <p><code><a href="../reference/steadyStates.html">steadyStates()</a></code> solves <span class="math inline">\(f(x,
 p) = 0\)</span> in closed form <span class="citation"><a href="#ref-rosenblatt2016customized">[1]</a>, <a href="#ref-kaschek2019dmod">[2]</a></span>. The <span id="def-balance">balance</span> of state <span class="math inline">\(i\)</span> is the equation <span class="math inline">\(V_i\, \dot x_i = 0\)</span> in amounts, a sum of
-<span id="def-flux-term">flux terms</span> <span class="math inline">\(S_{ri} V_{c(r)} v_r\)</span>, so that a quantity
-conserved across compartments is a dependent balance. First, a state
-whose balance is linear in the state, with all terms of the state on one
-side, is solved from that balance, influx over outflux rate, unless the
-rate constants of the solution leave a <span id="def-cycle">cycle</span>
-without a <span id="def-cut">cut</span>. A cycle is a closed path of the
-graph of states with an edge from each state to every state in the
-balance of that state; a cut is a state on a cycle that stays a free
-parameter. The states of conserved quantities are left to the cuts. Then
-the cycles are cut, each at a state of a conserved quantity, which stays
-free, or at a state whose balance is solved for a rate constant common
-to the flux terms of one side. The cuts are ranked as by <span class="citation"><a href="#ref-rosenblatt2016customized">[1]</a></span>:
-conserved quantities first, then sides whose flux terms occur in no
-other balance, fewer balances changed, fewer terms, more cycles through
-the state. Then each unknown, a state or a kinetic parameter, is solved
-from a combination of balances such that the solution is a ratio of sums
-of positive terms; the unknown a balance is solved for is the <span id="def-pivot">pivot</span>. The solution is thus positive for positive
-parameters, also with <code>solveQuadratic = TRUE</code>, which takes
-the positive root of a balance quadratic in the state. A state whose
-balance is spent on a kinetic parameter stays free, as the parameter of
-the steady-state value of the state. States that are zero in every
-steady state are set to 0. A conserved quantity keeps one state free.
-Volumes are never solved for.</p>
-<p>Only if no solution of this form exists, a side whose flux terms have
-separate rate constants <span class="math inline">\(k_0, \dots,
-k_m\)</span> is a cut as well. The fluxes <span class="math inline">\(v_j\)</span> of the side get free ratios <span class="math inline">\(r_{x,j} = v_j / v_0 &gt; 0\)</span>, named
-<code>r_&lt;state&gt;_&lt;j&gt;</code>; <span class="math inline">\(k_0\)</span> is solved, each <span class="math inline">\(k_j\)</span> follows from <span class="math inline">\(r_{x,j}\)</span> and <span class="math inline">\(k_0\)</span>. The ratios are new parameters of the
-transformation.</p>
+<span id="def-flux-term">flux terms</span> <span class="math inline">\(S_{ri} V_{c(r)} v_r\)</span>. The balances are
+solved in three steps:</p>
+<ol style="list-style-type: decimal">
+<li>A state whose balance is linear in the state is solved from that
+balance, influx over outflux rate, unless this leaves a <span id="def-cycle">cycle</span> without a cut. A cycle is a closed path of
+the graph with an edge from each state to every state in the balance of
+that state.</li>
+<li>Every cycle is assigned a <span id="def-cut">cut</span>, a state
+that remains a free parameter: a state of a conserved quantity, or a
+state whose balance is solved for a rate constant instead.</li>
+<li>Each remaining unknown, the <span id="def-pivot">pivot</span>, is
+solved from a combination of balances such that the solution is a ratio
+of sums of positive terms.</li>
+</ol>
+<p>The solution is thus positive for positive parameters. One state per
+conserved quantity remains free, states that are zero in every steady
+state are set to 0, and volumes are never solved for. Where no solution
+of this form exists, ratios of the fluxes on one side of a balance,
+<code>r_&lt;state&gt;_&lt;j&gt;</code>, become new parameters of the
+transformation; if this does not yield a solution either,
+<code><a href="../reference/steadyStates.html">steadyStates()</a></code> returns <code>0</code>.</p>
 <p>The result, one equation per solved unknown, replaces identity
 entries of a <span id="def-parameter-transformation">parameter
 transformation</span>, the map from outer to inner parameters that
@@ -356,25 +294,16 @@ inputs, held at zero</td>
 <td><code>solveQuadratic</code></td>
 <td>allow the positive root of a quadratic balance</td>
 </tr>
-<tr class="even">
-<td><code>file</code></td>
-<td>save the result with <code><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS()</a></code>
-</td>
-</tr>
 </tbody>
 </table>
-<p>Without a solution of this form, <code><a href="../reference/steadyStates.html">steadyStates()</a></code> returns
-<code>0</code>. The solver is a Python module (numpy, sympy, scipy)
-called through reticulate.</p>
-<p><code><a href="../reference/P.html">P()</a></code> or <code><a href="../reference/Pexpl.html">Pexpl()</a></code> evaluate the closed form
-explicitly with symbolic derivatives: no root search, no convergence
-failure, no solver tolerance in the objective, one parameter less per
+<p><code><a href="../reference/P.html">P()</a></code> and <code><a href="../reference/Pexpl.html">Pexpl()</a></code> evaluate the closed form
+explicitly. This avoids the root search, convergence failures and a
+solver tolerance in the objective, and eliminates one parameter per
 solved equation. Rosenblatt et al. report more reliable and faster
 optimization than with common numerical implementations <span class="citation"><a href="#ref-rosenblatt2016customized">[1]</a></span>.
-<code><a href="../reference/steadyStates.html">steadyStates()</a></code> does not test stability;
-<code><a href="../reference/Pimpl.html">Pimpl()</a></code> does (<a href="#stability">Stability</a>).
-<code><a href="../reference/Pimpl.html">Pimpl()</a></code> is needed where no closed form of positive sums
-exists.</p>
+<code><a href="../reference/steadyStates.html">steadyStates()</a></code> does not test stability. This test is
+performed by <code><a href="../reference/Pimpl.html">Pimpl()</a></code>, which is also required where no
+closed form of positive sums exists.</p>
 <p>Reference: <code><a href="../reference/conservedQuantities.html">conservedQuantities()</a></code>, <code><a href="../reference/Pimpl.html">Pimpl()</a></code>,
 <code><a href="../reference/steadyStates.html">steadyStates()</a></code>, <code><a href="../reference/constraintStability.html">constraintStability()</a></code></p>
 </div>

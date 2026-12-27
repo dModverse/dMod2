@@ -21,7 +21,7 @@ parameter uncertainty is assessed by profile likelihoods."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,8 +29,7 @@ parameter uncertainty is assessed by profile likelihoods."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -63,19 +62,6 @@ parameter uncertainty is assessed by profile likelihoods."></head><body>
     <li><a class="dropdown-item" href="../articles/methods-sparsity-priors.html">Sparsity priors</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
-  </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -117,13 +103,13 @@ their <code>cores</code> argument. Default 1.</p></dd>
 <dt><code>dMod2.outdir</code></dt>
 <dd><p>Directory the model constructors such as
 <code><a href="odemodel.html">odemodel()</a></code>, <code><a href="Y.html">Y()</a></code> and <code><a href="P.html">P()</a></code> write their sources and shared objects
-to, and where <code><a href="distributedComputing.html">distributedComputing()</a></code> looks for model files when the
-input objects name none. Default the working directory.</p></dd>
+to, and in which <code><a href="distributedComputing.html">distributedComputing()</a></code> searches for model files if
+the input objects name none. Default the working directory.</p></dd>
 
 <dt><code>dMod2.evaluation</code></dt>
 <dd><p><code>"C++"</code> evaluates the objectives of <code><a href="normL2.html">normL2()</a></code>,
 with their predictions and the random-effects fits of <code><a href="em.html">em()</a></code> built on
-them, in C++ per condition where the model allows it (see Details of
+them, in C++ per condition where the model is supported (see Details of
 <code><a href="normL2.html">normL2()</a></code>); <code>"R"</code> evaluates every model through the function objects
 in R. Default <code>"C++"</code>.</p></dd>
 
@@ -162,7 +148,7 @@ Data and objectives: <code><a href="datalist.html">as.datalist()</a></code>, <co
 Fitting and uncertainty: <code><a href="trust.html">trust()</a></code>, <code><a href="mstrust.html">mstrust()</a></code>, <a href="profile.html">profile()</a>,
 <code><a href="plotProfile.html">plotProfile()</a></code>. Exchange formats: <code><a href="importPEtab.html">importPEtab()</a></code>, <code><a href="exportPEtab.html">exportPEtab()</a></code>.
 Identifiability: <code><a href="symmetryDetection.html">symmetryDetection()</a></code>.
-Articles: <a href="https://dmodverse.github.io/dMod2/articles/dMod2.html">Get started</a>,
+Articles: <a href="https://dmodverse.github.io/dMod2/articles/guide-model.html">Guide</a>,
 <a href="https://dmodverse.github.io/dMod2/articles/installation.html">Installation and troubleshooting</a>.</p></div>
     </div>
     <div class="section level2">

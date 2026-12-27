@@ -14,7 +14,7 @@ returned by [`Xs()`](https://dmodverse.github.io/dMod2/reference/Xs.md),
 [`Xf()`](https://dmodverse.github.io/dMod2/reference/Xf.md) consist of
 prediction frames. A custom prediction function (see `P2X` in
 [`prdfn()`](https://dmodverse.github.io/dMod2/reference/prdfn.md))
-returns one.
+returns a prediction frame.
 
 ## Usage
 
@@ -26,7 +26,7 @@ prdframe(prediction = NULL, deriv = NULL, deriv2 = NULL, parameters = NULL)
 
 - prediction:
 
-  numeric matrix of model predictions. Default `NULL` gives an empty
+  numeric matrix of model predictions. Default `NULL` yields an empty
   matrix.
 
 - deriv:

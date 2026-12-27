@@ -160,7 +160,8 @@ parameter transformations, concatenation and direct sum.
 
 ## Structural identifiability
 
-Symmetries of ODE models by the Python package symident.
+Symmetry detection and reduction of ODE models with the Python package
+symident.
 
 - [`symmetryDetection()`](https://dmodverse.github.io/dMod2/reference/symmetryDetection.md)
   : Structural Non-Identifiabilities of an ODE Model
@@ -173,7 +174,7 @@ Symmetries of ODE models by the Python package symident.
 
 ## Likelihood and prior
 
-Likelihoods of the data, priors and constraints, sums of objectives.
+Data likelihoods, priors, constraints and sums of objectives.
 
 - [`normL2()`](https://dmodverse.github.io/dMod2/reference/normL2.md) :
   L2 Norm Between Data and Model Prediction
@@ -290,8 +291,8 @@ Likelihoods of the data, priors and constraints, sums of objectives.
 
 ## Mixed effects
 
-Random effects on parameter transformations, fits by marginal likelihood
-and their diagnostics.
+Random effects on parameter transformations, estimation by marginal
+likelihood, and diagnostics.
 
 - [`randomEffects()`](https://dmodverse.github.io/dMod2/reference/randomEffects.md)
   [`print(`*`<randomeffects>`*`)`](https://dmodverse.github.io/dMod2/reference/randomEffects.md)
@@ -344,7 +345,7 @@ and their diagnostics.
 
 ## Alignment
 
-Measurements on unknown scales aligned to common values.
+Alignment of measurements on unknown scales to a common scale.
 
 - [`align()`](https://dmodverse.github.io/dMod2/reference/align.md) :
   Fit an alignment model
@@ -386,7 +387,7 @@ Measurements on unknown scales aligned to common values.
 - [`localNode()`](https://dmodverse.github.io/dMod2/reference/localNode.md)
   [`sshNodes()`](https://dmodverse.github.io/dMod2/reference/localNode.md)
   [`slurmCluster()`](https://dmodverse.github.io/dMod2/reference/localNode.md)
-  : Where distributedComputing() Runs Tasks
+  : Compute Resources for distributedComputing()
 - [`slurmTemplate()`](https://dmodverse.github.io/dMod2/reference/slurmTemplate.md)
   : Job script templates of SLURM clusters
 - [`dMod2Jobs()`](https://dmodverse.github.io/dMod2/reference/dMod2Jobs.md)

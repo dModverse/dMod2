@@ -1,6 +1,6 @@
 # Seed Colors of the dMod2 Palette
 
-The ten qualitative house colors. They are not colorblind-safe, see
+The ten qualitative dMod2 colors. They are not colorblind-safe, see
 [`dMod2_palettes()`](https://dmodverse.github.io/dMod2/reference/dMod2_palettes.md)
 for alternatives.
 
@@ -18,3 +18,9 @@ A character vector of hex color codes.
 
 [dMod2_colors_cb](https://dmodverse.github.io/dMod2/reference/dMod2_colors_cb.md),
 [`dMod2_palette()`](https://dmodverse.github.io/dMod2/reference/dMod2_palette.md)
+
+## Examples
+
+``` r
+barplot(rep(1, length(dMod2_colors)), col = dMod2_colors, border = NA, axes = FALSE)
+```

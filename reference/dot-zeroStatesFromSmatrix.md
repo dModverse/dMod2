@@ -1,26 +1,25 @@
 # Detect states that are structurally zero in steady state
 
 Iterated three-layer test on the stoichiometric matrix of an `eqnlist`,
-the one the steady-state solver of
-[`steadyStates()`](https://dmodverse.github.io/dMod2/reference/steadyStates.md)
-applies:
+identical to the test in the steady-state solver of
+[`steadyStates()`](https://dmodverse.github.io/dMod2/reference/steadyStates.md):
 
-1.  *Neg-only column*: only outflux, must be zero at SS.
+1.  *Neg-only column*: only outflux, the state is zero at steady state.
 
 2.  *Pos-only column with single-state feeder*: each feeding flux
-    vanishes at SS; if a feeder's rate involves exactly one state, that
-    state must be zero.
+    vanishes at steady state; if the rate of a feeder involves exactly
+    one state, that state is zero.
 
-3.  *Sink cluster (LP)*: subsets whose combined mass leaks monotonically
-    (mass-balance LP via
+3.  *Sink cluster (LP)*: subsets whose combined mass decreases
+    monotonically (mass-balance LP via
     [`lpSolve::lp`](https://rdrr.io/pkg/lpSolve/man/lp.html)).
 
 For each zero-state the column is dropped, the state symbol is
-substituted by `"0"` in remaining rates, structurally-zero reactions are
-removed, and detection re-runs (removals can expose new zero-states). A
-state that some reaction changes but none is left to change, outside
-every conserved moiety, rests: the steady state leaves the value of such
-a state free.
+substituted by `"0"` in the remaining rates and structurally zero
+reactions are removed. The detection is repeated, since removals can
+yield new zero-states. A state whose reactions have all been removed and
+that is not part of a conserved moiety is a resting state; the steady
+state does not determine the value.
 
 ## Usage
 

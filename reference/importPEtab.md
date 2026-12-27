@@ -37,8 +37,8 @@ importPEtab(
 
 - compile:
 
-  Logical. If `TRUE` (default), the generated sources are compiled.
-  `FALSE` leaves them uncompiled for inspection.
+  Logical. If `TRUE` (default), the generated sources are compiled. With
+  `FALSE` they are only written, for inspection.
 
 - cores:
 
@@ -58,29 +58,30 @@ importPEtab(
   [`Y()`](https://dmodverse.github.io/dMod2/reference/Y.md) and
   [`P()`](https://dmodverse.github.io/dMod2/reference/P.md): `"forward"`
   (default), `"reverse"`, `c("forward", "reverse")` or `"none"`.
-  `"reverse"` and `"none"` need `backend = "cppDE"` or `"Sundials"`;
-  with `"none"` the objective has to be called with `deriv = FALSE`.
-  First order only.
+  `"reverse"` and `"none"` require `backend = "cppDE"` or `"Sundials"`;
+  with `"none"` the objective must be called with `deriv = FALSE`. First
+  order only.
 
 - options, optionsSens:
 
   Lists passed to
   [`Xs()`](https://dmodverse.github.io/dMod2/reference/Xs.md): the
   solver options of every solve and their overrides for the solves with
-  sensitivities. Default `NULL`, the backend's defaults.
+  sensitivities. Default `NULL`, the defaults of the backend.
 
 - sparse:
 
-  `NULL` (default) lets the cppDE or Sundials backend choose a sparse
-  (KLU) or dense linear solver; `TRUE` or `FALSE` sets it.
+  `TRUE` or `FALSE` selects a sparse (KLU) or dense linear solver; with
+  `NULL` (default) the cppDE or Sundials backend selects it.
 
 - stability:
 
-  If `TRUE` (default), a problem with preequilibration gets a
+  If `TRUE` (default), `obj` of a problem with preequilibration includes
+  a
   [`constraintStability()`](https://dmodverse.github.io/dMod2/reference/constraintStability.md)
-  term per steady state in `obj`, zero on a stable one away from the
-  stability boundary; the steady states are then built with second
-  derivatives. `FALSE` leaves the term out.
+  term per steady state, which is zero for a stable steady state away
+  from the stability boundary. The steady states are then built with
+  second derivatives. With `FALSE` the term is omitted.
 
 - outdir:
 
@@ -96,13 +97,14 @@ A list of class `"petabproblem"` with components `dataList`,
 `stability` is the
 [`constraintStability()`](https://dmodverse.github.io/dMod2/reference/constraintStability.md)
 term in `obj`, or `NULL`. With several models, `reactions`, `odemodel`,
-`g`, `x` and `p` are lists by model id. `obj` has the PEtab fixed
-parameters set; `bestfit` is the PEtab `nominalValue` of each estimated
+`g`, `x` and `p` are lists by model id. The PEtab fixed parameters are
+set in `obj`; `bestfit` is the PEtab `nominalValue` of each estimated
 parameter on the PEtab `parameterScale`, with the scales in the
 attribute `"petab_scales"`, and `parlower` and `parupper` are the bounds
-on that scale. The attribute `"petab_meta"` of the list holds what
-[`exportPEtabObject()`](https://dmodverse.github.io/dMod2/reference/exportPEtabObject.md)
-needs, among it the fixed parameters as `fixed`, on the linear scale.
+on that scale. The attribute `"petab_meta"` of the list contains the
+information required by
+[`exportPEtabObject()`](https://dmodverse.github.io/dMod2/reference/exportPEtabObject.md),
+including the fixed parameters as `fixed`, on the linear scale.
 
 ## Details
 

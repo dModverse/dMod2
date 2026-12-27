@@ -22,7 +22,7 @@ as.eqnvec(x, ...)
 
 - ...:
 
-  for the `eqnlist` method, arguments going to
+  for the `eqnlist` method, arguments passed to
   [`getFluxes()`](https://dmodverse.github.io/dMod2/reference/getFluxes.md),
   e.g. `type`; otherwise not used.
 

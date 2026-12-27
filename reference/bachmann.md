@@ -40,7 +40,7 @@ A data frame with 541 rows and 11 columns:
 - `ActD`:
 
   1 where actinomycin D was added, else 0. The PEtab copy of the problem
-  codes it the other way round.
+  uses the inverse coding.
 
 - `CISoe`, `SOCS3oe`, `SHP1oe`:
 
@@ -59,7 +59,7 @@ the package, see
 ## See also
 
 The example project [JAK2-STAT5 signaling (Bachmann
-2011)](https://dmodverse.github.io/dMod2/articles/bachmannMSB2011.html)
+2011)](https://github.com/dModverse/dMod2/tree/master/examples/bachmannMSB2011)
 builds and fits the model.
 
 ## Examples

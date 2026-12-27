@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -72,21 +71,6 @@
     <li><a class="dropdown-item" href="../articles/methods-sparsity-priors.html">Sparsity priors</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
-  </ul>
-</li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
@@ -127,59 +111,61 @@ mixed-effects models</a>.</p>
 <h2 id="marginal-likelihood">Marginal likelihood<a class="anchor" aria-label="anchor" href="#marginal-likelihood"></a>
 </h2>
 <p>A <span id="def-group">group</span> is the unit that shares one draw
-of the random effects, for example a subject or a gel, and holds one or
-several conditions. Group <span class="math inline">\(i\)</span> of
+of the random effects, for example a subject or a gel, and comprises one
+or several conditions. Group <span class="math inline">\(i\)</span> of
 <span class="math inline">\(G\)</span> has <span id="def-random-effect">random effects</span> <span class="math inline">\(\eta_i \in \mathbb{R}^K\)</span>, the unobserved
-deviations of the group from the population, integrated out of the
-likelihood, inner parameters <span class="math inline">\(\phi_i =
-h(\theta, \eta_i)\)</span> and the observation model</p>
+deviations of the group from the population, which are integrated out of
+the likelihood. With the inner parameters <span class="math inline">\(\phi_i = h(\theta, \eta_i)\)</span>, the
+observation model is</p>
 <p><span class="math display">\[\begin{aligned}
 y_{ij} &amp;= g\bigl(x(t_{ij};\, \phi_i)\bigr) + \varepsilon_{ij}, \\
 \varepsilon_{ij} &amp;\sim \mathcal{N}\bigl(0, \sigma^2(\phi_i,
 t_{ij})\bigr), \qquad \eta_i \sim \mathcal{N}(0, \Omega),
 \end{aligned} \tag{1}\]</span></p>
 <p>with <span id="def-omega"><span class="math inline">\(\Omega\)</span></span> the covariance matrix of
-the random effects, <span id="def-population-parameters">population
+the random effects. The <span id="def-population-parameters">population
 parameters</span> <span class="math inline">\(\psi = (\theta, \Omega,
-\sigma)\)</span>, the parameters <code><a href="../reference/em.html">em()</a></code> estimates, and <span id="def-structural-parameters">structural parameters</span> <span class="math inline">\(\theta\)</span>, those that are neither random
+\sigma)\)</span> are the parameters estimated by <code><a href="../reference/em.html">em()</a></code>. The
+<span id="def-structural-parameters">structural parameters</span> <span class="math inline">\(\theta\)</span> are those that are neither random
 effects nor parameters of <span class="math inline">\(\Omega\)</span> or
-the error model, fixed effects included. The log marginal likelihood
-is</p>
+the error model; they include the fixed effects. The log marginal
+likelihood is</p>
 <p><span class="math display">\[\begin{aligned}
 \log L(\psi) &amp;= \sum_{i=1}^G \log L_i(\psi), \\
 L_i(\psi) &amp;= \int p(y_i \mid \eta_i, \psi)\, p(\eta_i \mid \Omega)\,
 \mathrm{d}\eta_i .
 \end{aligned} \tag{2}\]</span></p>
 <p><code><a href="../reference/em.html">em()</a></code> minimizes and reports <span id="def-minus-2-log-l"><span class="math inline">\(-2 \log
-L\)</span></span>; differences of nested fits are likelihood-ratio
-statistics. The integrand is
+L\)</span></span>; differences between nested fits are likelihood-ratio
+statistics. The integrand is specified by
 <code>normL2(data, g * x * p, errmodel = e)</code>, with sensitivities
 in <span class="math inline">\(\eta_i\)</span> by the chain rule, plus
 the prior <span class="math inline">\(\sum_i \eta_i^\top \Omega^{-1}
 \eta_i + G \log \lvert \Omega \rvert\)</span> from
-<code>randomEffects(p)</code>. Conditions without a group add their
-<span class="math inline">\(-2 \log L\)</span> unchanged.
-<code>normT(..., df = 4)</code> gives Student-t residuals.</p>
+<code>randomEffects(p)</code>. Conditions without a group contribute
+their <span class="math inline">\(-2 \log L\)</span> unchanged.
+<code>normT(..., df = 4)</code> specifies Student-t residuals.</p>
 </div>
 <div class="section level2">
 <h2 id="em-algorithm">EM algorithm<a class="anchor" aria-label="anchor" href="#em-algorithm"></a>
 </h2>
 <p>With the <span id="def-posterior">posterior</span> <span class="math inline">\(q_i(\eta_i) = p(\eta_i \mid y_i,
 \psi^{(t)})\)</span>, the distribution of the random effects of a group
-given the data, Jensen’s inequality gives <span class="citation"><a href="#ref-dempster1977maximum">[1]</a></span></p>
+given the data, Jensen’s inequality yields <span class="citation"><a href="#ref-dempster1977maximum">[1]</a></span></p>
 <p><span class="math display">\[\log L_i(\psi) \ge
 \underbrace{\mathbb{E}_{q_i}\bigl[\log p(y_i, \eta_i \mid
 \psi)\bigr]}_{Q_i(\psi \mid \psi^{(t)})} - \mathbb{E}_{q_i}\bigl[\log
 q_i(\eta_i)\bigr], \tag{3}\]</span></p>
 <p>with equality at <span class="math inline">\(\psi =
-\psi^{(t)}\)</span>. EM alternates forming <span class="math inline">\(Q
-= \sum_i Q_i\)</span> and maximizing it, so <span class="math inline">\(\log L\)</span> never decreases; near the optimum
-it converges linearly at the fraction of missing information. <span id="def-ecm">ECM</span> <span class="citation"><a href="#ref-meng1993maximum">[2]</a></span> splits the M-step into
-conditional steps, each over some parameters with the others held, <span id="def-ecme">ECME</span> <span class="citation"><a href="#ref-liu1994ecme">[3]</a></span> takes some of them on the
-likelihood itself: <span class="math inline">\(\Omega\)</span> in closed
-form, structural parameters by optimization. <a href="methods-sparsity-priors.html#hyperparameters">Sparsity priors</a>
-minimizes <span class="math inline">\(-2Q\)</span> instead. The methods
-replace the posterior, which has no closed form, by:</p>
+\psi^{(t)}\)</span>. EM alternates between computing <span class="math inline">\(Q = \sum_i Q_i\)</span> and maximizing it, so that
+<span class="math inline">\(\log L\)</span> never decreases. <span id="def-ecm">ECM</span> <span class="citation"><a href="#ref-meng1993maximum">[2]</a></span> splits the M-step into
+conditional steps, each over a subset of the parameters with the others
+fixed. In <span id="def-ecme">ECME</span> <span class="citation"><a href="#ref-liu1994ecme">[3]</a></span>, some of these steps are
+performed on the likelihood itself: <span class="math inline">\(\Omega\)</span> is updated in closed form from
+<span class="math inline">\(Q\)</span>, the structural parameters by
+optimization of the likelihood. In <a href="methods-sparsity-priors.html#hyperparameters">Sparsity priors</a>,
+<span class="math inline">\(-2Q\)</span> is minimized instead. The
+posterior has no closed form and is replaced as follows:</p>
 <table class="table">
 <colgroup>
 <col width="25%">
@@ -211,15 +197,13 @@ replace the posterior, which has no closed form, by:</p>
 <td><code>"laplaceEM"</code></td>
 <td>Laplace moments, nodes of degree 3</td>
 <td>ECME</td>
-<td>quadrature, level <span class="math inline">\(K + 2\)</span>
-</td>
+<td>quadrature</td>
 </tr>
 <tr class="even">
 <td><code>"saem"</code></td>
 <td>Metropolis draws, averaged</td>
-<td>closed form, averaged Newton</td>
-<td>quadrature, level <span class="math inline">\(K + 2\)</span>
-</td>
+<td>closed form, Newton on the averaged score</td>
+<td>quadrature</td>
 </tr>
 </tbody>
 </table>
@@ -230,16 +214,18 @@ replace the posterior, which has no closed form, by:</p>
 <div class="section level3">
 <h3 id="laplace-approximation">Laplace approximation<a class="anchor" aria-label="anchor" href="#laplace-approximation"></a>
 </h3>
-<p>With</p>
+<p>The approximation is based on</p>
 <p><span class="math display">\[\Phi_i(\eta) = -2 \log p(y_i \mid \eta,
 \psi) - 2 \log p(\eta \mid \Omega) - K \log(2\pi),\]</span></p>
-<p>the prior without the constant of the normal density, the <span id="def-conditional-mode">conditional mode</span> <span class="math inline">\(\hat\eta_i\)</span>, which minimizes <span class="math inline">\(\Phi_i\)</span> and so maximizes the posterior,
-and the Gauss-Newton curvature <span class="math inline">\(H_i\)</span>
-of <span class="math inline">\(\Phi_i\)</span> at <span class="math inline">\(\hat\eta_i\)</span>, Laplace’s approximation of
+<p>where the constant of the normal density of the prior is omitted. The
+<span id="def-conditional-mode">conditional mode</span> <span class="math inline">\(\hat\eta_i\)</span> minimizes <span class="math inline">\(\Phi_i\)</span> and thereby maximizes the
+posterior; <span class="math inline">\(H_i\)</span> is the Gauss-Newton
+curvature of <span class="math inline">\(\Phi_i\)</span> at <span class="math inline">\(\hat\eta_i\)</span>. Laplace’s approximation of
 (2) is <span class="math inline">\(-2 \log L_i \approx
-\Phi_i(\hat\eta_i) + \log \lvert H_i/2 \rvert\)</span>, the constant
-canceling against that of the Gaussian integral. <span id="def-focei">FOCEI</span>, first-order conditional estimation with
-interaction, minimizes</p>
+\Phi_i(\hat\eta_i) + \log \lvert H_i/2
+\rvert\)</span>, where the constant cancels against that of the Gaussian
+integral. <span id="def-focei">FOCEI</span>, first-order conditional
+estimation with interaction, minimizes</p>
 <p><span class="math display">\[F(\psi) = \sum_i \Bigl[
 \Phi_i(\hat\eta_i) + \log \lvert H_i/2 \rvert \Bigr]
 \tag{4}\]</span></p>
@@ -248,86 +234,34 @@ conditions without a group. <span class="math inline">\(\log \lvert
 H_i/2 \rvert\)</span> is the <span id="def-volume-term">volume
 term</span>, the log determinant of the curvature of the posterior.
 <span class="math inline">\(H_i\)</span> includes the derivatives of
-<span class="math inline">\(\sigma\)</span> in <span class="math inline">\(\eta\)</span>, the interaction of FOCEI <span class="citation"><a href="#ref-wang2007derivation">[4]</a>, <a href="#ref-pinheiro1995approximations">[5]</a></span>. <span id="def-conditional-standard-error">Conditional standard errors</span>
-of the modes are the square roots of the diagonal of <span class="math inline">\(2 H_i^{-1}\)</span>. The error has either sign and
-order <span class="math inline">\(1 / n_i\)</span> for <span class="math inline">\(n_i\)</span> data points in the group, with a
-factor that grows with <span class="math inline">\(K\)</span>.</p>
+<span class="math inline">\(\sigma\)</span> with respect to <span class="math inline">\(\eta\)</span>, the interaction of FOCEI <span class="citation"><a href="#ref-wang2007derivation">[4]</a>, <a href="#ref-pinheiro1995approximations">[5]</a></span>. <span id="def-conditional-standard-error">Conditional standard errors</span>
+of the modes are the square roots of the diagonal of <span class="math inline">\(2 H_i^{-1}\)</span>. The error of the
+approximation can have either sign and is of order <span class="math inline">\(1 / n_i\)</span> for <span class="math inline">\(n_i\)</span> data points in the group, with a
+factor that increases with <span class="math inline">\(K\)</span>.</p>
 </div>
 <div class="section level3">
 <h3 id="bilevel-optimization">Bilevel optimization<a class="anchor" aria-label="anchor" href="#bilevel-optimization"></a>
 </h3>
-<p>Each evaluation, in C++:</p>
-<ul>
-<li>
-<strong>Modes.</strong> One trust region per group, Gauss-Newton
-with SR1 correction, started from the last modes moved to first order
-along the outer step, stopped at <code>innerControl$steptol</code>;
-eigenvalue floor <span class="math inline">\(10^{-10}
-\operatorname{tr}(H_i)/K\)</span>; trial points of all groups in one
-batched prediction.</li>
-<li>
-<strong>Gradient.</strong> By the envelope theorem the mode shift
-drops out, <span class="math display">\[\nabla_\psi F = \sum_i
-\nabla_\psi \Phi_i \big|_{\hat\eta_i} + \sum_i \frac{\mathrm{d} \log
-\lvert H_i \rvert}{\mathrm{d}\psi},\]</span> with a Newton correction
-for the gradient left by the inner search.</li>
-<li>
-<strong>Model Hessian.</strong> Gauss-Newton Schur complement <span class="math display">\[\sum_i \bigl[\Phi_i^{\psi\psi} -
-\Phi_i^{\psi\eta} (\Phi_i^{\eta\eta})^{-1}
-\Phi_i^{\eta\psi}\bigr],\]</span> plus the volume-term Hessian with
-second-order sensitivities, plus SR1 from the last three accepted
-gradients.</li>
-<li>
-<strong>Stop.</strong> Model gain below
-<code>trustControl$mtol</code> in the region <code>rmax</code>, or five
-rejected trials flat within <code>ftol</code>.</li>
-<li>
-<strong>Hessian source.</strong> With several groupings the outer
-loop is <code><a href="../reference/trust.html">trust()</a></code>, and <code>trustControl</code> takes the
-arguments of <code><a href="../reference/trust.html">trust()</a></code>, <code>phases</code> among them. A
-handover from Gauss-Newton to BFGS, after 20 iterations or at a stalled
-radius (<a href="methods-trust.html#hessian-phases">Methods &gt; Trust
-region</a>), reaches the optima of Gauss-Newton on the theophylline,
-warfarin and mavoglurant fits of <code>bench/nlme/</code> with more
-iterations and time: the evaluation builds the Gauss-Newton Hessian for
-the modes and the volume term anyway, so a BFGS step costs as much as a
-Gauss-Newton step.</li>
-<li>
-<strong>Sparsity.</strong> <code>sparse = TRUE</code>: the same
-outer loop on sparse outer Hessians, Schur complement and volume term of
-a group local to the parameters of the group, or, where the <span class="math inline">\(n_g\)</span> entries of <span class="math inline">\(\psi\)</span> a group couples satisfy <span class="math inline">\(n_g^2 &gt; k\, n_\psi\)</span> with <span class="math inline">\(n_\psi\)</span> the number of entries of <span class="math inline">\(\psi\)</span>, as a low-rank part of rank <span class="math inline">\(k\)</span>: <span class="math inline">\(k =
-K\)</span> for the Schur complement, <span class="math inline">\(k = 2K
-+ K^2\)</span> for the volume term.</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="group-kernel">Group kernel<a class="anchor" aria-label="anchor" href="#group-kernel"></a>
-</h3>
-<p>One C++ kernel evaluates all groups at once: the modes, the local
-model of each group and the integral on it. At the mode,</p>
-<p><span class="math display">\[\Phi_i(\hat\eta_i + \delta) \approx
-\Phi_i(\hat\eta_i) + g_i^\top \delta + \tfrac12 \delta^\top H_i
-\delta,\]</span></p>
-<p><span class="math inline">\(g_i\)</span> the gradient the inner
-search leaves. The block <span class="math inline">\(H_{NN}\)</span> of
-the normal random effects is factored once; eliminating it gives the
-outer model, <span class="math inline">\(\Phi_i^{\psi\psi} -
-\Phi_i^{\psi N} H_{NN}^{-1}
-\Phi_i^{N\psi}\)</span>, and the curvature <span class="math inline">\(H_{LL} - H_{LN} H_{NN}^{-1} H_{NL}\)</span> left
-on the other coordinates <span class="math inline">\(L\)</span>. An
-integrator maps the local model to the term <span class="math inline">\(-2 \log L_i - \Phi_i(\hat\eta_i)\)</span> and to
-the derivative <span class="math inline">\(W_i\)</span> of the term in
-<span class="math inline">\(H_i\)</span>, which the volume derivative
-(5) contracts with <span class="math inline">\(\mathrm{d} H_i /
-\mathrm{d}\psi\)</span>. FOCEI is Laplace on the normal block: the term
-<span class="math inline">\(\log \lvert H_{NN}/2 \rvert\)</span> and
-<span class="math inline">\(W_i = H_{NN}^{-1}\)</span>.</p>
+<p>The inner problem determines the modes <span class="math inline">\(\hat\eta_i(\psi)\)</span> by one trust region per
+group; the outer problem minimizes <span class="math inline">\(F\)</span> over <span class="math inline">\(\psi\)</span> by a <a href="methods-trust.html">trust region</a>. At the modes, <span class="math inline">\(\partial \Phi_i / \partial \eta = 0\)</span>, so
+that the shift of the modes does not contribute to the derivative of
+<span class="math inline">\(\Phi_i\)</span>,</p>
+<p><span class="math display">\[\nabla_\psi F = \sum_i \frac{\partial
+\Phi_i}{\partial \psi} \Big|_{\hat\eta_i}
+  + \sum_i \frac{\mathrm{d} \log \lvert H_i \rvert}{\mathrm{d}\psi} .
+\tag{5}\]</span></p>
+<p>The model Hessian is the Gauss-Newton Schur complement <span class="math inline">\(\sum_i \bigl[\Phi_i^{\psi\psi} - \Phi_i^{\psi\eta}
+(\Phi_i^{\eta\eta})^{-1} \Phi_i^{\eta\psi}\bigr]\)</span>, where
+superscripts denote second derivatives, plus the curvature of the volume
+term. The argument <code>sparse</code> of <code><a href="../reference/em.html">em()</a></code> determines
+whether it is stored as a sparse matrix.</p>
 </div>
 <div class="section level3">
 <h3 id="volume-term">Volume term<a class="anchor" aria-label="anchor" href="#volume-term"></a>
 </h3>
-<p>For Gauss-Newton <span class="math inline">\(H_i\)</span>, from
-second-order sensitivities,</p>
+<p>The derivative of the volume term requires second-order
+sensitivities, since <span class="math inline">\(H_i\)</span> contains
+first-order sensitivities and also depends on <span class="math inline">\(\psi\)</span> through the mode,</p>
 <p><span class="math display">\[\begin{aligned}
 \frac{\mathrm{d} \log \lvert H_i \rvert}{\mathrm{d} \psi_k}
 &amp;= \operatorname{tr}\Bigl(H_i^{-1} \frac{\partial H_i}{\partial
@@ -336,8 +270,8 @@ second-order sensitivities,</p>
 H_i}{\partial \eta_l}\Bigr) \frac{\mathrm{d} \hat\eta_l}{\mathrm{d}
 \psi_k}, \\
 \frac{\mathrm{d}\hat\eta}{\mathrm{d}\psi} &amp;=
--(\Phi_i^{\eta\eta})^{-1} \Phi_i^{\eta\psi},
-\end{aligned} \tag{5}\]</span></p>
+-(\Phi_i^{\eta\eta})^{-1} \Phi_i^{\eta\psi} .
+\end{aligned} \tag{6}\]</span></p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -361,137 +295,116 @@ third-order terms</td>
 </tr>
 <tr class="odd">
 <td><code>secondOrderCorrection = FALSE</code></td>
-<td>derivative dropped; biased estimates</td>
+<td>derivative omitted; biased estimates</td>
 </tr>
 </tbody>
 </table>
-<p>Where the model is built with <code>"forward-forward"</code>, the
-reported Hessian has the exact Schur complement and the curvature of the
-volume term without third-order sensitivities, as <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>
-states. For <span class="math inline">\(\sigma\)</span> depending on
-<span class="math inline">\(\eta\)</span>, quadrature gives better
-standard errors of <span class="math inline">\(\Omega\)</span>.</p>
+<p>The reported Hessian omits the third-order terms, as stated by
+<code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>. For <span class="math inline">\(\sigma\)</span>
+depending on <span class="math inline">\(\eta\)</span>, quadrature
+yields more accurate standard errors of <span class="math inline">\(\Omega\)</span>.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="adaptive-sparse-grid-quadrature">Adaptive sparse-grid quadrature<a class="anchor" aria-label="anchor" href="#adaptive-sparse-grid-quadrature"></a>
 </h2>
-<p>Laplace biases <span class="math inline">\(\Omega\)</span> for skewed
-posteriors, as for oral doses sampled near absorption. The cubature</p>
+<p>The Laplace approximation yields biased estimates of <span class="math inline">\(\Omega\)</span> for skewed posteriors, for example
+for oral doses sampled near absorption. The cubature</p>
 <p><span class="math display">\[\int e^{-\Phi_i/2}\, \mathrm{d}\eta
 \approx \sum_b W_b\, e^{-\Phi_i(\eta_b)/2}\]</span></p>
-<p>removes that error level by level. It combines the nested
-Genz-Keister rules <span class="citation"><a href="#ref-genz1996fully">[6]</a></span>, 1, 3, 9, 19 and 35 points
-exact to degree 1, 5, 15, 29 and 51, by the <span id="def-smolyak">Smolyak</span> <span id="def-sparse-grid">sparse
+<p>removes this error successively with increasing level. It combines
+the nested one-dimensional Genz-Keister rules <span class="citation"><a href="#ref-genz1996fully">[6]</a></span> by the <span id="def-smolyak">Smolyak</span> <span id="def-sparse-grid">sparse
 grid</span> <span class="citation"><a href="#ref-smolyak1963quadrature">[7]</a>, <a href="#ref-heiss2008likelihood">[8]</a></span>, a sum of tensor products
-of one-dimensional rules with far fewer nodes than the full tensor
-grid,</p>
+with far fewer nodes than the full tensor grid,</p>
 <p><span class="math display">\[A(L, K) = \sum_{\lvert \mathbf{i} \rvert
 \le L} \Delta^{i_1} \otimes \cdots \otimes \Delta^{i_K},
-\tag{6}\]</span></p>
-<p><span class="math inline">\(\Delta^l\)</span> the difference of the
-one-dimensional rules of levels <span class="math inline">\(l\)</span>
-and <span class="math inline">\(l - 1\)</span>. <span id="def-level">Level</span> <span class="math inline">\(L\)</span>, the
-bound on the sum <span class="math inline">\(\lvert \mathbf{i}
-\rvert\)</span> of the one-dimensional levels, is exact for total degree
-<span class="math inline">\(2(L - K) + 1\)</span> against the Gaussian,
-with nodes polynomial in <span class="math inline">\(K\)</span> (for
-<span class="math inline">\(K = 3\)</span>, levels 3 to 7 have 1, 7, 19,
-45, 117); level <span class="math inline">\(K\)</span> is the single
-Laplace node. The grid sits on the FOCEI Gaussian <span class="math inline">\(\mathcal{N}(\hat\eta_i, 2 H_i^{-1})\)</span> and
-moves with <span class="math inline">\(\psi\)</span> <span class="citation"><a href="#ref-clausen2009maximum">[9]</a></span>.
-Negative weights make <span class="math inline">\(\log L_i\)</span> a
-signed log-sum-exp; a nonpositive sum, an unresolved posterior, fails
-the evaluation, naming the group. The gradient is the quadrature of the
-exact gradient of <span class="math inline">\(\log L_i\)</span> on the
-current nodes (Fisher’s identity), the Hessian follows by Louis’
-identity from data Hessians per node that are exact where the model is
-built with <code>"forward-forward"</code> and Gauss-Newton otherwise;
-the move of the grid with <span class="math inline">\(\psi\)</span> is
-not differentiated.</p>
-<p><code>method = "quadrature"</code> starts from the converged FOCEI
-fit and alternates:</p>
+\tag{7}\]</span></p>
+<p>where <span class="math inline">\(\Delta^l\)</span> is the difference
+of the one-dimensional rules of levels <span class="math inline">\(l\)</span> and <span class="math inline">\(l -
+1\)</span>. <span id="def-level">Level</span> <span class="math inline">\(L\)</span>, the bound on the sum <span class="math inline">\(\lvert \mathbf{i} \rvert\)</span> of the
+one-dimensional levels, is exact for total degree <span class="math inline">\(2(L - K) + 1\)</span> against the Gaussian. Level
+<span class="math inline">\(K\)</span> corresponds to the single Laplace
+node; for <span class="math inline">\(K = 3\)</span>, levels 3 to 7
+comprise 1, 7, 19, 45 and 117 nodes.</p>
+<p>The grid of a group is initialized at the FOCEI Gaussian <span class="math inline">\(\mathcal{N}(\hat\eta_i, 2 H_i^{-1})\)</span> <span class="citation"><a href="#ref-clausen2009maximum">[9]</a></span> and is
+recentered at the posterior mean and covariance computed from it <span class="citation"><a href="#ref-naylor1982applications">[10]</a></span>,
+at most <code>maxRecenter</code> times. A skewed or curved posterior is
+thereby integrated where the probability mass is located. The gradient
+of <span class="math inline">\(\log L_i\)</span> is the quadrature of
+the gradient at the nodes (Fisher’s identity). The Hessian is computed
+by Louis’ identity. It is exact where the model is built with
+<code>"forward-forward"</code> or
+<code>c("reverse", "forward-reverse")</code>; otherwise, Gauss-Newton
+Hessians of the data term are used.</p>
+<p><code>method = "quadrature"</code> is initialized at the converged
+FOCEI fit and iterates the following steps:</p>
 <ul>
 <li>
-<strong>Rebuild.</strong> Grids at the current <span class="math inline">\(\psi\)</span>, refined dimension-adaptively <span class="citation"><a href="#ref-gerstner2003dimension">[10]</a></span>
-from the union of the grid of the stage level and the grid of the last
-rebuild, so a grid never shrinks. The grid is a downward closed set of
-multi-indices <span class="math inline">\(\mathbf{i}\)</span>, the sum
-(6) over it; the forward neighbors that keep the set downward closed are
-evaluated, and their sum, the change of <span class="math inline">\(\log
-L_i\)</span> they would make, estimates the error <span class="math inline">\(2 \lvert \log L_i^{+} - \log L_i \rvert\)</span>.
-While it exceeds <code>tol</code> over the number of groups, the
-neighbor of largest term joins the set and the neighbors of that index
-are evaluated, so the grid grows only in the directions in which <span class="math inline">\(e^{-\Phi_i/2}\)</span> departs from the Gaussian.
-Refinements beyond <code>maxNodes</code> evaluated nodes per group
-(default 1000) are not made; there the evaluated neighbors join the
-grid, their change is the estimate, and a group above the tolerance is
-capped. With no refinement the grid is that of (6); for <span class="math inline">\(K = 20\)</span> levels <span class="math inline">\(K + 1\)</span> to <span class="math inline">\(K +
-3\)</span> have 41, 801 and 10041 nodes.</li>
+<strong>Rebuild.</strong> The grids are constructed at the current
+<span class="math inline">\(\psi\)</span> with dimension-adaptive
+refinement <span class="citation"><a href="#ref-gerstner2003dimension">[11]</a></span>: multi-indices <span class="math inline">\(\mathbf{i}\)</span> are added to a group in the
+directions in which <span class="math inline">\(e^{-\Phi_i/2}\)</span>
+deviates from the Gaussian, until the estimated error of <span class="math inline">\(-2 \log L_i\)</span> is below <code>tol</code>
+divided by the number of groups. A group that reaches
+<code>maxNodes</code> before is reported as capped.</li>
 <li>
-<strong>Step.</strong> Trust region over all parameters on <span id="def-frozen-nodes">frozen nodes</span>: nodes and weights held while
-<span class="math inline">\(\psi\)</span> moves within the step, so the
-quadrature is a smooth function of <span class="math inline">\(\psi\)</span>. <span id="def-fixed-effect">Fixed
-effects</span> are the coefficients of an effect formula, the same for
-all groups. They are <span id="def-mu-referencing">mu-referenced</span>
-where the formula sets <span class="math inline">\(\phi_i = D_i \beta +
-\eta_i\)</span>, <span class="math inline">\(D_i\)</span> the design row
-of the group, so a shift of <span class="math inline">\(\beta\)</span>
-acts as a shift of <span class="math inline">\(\eta_i\)</span>; there
-nodes are frozen in <span class="math inline">\(\phi\)</span>, need no
-sensitivities and hold over larger steps.</li>
+<strong>Step.</strong> A trust region over all parameters is applied
+on <span id="def-frozen-nodes">frozen nodes</span>: nodes and weights
+are fixed while <span class="math inline">\(\psi\)</span> varies within
+the step, so that the quadrature is a smooth function of <span class="math inline">\(\psi\)</span>.</li>
 <li>
-<strong>Stop.</strong> The <span id="def-newton-decrement">Newton
-decrement</span>, the decrease of <span class="math inline">\(-2 \log
-L\)</span> that a Newton step on the rebuilt nodes would make by the
-quadratic model, is below <code>tolDecrement</code>, or <span class="math inline">\(-2 \log L\)</span> rose after a step on unchanged
-levels, so the step lies below what the levels resolve. Either way the
-fit is stationary at the levels reached, capped ones included; it
-returns the iterate of lowest <span class="math inline">\(-2 \log
-L\)</span> on the highest levels, and the stage trace records the
-levels, errors and caps per group.</li>
+<strong>Stop.</strong> The iteration terminates when the <span id="def-newton-decrement">Newton decrement</span>, the decrease of <span class="math inline">\(-2 \log L\)</span> predicted by the quadratic
+model for a Newton step on the rebuilt nodes, is below
+<code>tolDecrement</code>, or when the step is below the resolution of
+the nodes.</li>
 </ul>
-<p>At the estimate, importance sampling (<span class="math inline">\(t_5\)</span> proposal at the mode, shifted lattice
-points) flags groups whose two estimates differ by more than three
-standard errors plus the larger of the level error and <code>tol</code>
-over the number of groups, or with <span id="def-pareto-shape">Pareto
-shape</span> <span class="math inline">\(\hat k\)</span> <span class="citation"><a href="#ref-vehtari2024pareto">[11]</a></span> above
-0.7, <span class="math inline">\(\hat k\)</span> the shape of a
+<p><span id="def-fixed-effect">Fixed effects</span> are the coefficients
+of an effect formula, the same for all groups. They are <span id="def-mu-referencing">mu-referenced</span> where the formula specifies
+<span class="math inline">\(\phi_i = D_i \beta + \eta_i\)</span>, with
+<span class="math inline">\(D_i\)</span> the design row of the group. A
+shift of <span class="math inline">\(\beta\)</span> is then equivalent
+to a shift of <span class="math inline">\(\eta_i\)</span>, and
+mu-referenced fixed effects require no sensitivities of their own.</p>
+<p>As a certificate at the estimate, every <span class="math inline">\(\log L_i\)</span> is estimated independently by
+importance sampling. A group is flagged where the two estimates differ
+by more than the errors of both, or where the <span id="def-pareto-shape">Pareto shape</span> <span class="math inline">\(\hat k\)</span> <span class="citation"><a href="#ref-vehtari2024pareto">[12]</a></span>, the shape of a
 generalized Pareto distribution fitted to the largest importance
-weights; above 0.7 the tail is so heavy that the estimate is
-unreliable.</p>
+weights, exceeds 0.7: the tail of the weights is then so heavy that the
+importance-sampling estimate is unreliable.</p>
 </div>
 <div class="section level2">
 <h2 id="laplace-em">Laplace EM<a class="anchor" aria-label="anchor" href="#laplace-em"></a>
 </h2>
-<p><code>method = "laplaceEM"</code> runs ECME: a trust-region run of at
-most <code>maxCm1Iter</code> (default 30) iterations of the structural
-parameters on the likelihood over frozen nodes of level <span class="math inline">\(K + 1\)</span>, then every <span id="def-block">block</span> of <span class="math inline">\(\Omega\)</span>, the random effects of one ID with
-full covariance and independent of the other blocks, from <span class="math inline">\(S = G^{-1} \sum_i M_i\)</span> with the posterior
-second moments <span class="math inline">\(M_i = \hat\eta_i
-\hat\eta_i^\top + 2 H_i^{-1}\)</span> (modes alone would shrink <span class="math inline">\(\Omega\)</span>). It stops when parameter change
-and extrapolated remaining distance are below <code>epsECM</code>
-(default <code>1e-5</code>), or after <code>maxECM</code> (default 200)
-iterations. Settings come from <code>control$quadrature</code>.</p>
+<p><code>method = "laplaceEM"</code> performs ECME. The structural
+parameters are updated by trust-region steps on the likelihood over
+frozen nodes of level <span class="math inline">\(K + 1\)</span>. Every
+<span id="def-block">block</span> of <span class="math inline">\(\Omega\)</span>, the random effects of one ID with
+full covariance and independent of the other blocks, is computed from
+<span class="math inline">\(S = G^{-1} \sum_i M_i\)</span> with the
+posterior second moments <span class="math inline">\(M_i = \hat\eta_i
+\hat\eta_i^\top + 2 H_i^{-1}\)</span>; the modes alone would
+underestimate <span class="math inline">\(\Omega\)</span>. The fit
+terminates when the parameter change and the extrapolated remaining
+distance are below <code>epsECM</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="saem">SAEM<a class="anchor" aria-label="anchor" href="#saem"></a>
 </h2>
-<p><code>method = "saem"</code> uses posterior draws, with no Gaussian
-assumption and equal cost for any <span class="math inline">\(K\)</span>. <span id="def-saem">Stochastic-approximation EM</span> (SAEM) <span class="citation"><a href="#ref-delyon1999convergence">[12]</a></span>
-averages the sufficient statistics by a Robbins-Monro recursion <span class="citation"><a href="#ref-robbins1951stochastic">[13]</a></span>,</p>
+<p><code>method = "saem"</code> is based on posterior draws and makes no
+Gaussian assumption. It is suited to many random effects and to skewed,
+heavy-tailed or multimodal posteriors <span class="citation"><a href="#ref-kuhn2004coupling">[13]</a></span>. <span id="def-saem">Stochastic-approximation EM</span> (SAEM) <span class="citation"><a href="#ref-delyon1999convergence">[14]</a></span>
+averages the sufficient statistics by a Robbins-Monro recursion <span class="citation"><a href="#ref-robbins1951stochastic">[15]</a></span>,</p>
 <p><span class="math display">\[\begin{aligned}
 s_k &amp;= s_{k-1} + \gamma_k \bigl( S(y, \eta^{(k)}) - s_{k-1} \bigr),
 \\
 \eta^{(k)} &amp;\sim q(\cdot \mid \psi^{(k-1)}), \qquad \psi^{(k)} =
 \hat\psi(s_k),
-\end{aligned} \tag{7}\]</span></p>
+\end{aligned} \tag{8}\]</span></p>
 <p>converging to a stationary point of <span class="math inline">\(\log
-L\)</span> <span class="citation"><a href="#ref-delyon1999convergence">[12]</a>, <a href="#ref-kuhn2004coupling">[14]</a></span>. <span class="math inline">\(\Omega\)</span> follows from <span class="math inline">\(\sum_i \eta_i \eta_i^\top\)</span>, mu-referenced
-fixed effects by generalized least squares, other structural parameters
-from an average of quadratic models at the draws, whose Newton step has
-the <span id="def-marginal-score">marginal score</span>, the gradient of
-<span class="math inline">\(\log L(\psi)\)</span>, as fixed point.</p>
+L\)</span> <span class="citation"><a href="#ref-kuhn2004coupling">[13]</a>, <a href="#ref-delyon1999convergence">[14]</a></span>. <span class="math inline">\(\Omega\)</span> is computed from <span class="math inline">\(\sum_i \eta_i \eta_i^\top\)</span>, mu-referenced
+fixed effects by generalized least squares. The other structural
+parameters are computed by a Newton step on an average of quadratic
+models at the draws. This step vanishes at the zeros of the <span id="def-marginal-score">marginal score</span>, the gradient of <span class="math inline">\(\log L(\psi)\)</span>.</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -503,116 +416,138 @@ the <span id="def-marginal-score">marginal score</span>, the gradient of
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td>draws</td>
-<td>few random-walk Metropolis steps and independence proposals from
-<span class="math inline">\(\mathcal{N}(\hat\eta_i, 1.5 \cdot 2
-H_i^{-1})\)</span> <span class="citation"><a href="#ref-kuhn2004coupling">[14]</a></span>; <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code>
-reproduces</td>
+<td>draws, in every phase</td>
+<td>random-walk Metropolis steps and independence proposals from a
+multivariate Cauchy distribution at the mode, whose tails enable a chain
+to leave a secondary mode</td>
 </tr>
 <tr class="even">
 <td>burn-in</td>
 <td>
-<span class="math inline">\(\gamma_k = 1\)</span>, variances shrink
-at most 5 % per iteration; ends when no parameter drifts over
-<code>window</code>
+<span class="math inline">\(\gamma_k = 1\)</span>, until no
+parameter drifts over <code>window</code> iterations, or
+<code>nBurnin</code>
 </td>
 </tr>
 <tr class="odd">
 <td>averaging</td>
 <td>
-<span class="math inline">\(\gamma_k = k^{-0.7}\)</span>, <span class="math inline">\(k\)</span> counted from the end of burn-in, mean
-of iterates <span class="citation"><a href="#ref-kushner2003stochastic">[15]</a></span>; ends when the
-expected Monte Carlo rise of <span class="math inline">\(-2 \log
-L\)</span> is below <code>mcTol</code>
+<span class="math inline">\(\gamma_k = k^{-0.7}\)</span> over
+<code>2 * window</code> iterations, mean <span class="math inline">\(\bar\psi\)</span> of the later iterates <span class="citation"><a href="#ref-kushner2003stochastic">[16]</a></span>
 </td>
+</tr>
+<tr class="even">
+<td>score</td>
+<td>draws at fixed <span class="math inline">\(\bar\psi\)</span>, Newton
+steps (9)</td>
 </tr>
 </tbody>
 </table>
-<p>SAEM neither forms <span class="math inline">\(\log L\)</span> nor
-raises it in every iteration; <code><a href="../reference/em.html">em()</a></code> reports the quadrature
-of level <span class="math inline">\(K + 2\)</span> with standard errors
-from the quadrature Hessian. SAEM suits many random effects and skewed,
-heavy-tailed or multimodal posteriors <span class="citation"><a href="#ref-kuhn2004coupling">[14]</a></span>.</p>
+<p>In the score phase the mean <span class="math inline">\(\bar
+s\)</span> of the complete-data score over the draws estimates the
+marginal score at <span class="math inline">\(\bar\psi\)</span>
+(Fisher’s identity). With the observed information <span class="math inline">\(I_{\mathrm{obs}}\)</span>, half the Hessian of
+<span class="math inline">\(-2 \log L\)</span> from the adaptive
+quadrature,</p>
+<p><span class="math display">\[\hat\psi = \bar\psi +
+I_{\mathrm{obs}}^{-1} \bar s, \qquad
+\Delta = \bar s^\top I_{\mathrm{obs}}^{-1} \bar s, \qquad
+g = \operatorname{tr}\bigl( I_{\mathrm{obs}}^{-1}
+\operatorname{Cov}(\bar s) \bigr) . \tag{9}\]</span></p>
+<p><span class="math inline">\(\Delta\)</span> is the predicted decrease
+of <span class="math inline">\(-2 \log L\)</span> and <span class="math inline">\(g\)</span> the expected increase due to the Monte
+Carlo error; <span class="math inline">\(\operatorname{Cov}(\bar
+s)\)</span> accounts for the autocorrelation of the draws <span class="citation"><a href="#ref-geyer1992practical">[17]</a></span>. If
+<span class="math inline">\(\Delta\)</span> exceeds the Monte Carlo
+error, <span class="math inline">\(\bar\psi\)</span> is replaced by
+<span class="math inline">\(\hat\psi\)</span> and the draws are
+restarted. The fit has converged when <span class="math inline">\(g\)</span> is below <code>mcTol</code>, <span class="math inline">\(\Delta\)</span> is below <span class="math inline">\(4 \cdot\)</span> <code>mcTol</code>, the draws
+span 50 autocorrelation times and <span class="math inline">\(I_{\mathrm{obs}}\)</span> is positive
+definite.</p>
+<p>SAEM does not compute <span class="math inline">\(\log L\)</span>.
+The reported value is determined by adaptive quadrature at the estimate;
+<span class="math inline">\(I_{\mathrm{obs}}\)</span> and the standard
+errors are computed on grids with one tenth of
+<code>quadrature$tol</code>.</p>
+<div class="section level3">
+<h3 id="nested-groupings">Nested groupings<a class="anchor" aria-label="anchor" href="#nested-groupings"></a>
+</h3>
+<p>With occasions <span class="math inline">\(j\)</span> within subjects
+<span class="math inline">\(i\)</span>, <span class="math inline">\(\phi_{ij} = D_i \beta + \eta_i +
+\kappa_{ij}\)</span>, the integral (2) extends for each subject over
+<span class="math inline">\((\kappa_{i1}, \dots, \kappa_{iJ_i},
+\eta_i)\)</span>, with <span class="math inline">\(J_i\)</span> the
+number of occasions. The data of an occasion depend on <span class="math inline">\((\kappa_{ij}, \eta_i)\)</span> alone, so that the
+occasions are conditionally independent given <span class="math inline">\(\eta_i\)</span>.</p>
+<ul>
+<li>
+<strong>Quadrature.</strong> Nodes that agree in <span class="math inline">\((\kappa_{ij}, \eta_i)\)</span> share the ODE
+solution of the occasion. The standard errors are computed on grids of
+at least level <span class="math inline">\(K + 2\)</span>, exact for the
+fourth moments of a Gaussian posterior.</li>
+<li>
+<strong>SAEM.</strong> The random-walk steps are applied to the
+groupings in turn. Where both act on the same parameter, the shift <span class="math inline">\(\eta_i + \delta_i\)</span>, <span class="math inline">\(\kappa_{ij} - \delta_i\)</span> leaves the
+prediction unchanged, and <span class="math inline">\(\delta_i\)</span>
+is drawn from the normal conditional distribution without an ODE
+solution.</li>
+</ul>
+<p><span class="math inline">\(\Omega\)</span> of each grouping is
+computed from the second moments of the groups of this grouping. Crossed
+groupings connect many groups to one component and are fitted by
+FOCEI.</p>
+</div>
 <div class="section level3">
 <h3 id="spike-and-slab-random-effects">Spike-and-slab random effects<a class="anchor" aria-label="anchor" href="#spike-and-slab-random-effects"></a>
 </h3>
 <p>A <span id="def-spike-and-slab">spike-and-slab</span> random effect
-<span class="math inline">\(\eta_{ij} = z_{ij} v_{ij}\)</span> is 0
-(spike) or normal (slab) by an <span id="def-indicator">indicator</span>
-<span class="math inline">\(z_{ij}\)</span> with <span class="math inline">\(\Pr(z_{ij} = 1) = p\)</span> and a slab value
+<span class="math inline">\(\eta_{ij} = z_{ij} v_{ij}\)</span> of group
+<span class="math inline">\(i\)</span> is 0 (spike) or normally
+distributed (slab) according to an <span id="def-indicator">indicator</span> <span class="math inline">\(z_{ij}\)</span> with <span class="math inline">\(\Pr(z_{ij} = 1) = p\)</span> and a slab value
 <span class="math inline">\(v_{ij} \sim \mathcal{N}(0, \tau^2)\)</span>
-<span class="citation"><a href="#ref-mitchell1988bayesian">[16]</a>, <a href="#ref-george1993variable">[17]</a></span>. Per iteration, after the
-normal random effects:</p>
+<span class="citation"><a href="#ref-mitchell1988bayesian">[18]</a>, <a href="#ref-george1993variable">[19]</a></span>. In SAEM, two steps are
+added per iteration:</p>
 <ul>
-<li><p><strong>Local model.</strong> Per group the quadratic model of
-the data term in the slab values, with the curvature clipped to be
-positive semidefinite, refreshed at the mean of the slab-only
-Gaussian.</p></li>
 <li>
 <p><strong><span id="def-collapsed-move">Collapsed indicator
-moves</span>.</strong> Each indicator of a group once per sweep, in
-random order, all groups at once. The other slab values of the group
-move with <span class="math inline">\(v_{ij}\)</span> along the
-regression of the local model, <span class="math inline">\(v_o = b_o +
-x\,u_o\)</span>, so the state <span class="math inline">\(b\)</span>
-with <span class="math inline">\(z_{ij} = 0\)</span> and the line stay
-fixed. On this line the slab mass <span class="math inline">\(I = \int
-f(x)\,dx\)</span>, <span class="math inline">\(f\)</span> the joint
-density of data and prior, is a Gauss-Hermite sum on the local Gaussian
-<span class="math inline">\(\mathcal{N}(m, s^2)\)</span> with the exact
-data term at <code>nodes</code> (default 3) points, which gives the
-conditional <span id="def-inclusion-probability">inclusion
-probability</span> <span class="math inline">\(\Pr(z_{ij} = 1)\)</span>
-given the data, with the slab value integrated out <span class="citation"><a href="#ref-liu1994collapsed">[18]</a></span>,</p>
+moves</span>.</strong> Each indicator is drawn from the conditional
+<span id="def-inclusion-probability">inclusion probability</span>, <span class="math inline">\(\Pr(z_{ij} = 1)\)</span> given the data, with the
+slab value integrated out <span class="citation"><a href="#ref-liu1994collapsed">[20]</a></span>,</p>
 <p><span class="math display">\[\hat\pi_{ij} = \frac{I}{I + f_0}, \qquad
-f_0 = f \text{ at } z_{ij} = 0 . \tag{8}\]</span></p>
-<p>The proposal draws <span class="math inline">\(z_{ij}\)</span> with
-probability <span class="math inline">\(0.01 +
-0.98\,\hat\pi_{ij}\)</span> and <span class="math inline">\(x\)</span>
-from <span class="math inline">\(\mathcal{N}(m, 1.5\,s^2)\)</span>,
-independently of the current state; an independence Metropolis-Hastings
-step <span class="citation"><a href="#ref-tierney1994markov">[19]</a></span> on <span class="math inline">\((z_{ij}, x)\)</span> against the model leaves the
-exact posterior invariant, whatever the error of the sum.</p>
+I = \int f(x)\, \mathrm{d}x , \tag{10}\]</span></p>
+<p>where <span class="math inline">\(f(x)\)</span> is the joint density
+of data and prior along the slab value <span class="math inline">\(x\)</span> and <span class="math inline">\(f_0\)</span> the same density at <span class="math inline">\(z_{ij} = 0\)</span>. <span class="math inline">\(I\)</span> is computed as a Gauss-Hermite sum. The
+draw is the proposal of an independence Metropolis-Hastings step <span class="citation"><a href="#ref-tierney1994markov">[21]</a></span>, so
+that the sampled posterior is exact irrespective of the error of the
+sum. The slab values are then updated by random-walk steps.</p>
 </li>
-<li><p><strong>Slab values.</strong> <code>nMcmc</code> joint
-random-walk Metropolis steps of the slab values of every group in the
-slab, scaled by the conditional standard deviations of the local
-model.</p></li>
-<li><p><strong>A-step and M-steps.</strong> <span class="math inline">\(p\)</span> and <span class="math inline">\(\tau\)</span> follow from Robbins-Monro averages
-of <span class="math inline">\(\sum \hat\pi_{ij}\)</span> and <span class="math inline">\(\sum \hat\pi_{ij}\,\mathbb{E}(x^2 \mid z_{ij} =
-1)\)</span>, the <span id="def-rao-blackwellization">Rao-Blackwellized</span> statistics <span class="citation"><a href="#ref-casella1996rao">[20]</a></span> of the
-sweep: conditional expectations in place of the drawn indicators, with
-the same mean and smaller variance. An effect the data do not inform has
-<span class="math inline">\(\hat\pi_{ij} = p\)</span> and second moment
-<span class="math inline">\(\tau^2\)</span> and leaves both unchanged;
-counts of drawn indicators would instead let <span class="math inline">\(p\)</span> wander to 1 in burn-in, where <span class="math inline">\(\gamma_k = 1\)</span>. In burn-in the odds <span class="math inline">\(p / (1 - p)\)</span> and <span class="math inline">\(\tau\)</span> change by a factor in <span class="math inline">\([0.95, 1.25]\)</span> per iteration.</p></li>
+<li><p><strong>Hyperparameters.</strong> <span class="math inline">\(p\)</span> and <span class="math inline">\(\tau\)</span> are computed from averages of <span class="math inline">\(\sum \hat\pi_{ij}\)</span> and <span class="math inline">\(\sum \hat\pi_{ij}\,\mathbb{E}(x^2 \mid z_{ij} =
+1)\)</span>, the <span id="def-rao-blackwellization">Rao-Blackwellized</span> statistics <span class="citation"><a href="#ref-casella1996rao">[22]</a></span>:
+conditional expectations in place of the drawn indicators, with the same
+mean and smaller variance.</p></li>
 </ul>
-<p><span class="math inline">\(p_0\)</span> is one minus the mean of
-<span class="math inline">\(\hat\pi_{ij}\)</span> over the late sweeps,
-an effect selected where it is below 1/2. An <code>em</code> fit as
-<code>init</code> starts the chain at the selected values of that fit,
-the indicators set where they are not 0, which checks a FOCEI optimum by
-SAEM. <span class="math inline">\(-2 \log L\)</span> at the estimate is
-that of <code>method = "focei"</code>. <span id="def-dirichlet-process-random-effects">Dirichlet-process random
-effects</span> cluster the groups: the groups of a cluster share one
-value, 0 for the population cluster and a normal draw for each other
-cluster. With them beside on more than 14 groups, or with
-<code>integral = "importance"</code>, <span class="math inline">\(-2
-\log L\)</span> comes from sequential importance sampling over the
-partitions (<a href="methods-sparsity-priors.html#importance-sampling">Sparsity
-priors</a>), each group summing over the subsets of the spike-and-slab
-effects that reach the group data.</p>
+<p>The reported <span class="math inline">\(p_0\)</span> is one minus
+the mean of <span class="math inline">\(\hat\pi_{ij}\)</span>; an effect
+is selected where <span class="math inline">\(p_0\)</span> is below 1/2.
+<span class="math inline">\(-2 \log L\)</span> at the estimate is that
+of <code>method = "focei"</code>.</p>
+<p><span id="def-dirichlet-process-random-effects">Dirichlet-process
+random effects</span> cluster the groups: the groups of a cluster share
+one value, 0 for the population cluster and a normal draw for each other
+cluster (<a href="methods-sparsity-priors.html">Sparsity
+priors</a>).</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="variance-at-the-boundary">Zero variance components<a class="anchor" aria-label="anchor" href="#variance-at-the-boundary"></a>
 </h2>
-<p>An unsupported variance runs to 0, minus infinity on the log scale.
-With one grouping and several blocks, a normal random effect alone in a
-block whose estimated standard deviation ends below 0.1 is therefore
-refitted at 0. If <span class="math inline">\(-2 \log L\)</span> rises
-by at most <code>control$boundary</code>, the refit is returned, the
-variance named in <code>boundary</code>.</p>
+<p>A variance that is not supported by the data converges to 0, minus
+infinity on the log scale. For models with one grouping and several
+blocks, a normal random effect that is alone in a block and has an
+estimated standard deviation below 0.1 is therefore refitted at 0. If
+<span class="math inline">\(-2 \log L\)</span> increases by at most
+<code>control$boundary</code>, the refit is returned and the variance is
+named in <code>boundary</code>.</p>
 </div>
 <div class="section level2 unnumbered">
 <h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
@@ -689,60 +624,75 @@ likelihood estimation in nonlinear mixed effect models: Adaptive
 2009, pp. Abstract 1584. Available: <a href="https://www.page-meeting.org/?abstract=1584" class="external-link">https://www.page-meeting.org/?abstract=1584</a>
 </div>
 </div>
-<div id="ref-gerstner2003dimension" class="csl-entry">
+<div id="ref-naylor1982applications" class="csl-entry">
 <div class="csl-left-margin">[10] </div>
+<div class="csl-right-inline">J.
+C. Naylor and A. F. M. Smith, <span>“Applications of a method for the
+efficient computation of posterior distributions,”</span> <em>Journal of
+the Royal Statistical Society. Series C (Applied Statistics)</em>, vol.
+31, no. 3, pp. 214–225, 1982, doi: <a href="https://doi.org/10.2307/2347995" class="external-link">10.2307/2347995</a>.</div>
+</div>
+<div id="ref-gerstner2003dimension" class="csl-entry">
+<div class="csl-left-margin">[11] </div>
 <div class="csl-right-inline">T.
 Gerstner and M. Griebel, <span>“Dimension-adaptive tensor-product
 quadrature,”</span> <em>Computing</em>, vol. 71, no. 1, pp. 65–87, 2003,
 doi: <a href="https://doi.org/10.1007/s00607-003-0015-5" class="external-link">10.1007/s00607-003-0015-5</a>.</div>
 </div>
 <div id="ref-vehtari2024pareto" class="csl-entry">
-<div class="csl-left-margin">[11] </div>
+<div class="csl-left-margin">[12] </div>
 <div class="csl-right-inline">A.
 Vehtari, D. Simpson, A. Gelman, Y. Yao, and J. Gabry, <span>“Pareto
 smoothed importance sampling,”</span> <em>Journal of Machine Learning
 Research</em>, vol. 25, no. 72, pp. 1–58, 2024, Available: <a href="https://jmlr.org/papers/v25/19-556.html" class="external-link">https://jmlr.org/papers/v25/19-556.html</a>
 </div>
 </div>
-<div id="ref-delyon1999convergence" class="csl-entry">
-<div class="csl-left-margin">[12] </div>
-<div class="csl-right-inline">B.
-Delyon, M. Lavielle, and E. Moulines, <span>“Convergence of a stochastic
-approximation version of the <span>EM</span> algorithm,”</span> <em>The
-Annals of Statistics</em>, vol. 27, no. 1, pp. 94–128, 1999, doi: <a href="https://doi.org/10.1214/aos/1018031103" class="external-link">10.1214/aos/1018031103</a>.</div>
-</div>
-<div id="ref-robbins1951stochastic" class="csl-entry">
-<div class="csl-left-margin">[13] </div>
-<div class="csl-right-inline">H.
-Robbins and S. Monro, <span>“A stochastic approximation method,”</span>
-<em>The Annals of Mathematical Statistics</em>, vol. 22, no. 3, pp.
-400–407, 1951, doi: <a href="https://doi.org/10.1214/aoms/1177729586" class="external-link">10.1214/aoms/1177729586</a>.</div>
-</div>
 <div id="ref-kuhn2004coupling" class="csl-entry">
-<div class="csl-left-margin">[14] </div>
+<div class="csl-left-margin">[13] </div>
 <div class="csl-right-inline">E.
 Kuhn and M. Lavielle, <span>“Coupling a stochastic approximation version
 of <span>EM</span> with an <span>MCMC</span> procedure,”</span>
 <em>ESAIM: Probability and Statistics</em>, vol. 8, pp. 115–131, 2004,
 doi: <a href="https://doi.org/10.1051/ps:2004007" class="external-link">10.1051/ps:2004007</a>.</div>
 </div>
-<div id="ref-kushner2003stochastic" class="csl-entry">
+<div id="ref-delyon1999convergence" class="csl-entry">
+<div class="csl-left-margin">[14] </div>
+<div class="csl-right-inline">B.
+Delyon, M. Lavielle, and E. Moulines, <span>“Convergence of a stochastic
+approximation version of the <span>EM</span> algorithm,”</span> <em>The
+Annals of Statistics</em>, vol. 27, no. 1, pp. 94–128, 1999, doi: <a href="https://doi.org/10.1214/aos/1018031103" class="external-link">10.1214/aos/1018031103</a>.</div>
+</div>
+<div id="ref-robbins1951stochastic" class="csl-entry">
 <div class="csl-left-margin">[15] </div>
+<div class="csl-right-inline">H.
+Robbins and S. Monro, <span>“A stochastic approximation method,”</span>
+<em>The Annals of Mathematical Statistics</em>, vol. 22, no. 3, pp.
+400–407, 1951, doi: <a href="https://doi.org/10.1214/aoms/1177729586" class="external-link">10.1214/aoms/1177729586</a>.</div>
+</div>
+<div id="ref-kushner2003stochastic" class="csl-entry">
+<div class="csl-left-margin">[16] </div>
 <div class="csl-right-inline">H.
 J. Kushner and G. G. Yin, <em>Stochastic approximation and recursive
 algorithms and applications</em>, 2nd ed., vol. 35. in Stochastic
 modelling and applied probability, vol. 35. New York: Springer, 2003.
 doi: <a href="https://doi.org/10.1007/b97441" class="external-link">10.1007/b97441</a>.</div>
 </div>
+<div id="ref-geyer1992practical" class="csl-entry">
+<div class="csl-left-margin">[17] </div>
+<div class="csl-right-inline">C.
+J. Geyer, <span>“Practical <span>M</span>arkov chain <span>M</span>onte
+<span>C</span>arlo,”</span> <em>Statistical Science</em>, vol. 7, no. 4,
+pp. 473–483, 1992, doi: <a href="https://doi.org/10.1214/ss/1177011137" class="external-link">10.1214/ss/1177011137</a>.</div>
+</div>
 <div id="ref-mitchell1988bayesian" class="csl-entry">
-<div class="csl-left-margin">[16] </div>
+<div class="csl-left-margin">[18] </div>
 <div class="csl-right-inline">T.
 J. Mitchell and J. J. Beauchamp, <span>“Bayesian variable selection in
 linear regression,”</span> <em>Journal of the American Statistical
 Association</em>, vol. 83, no. 404, pp. 1023–1032, 1988, doi: <a href="https://doi.org/10.1080/01621459.1988.10478694" class="external-link">10.1080/01621459.1988.10478694</a>.</div>
 </div>
 <div id="ref-george1993variable" class="csl-entry">
-<div class="csl-left-margin">[17] </div>
+<div class="csl-left-margin">[19] </div>
 <div class="csl-right-inline">E.
 I. George and R. E. McCulloch, <span>“Variable selection via
 <span>Gibbs</span> sampling,”</span> <em>Journal of the American
@@ -750,7 +700,7 @@ Statistical Association</em>, vol. 88, no. 423, pp. 881–889, 1993, doi:
 <a href="https://doi.org/10.1080/01621459.1993.10476353" class="external-link">10.1080/01621459.1993.10476353</a>.</div>
 </div>
 <div id="ref-liu1994collapsed" class="csl-entry">
-<div class="csl-left-margin">[18] </div>
+<div class="csl-left-margin">[20] </div>
 <div class="csl-right-inline">J.
 S. Liu, <span>“The collapsed <span>Gibbs</span> sampler in
 <span>Bayesian</span> computations with applications to a gene
@@ -758,14 +708,14 @@ regulation problem,”</span> <em>Journal of the American Statistical
 Association</em>, vol. 89, no. 427, pp. 958–966, 1994, doi: <a href="https://doi.org/10.1080/01621459.1994.10476829" class="external-link">10.1080/01621459.1994.10476829</a>.</div>
 </div>
 <div id="ref-tierney1994markov" class="csl-entry">
-<div class="csl-left-margin">[19] </div>
+<div class="csl-left-margin">[21] </div>
 <div class="csl-right-inline">L.
 Tierney, <span>“<span>Markov</span> chains for exploring posterior
 distributions,”</span> <em>The Annals of Statistics</em>, vol. 22, no.
 4, pp. 1701–1728, 1994, doi: <a href="https://doi.org/10.1214/aos/1176325750" class="external-link">10.1214/aos/1176325750</a>.</div>
 </div>
 <div id="ref-casella1996rao" class="csl-entry">
-<div class="csl-left-margin">[20] </div>
+<div class="csl-left-margin">[22] </div>
 <div class="csl-right-inline">G.
 Casella and C. P. Robert, <span>“<span>Rao-Blackwellisation</span> of
 sampling schemes,”</span> <em>Biometrika</em>, vol. 83, no. 1, pp.

@@ -31,12 +31,12 @@ plotPaths(
 - whichPar:
 
   Character or index vector, the profiled parameters whose paths are
-  drawn. `NULL` (default) takes all.
+  drawn. `NULL` (default) selects all.
 
 - sort:
 
   Logical. `TRUE` sorts each pair of parameters so that a pair appears
-  once; `FALSE` (default) keeps both orders.
+  once; `FALSE` (default) draws both orders.
 
 - relative:
 

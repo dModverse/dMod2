@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -74,21 +73,6 @@
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -120,7 +104,7 @@
 
     
     
-<p>The profile likelihood gives confidence intervals of parameters and
+<p>The profile likelihood yields confidence intervals of parameters and
 predictions of nonlinear models without a quadratic approximation <span class="citation"><a href="#ref-raue2009structural">[1]</a>, <a href="#ref-kreutz2012likelihood">[2]</a></span>. Guide: <a href="guide-profiles.html">Profile likelihood</a>, <a href="guide-prediction-uncertainty.html">Prediction uncertainty</a>.</p>
 <div class="section level2">
 <h2 id="profile-and-threshold">Profile and threshold<a class="anchor" aria-label="anchor" href="#profile-and-threshold"></a>
@@ -132,7 +116,7 @@ predictions of nonlinear models without a quadratic approximation <span class="c
 (<a href="methods-objective.html">Likelihood and prior</a>).
 <code><a href="../reference/normL2.html">normL2()</a></code> returns the data term as attribute
 <code>data</code>, <code><a href="../reference/constraintL2.html">constraintL2()</a></code> the prior term as
-<code>prior</code>, and <code><a href="../reference/profile.html">profile()</a></code> keeps both as columns.
+<code>prior</code>, and <code><a href="../reference/profile.html">profile()</a></code> returns both as columns.
 The <span id="def-profile">profile</span> of <span class="math inline">\(\theta_i\)</span> is <span class="math inline">\(\ell\)</span> minimized over all other parameters
 as a function of <span class="math inline">\(\theta_i = c\)</span>. The
 minimizing values of the other parameters form the <span id="def-parameter-path">parameter path</span> <span class="math inline">\(\hat\theta(c)\)</span>,</p>
@@ -143,39 +127,39 @@ minimizing values of the other parameters form the <span id="def-parameter-path"
 is the objective along this path,</p>
 <p><span class="math display">\[\mathrm{PL}_i(c) =
 \ell\bigl(\hat\theta(c)\bigr) . \tag{2}\]</span></p>
-<p>A parameter that moves with <span class="math inline">\(\theta_i\)</span> along the path compensates the
+<p>A parameter that varies with <span class="math inline">\(\theta_i\)</span> along the path compensates the
 change of <span class="math inline">\(\theta_i\)</span> in the
 predictions (<code><a href="../reference/plotPaths.html">plotPaths()</a></code>).</p>
 <p>Without a prior, (2) is the minimum of <span class="math inline">\(-2
 \log L\)</span> with <span class="math inline">\(\theta_i = c\)</span>.
-By the likelihood ratio test, the rise <span class="math inline">\(\mathrm{PL}_i(c) -
-\mathrm{PL}_i(\hat\theta_i)\)</span> from the optimum <span class="math inline">\(\hat\theta_i\)</span> below the <span id="def-threshold">threshold</span>, the <span class="math inline">\(1 -
-\alpha\)</span> quantile of <span class="math inline">\(\chi^2_1\)</span> (3.84 for 95 %), defines an
+By the likelihood ratio test, the values <span class="math inline">\(c\)</span> for which the increase <span class="math inline">\(\mathrm{PL}_i(c) -
+\mathrm{PL}_i(\hat\theta_i)\)</span> from the optimum <span class="math inline">\(\hat\theta_i\)</span> is below the <span id="def-threshold">threshold</span>, the <span class="math inline">\(1 -
+\alpha\)</span> quantile of <span class="math inline">\(\chi^2_1\)</span> (3.84 for 95 %), form an
 asymptotic <span id="def-confidence-interval">confidence
-interval</span>, the set of values <span class="math inline">\(c\)</span> compatible with the data, invariant
-under reparameterization of <span class="math inline">\(\theta_i\)</span>. The optimum is the minimum of
+interval</span>, the set of values compatible with the data. The
+interval is invariant under reparameterization of <span class="math inline">\(\theta_i\)</span>. The optimum is the minimum of
 (2). <code><a href="../reference/profileThreshold.html">profileThreshold()</a></code> computes the threshold,
 <code>method = "F"</code> the <span id="def-finite-sample-threshold">finite-sample threshold</span> <span class="math inline">\(n \log(1 + F_{1,\nu,1-\alpha}/\nu)\)</span> with
 <span class="math inline">\(n\)</span> data points and <span class="math inline">\(\nu = n - p\)</span> for <span class="math inline">\(p\)</span> estimated mean parameters, exact for
-Gaussian errors with one estimated standard deviation. A prior wide
-against the data curvature keeps (1) finite where the data do not
-determine <span class="math inline">\(\theta_i\)</span> and changes (2)
-little where they do.</p>
-<p><code><a href="../reference/profile.html">profile()</a></code> stops on (2) by default;
-<code>stepControl = list(stop = "data")</code> ends a profile at the
+Gaussian errors with one estimated standard deviation. With a prior that
+is wide relative to the curvature of the data term, (1) remains finite
+where the data do not determine <span class="math inline">\(\theta_i\)</span>, and (2) changes little where
+they do.</p>
+<p>By default, <code><a href="../reference/profile.html">profile()</a></code> applies the threshold to (2). With
+<code>stepControl = list(stop = "data")</code>, a profile ends at the
 threshold of the data term <span class="math inline">\(-2 \log
 L\bigl(\hat\theta(c)\bigr)\)</span> along the path, and
-<code>confint(val.column = "data")</code> reads the interval off that
-term.</p>
+<code>confint(val.column = "data")</code> determines the interval from
+that term.</p>
 </div>
 <div class="section level2">
 <h2 id="shapes">Shapes<a class="anchor" aria-label="anchor" href="#shapes"></a>
 </h2>
 <p>A parameter is <span id="def-identifiable">identifiable</span> when
-(2) exceeds the threshold on both sides, otherwise <span id="def-non-identifiable">non-identifiable</span>: <span id="def-practical-non-identifiability">practically
+(2) exceeds the threshold on both sides, and <span id="def-non-identifiable">non-identifiable</span> otherwise. It is <span id="def-practical-non-identifiability">practically
 non-identifiable</span> when the profile stays below the threshold on
-one side or both for the given data, <span id="def-structural-non-identifiability">structurally
-non-identifiable</span> when different parameter values give the same
+one or both sides for the given data. It is <span id="def-structural-non-identifiability">structurally
+non-identifiable</span> when different parameter values yield the same
 prediction of every observable and the profile is flat (<a href="methods-symmetries.html#structural-identifiability">Structural
 identifiability</a>). A <span id="def-symmetry">symmetry</span> is a
 transformation of the parameters that leaves every observable unchanged;
@@ -206,31 +190,32 @@ reduction</a>).</p>
 </tr>
 </tbody>
 </table>
-<p>On the log scale, a one-sided profile towards <span class="math inline">\(-\infty\)</span> means the reaction can be
-switched off, towards <span class="math inline">\(+\infty\)</span> that
-the process is in equilibrium on the time scale of the data, replaceable
-by a large fixed value or the quasi-steady state. Both limits give a
-<span id="def-reduced-model">reduced model</span>, the model with the
-parameter at the limit, with the same fit <span class="citation"><a href="#ref-maiwald2016driving">[3]</a></span>. Each profile tests one
-limit with all other parameters free; several limits together need a
+<p>On the log scale, a one-sided profile towards <span class="math inline">\(-\infty\)</span> indicates that the reaction can
+be switched off. A one-sided profile towards <span class="math inline">\(+\infty\)</span> indicates that the process is in
+equilibrium on the time scale of the data. The parameter can then be
+fixed at a large value, or the process replaced by the quasi-steady
+state. Both limits yield a <span id="def-reduced-model">reduced
+model</span>, the model with the parameter at the limit, with the same
+fit <span class="citation"><a href="#ref-maiwald2016driving">[3]</a></span>. Each profile tests one
+limit with all other parameters free; several limits together require a
 likelihood ratio test of the reduced model.</p>
 </div>
 <div class="section level2">
 <h2 id="computing-a-profile">Computing a profile<a class="anchor" aria-label="anchor" href="#computing-a-profile"></a>
 </h2>
-<p>A profile is a sequence of constrained fits, each started from the
-last point.</p>
+<p>A profile is a sequence of constrained fits, each initialized at the
+previous point.</p>
 <ul>
-<li><p><code>method = "optimize"</code> steps <span class="math inline">\(\theta_i\)</span> and refits the others with
-<code><a href="../reference/trust.html">trust()</a></code>, one converged fit per point.</p></li>
+<li><p><code>method = "optimize"</code> increments <span class="math inline">\(\theta_i\)</span> and refits the other parameters
+with <code><a href="../reference/trust.html">trust()</a></code>, with one converged fit per point.</p></li>
 <li>
 <p><code>method = "integrate"</code>, the <span id="def-integration-based-profile">integration-based profile</span>,
 follows the <span id="def-constrained-optimum">constrained
 optimum</span> <span class="math inline">\(\hat\theta(c)\)</span> of
 (1), the stationary point of the Lagrangian <span class="math inline">\(\ell(\theta) + \lambda\,(\theta_i - c)\)</span>,
 where <span class="math inline">\(\nabla \ell + \lambda e_i = 0\)</span>
-and <span class="math inline">\(\theta_i = c\)</span>. Differentiating
-in <span class="math inline">\(c\)</span> gives the <span id="def-path-equation">path equation</span>, the linear system for <span class="math inline">\(\mathrm{d}\theta/\mathrm{d}c\)</span> that the
+and <span class="math inline">\(\theta_i = c\)</span>. Differentiation
+with respect to <span class="math inline">\(c\)</span> yields the <span id="def-path-equation">path equation</span>, the linear system for <span class="math inline">\(\mathrm{d}\theta/\mathrm{d}c\)</span> that the
 profile follows in Euler steps,</p>
 <p><span class="math display">\[\begin{pmatrix} H &amp; e_i \\ e_i^\top
 &amp; 0 \end{pmatrix}
@@ -238,49 +223,19 @@ profile follows in Euler steps,</p>
 \mathrm{d}\lambda/\mathrm{d}c \end{pmatrix}
   = \begin{pmatrix} 0 \\ 1 \end{pmatrix} \tag{3}\]</span></p>
 <p>with the Hessian <span class="math inline">\(H\)</span> of <span class="math inline">\(\ell\)</span>: one evaluation and one linear solve
-per step. The step solves (3) with <span class="math inline">\(-\gamma
-\nabla \ell\)</span> in place of the upper zero, which pulls it back to
-the constrained optimum (<span class="math inline">\(\gamma = 1\)</span>
-by default, adapted to the size of the pull). With a Gauss-Newton <span class="math inline">\(H\)</span> the path still drifts, so each step is
-then corrected by a short fit of the other parameters with
-<code><a href="../reference/trust.html">trust()</a></code>, at most <code>optControl$iterlim = 10</code>
-iterations; <code>algoControl = list(reoptimize = FALSE)</code> leaves
-out the fit.</p>
+per step. A Gauss-Newton <span class="math inline">\(H\)</span> causes
+the path to drift; each step is therefore corrected by a short fit of
+the other parameters with <code><a href="../reference/trust.html">trust()</a></code>.</p>
 </li>
 </ul>
-<p>Step control and stops:</p>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr class="header">
-<th>rule</th>
-<th>setting</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td>step shrinks</td>
-<td>mismatch of predicted and actual change above <code>atol</code>
-</td>
-</tr>
-<tr class="even">
-<td>step doubles</td>
-<td>mismatch below <code>0.3 * atol</code>, or below
-<code>0.3 * rtol</code> relative</td>
-</tr>
-<tr class="odd">
-<td>side ends</td>
-<td>objective (or data term, <code>stop = "data"</code>) up by the
-threshold; <code>limits</code> relative to the optimum reached;
-<code>limit</code> steps</td>
-</tr>
-</tbody>
-</table>
-<p>A point of <span class="math inline">\(\ell\)</span> below the start
-value is a better optimum: fit and profiles are then to be repeated from
-it. Where the curvature jumps, the step shrinks to <code>min</code> and
-stays on the profile.</p>
+<p>The step size is adapted to the discrepancy between the predicted and
+the actual change of <span class="math inline">\(\ell\)</span>
+(<code>atol</code>, <code>rtol</code>). On each side, the profile ends
+where the objective (or the data term, <code>stop = "data"</code>) has
+increased by the threshold, or at <code>limits</code>. A point with
+<span class="math inline">\(\ell\)</span> below the initial value is a
+better optimum; the fit and the profiles are then to be repeated from
+this point.</p>
 </div>
 <div class="section level2">
 <h2 id="prediction-profiles">Prediction profiles<a class="anchor" aria-label="anchor" href="#prediction-profiles"></a>
@@ -293,28 +248,32 @@ likelihood</span>, the objective minimized under the constraint <span class="mat
 \hat\theta(z) &amp;= \operatorname*{arg\,min}_{\theta \,:\, g(t, \theta)
 = z}\, \ell(\theta) ,
 \end{aligned} \tag{4}\]</span></p>
-<p>whose threshold gives a confidence interval of the prediction <span class="citation"><a href="#ref-kreutz2012likelihood">[2]</a></span>,
-over several <span class="math inline">\(t\)</span> a pointwise
-confidence band. Without a prior the interval is the image of the <span id="def-parameter-region">parameter region</span> at the <span class="math inline">\(\chi^2_1\)</span> threshold, the set of <span class="math inline">\(\theta\)</span> with <span class="math inline">\(-2 \log L\)</span> less than 3.84 above the
-minimum, not of the <span id="def-joint-region">joint region</span>,
-which uses the <span class="math inline">\(\chi^2_p\)</span> quantile of
-all <span class="math inline">\(p\)</span> parameters at once and is
-larger.</p>
+<p>whose threshold yields a confidence interval of the prediction <span class="citation"><a href="#ref-kreutz2012likelihood">[2]</a></span>. The
+intervals over several <span class="math inline">\(t\)</span> form a
+pointwise confidence band. Without a prior, the interval is the image of
+the <span id="def-parameter-region">parameter region</span> at the <span class="math inline">\(\chi^2_1\)</span> threshold, the set of <span class="math inline">\(\theta\)</span> with <span class="math inline">\(-2 \log L\)</span> less than 3.84 above the
+minimum. It is not the image of the <span id="def-joint-region">joint
+region</span>, which is based on the <span class="math inline">\(\chi^2_p\)</span> quantile of all <span class="math inline">\(p\)</span> parameters at once and is larger.</p>
 <p>A <span id="def-validation-data-point">validation data point</span>,
 a hypothetical measurement <span class="math inline">\(v\)</span> of the
-prediction with standard deviation <span class="math inline">\(\sigma_v\)</span>, makes <span class="math inline">\(z\)</span> a parameter <span class="math inline">\(v\)</span>, tied to the prediction by</p>
+prediction with standard deviation <span class="math inline">\(\sigma_v\)</span>, turns <span class="math inline">\(z\)</span> into a parameter <span class="math inline">\(v\)</span>, which is coupled to the prediction
+by</p>
 <p><span class="math display">\[\left( \frac{g(t, \theta) - v}{\sigma_v}
 \right)^2 . \tag{5}\]</span></p>
 <p>The <span id="def-validation-profile">validation profile</span>, the
 profile of <span class="math inline">\(v\)</span>, is (4) for <span class="math inline">\(\sigma_v \to 0\)</span> and lies below (4)
 otherwise. The interval of <span class="math inline">\(v\)</span>, the
 range of a new measurement compatible with model and data, is therefore
-wider: for a quadratic (4) of half-width <span class="math inline">\(w\)</span> the half-width becomes <span class="math inline">\((w^2 + \Delta \sigma_v^2)^{1/2}\)</span>, <span class="math inline">\(\Delta\)</span> the threshold.
-<code><a href="../reference/datapointL2.html">datapointL2()</a></code> builds (5) as an <code>objfn</code> from the
-evaluation of <code><a href="../reference/normL2.html">normL2()</a></code>, which therefore predicts at <span class="math inline">\(t\)</span> (<code>times = t</code>). With
-<code>attrName = "data"</code>, (5) adds to the data term, so
-<code>stop = "data"</code> and <code>confint(val.column = "data")</code>
-include it. Where the model cannot follow <span class="math inline">\(v\)</span>, (5) grows and ends the profile.</p>
+wider: for a quadratic (4) of half-width <span class="math inline">\(w\)</span> the half-width becomes <span class="math inline">\((w^2 + \Delta \sigma_v^2)^{1/2}\)</span> with the
+threshold <span class="math inline">\(\Delta\)</span>.
+<code><a href="../reference/datapointL2.html">datapointL2()</a></code> constructs (5) as an <code>objfn</code> from
+the evaluation of <code><a href="../reference/normL2.html">normL2()</a></code>, which must therefore include
+the prediction at <span class="math inline">\(t\)</span>
+(<code>times = t</code>). With <code>attrName = "data"</code>, (5) is
+added to the data term, so <code>stop = "data"</code> and
+<code>confint(val.column = "data")</code> include it. Where the model
+cannot reproduce <span class="math inline">\(v\)</span>, (5) increases
+and the profile ends.</p>
 </div>
 <div class="section level2 unnumbered">
 <h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

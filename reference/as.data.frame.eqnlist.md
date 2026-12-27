@@ -24,7 +24,8 @@ as.data.frame(x, ...)
 
 A `data.frame` with the columns "Description" (character), "Rate"
 (character) and one column per state, the columns of the stoichiometric
-matrix. The compartment layout is kept as attributes and read back by
+matrix. The compartment layout is stored as attributes, which are read
+by
 [`as.eqnlist()`](https://dmodverse.github.io/dMod2/reference/eqnlist.md).
 `NULL` for an empty equation list.
 

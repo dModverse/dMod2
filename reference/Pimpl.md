@@ -41,7 +41,7 @@ Pimpl(
   Outer parameter names. For an
   [eqnlist](https://dmodverse.github.io/dMod2/reference/eqnlist.md) the
   totals \\T\\ of the conserved quantities are added. States named here
-  are held at their value instead of solved for, and a state whose
+  are fixed at the given value and not solved for. A state whose
   right-hand side is `"0"` becomes a parameter.
 
 - forcings:
@@ -55,8 +55,8 @@ Pimpl(
 
 - keepRoot:
 
-  If `TRUE` (default), roots are kept and repeated calls with the same
-  values are answered from memory.
+  If `TRUE` (default), roots are stored, and repeated calls with the
+  same values return the stored root.
 
 - flow:
 
@@ -67,7 +67,8 @@ Pimpl(
 
 - compile:
 
-  Logical. `TRUE` compiles now, `FALSE` (default) leaves it to
+  Logical. `TRUE` compiles immediately, `FALSE` (default) defers
+  compilation to
   [`compile()`](https://dmodverse.github.io/dMod2/reference/compile.md).
 
 - modelname:
@@ -85,15 +86,15 @@ Pimpl(
   `"reverse"`, `"forward-forward"` and `"forward-reverse"`, or `"none"`,
   as in
   [`odemodel()`](https://dmodverse.github.io/dMod2/reference/odemodel.md).
-  The reverse directions come from the forward ones: `"reverse"` builds
-  the Jacobian, `"forward-reverse"` the second derivatives, as
-  `"forward-forward"` does. A call that asks for a derivative not built
+  The reverse directions are computed from the forward ones: `"reverse"`
+  builds the Jacobian, `"forward-reverse"` the second derivatives, as
+  `"forward-forward"` does. Requesting a derivative that was not built
   is an error.
 
 - controlsPTC:
 
-  Named list of solver controls; an entry not given keeps the default,
-  an unknown entry is an error:
+  Named list of solver controls; missing entries are set to the default,
+  unknown entries are an error:
 
   `reltol`, `abstol`
 
@@ -119,28 +120,29 @@ Pimpl(
 
   `stability`
 
-  :   Require a stable root if `flow = TRUE`, default `TRUE`; where no
-      start reaches one, the evaluation fails. With `FALSE` an unstable
-      root is returned, on which a
+  :   Require a stable root if `flow = TRUE`, default `TRUE`; if no
+      start converges to one, the evaluation fails. With `FALSE` an
+      unstable root is returned, for which a
       [`constraintStability()`](https://dmodverse.github.io/dMod2/reference/constraintStability.md)
-      term rises.
+      term increases further.
 
   `stabilityTol`
 
-  :   With `stability`, a root counts as stable while the real part of
-      the leading eigenvalue on the manifold of the conserved quantities
-      is at most the larger of `1e-8` times the largest eigenvalue
-      modulus there, the precision of the eigenvalues, and
+  :   With `stability`, a root is classified as stable if the real part
+      of the leading eigenvalue on the manifold of the conserved
+      quantities is at most the larger of `1e-8` times the largest
+      eigenvalue modulus there, the precision of the eigenvalues, and
       `stabilityTol`, an absolute value in the units of the rates;
-      default `0`. A positive value admits a resting state that departs
-      from rest more slowly than a time scale of interest, as near a
-      Hopf bifurcation.
+      default `0`. A positive value accepts a steady state whose
+      instability is slow compared to the time scale of interest, as
+      near a Hopf bifurcation. The term of
       [`constraintStability()`](https://dmodverse.github.io/dMod2/reference/constraintStability.md)
-      reaches the weight at `stabilityTol`.
+      equals the weight at `stabilityTol`.
 
   `nStarts`
 
-  :   Random starts after the deterministic ones, default `20`.
+  :   Number of random starts after the deterministic ones, default
+      `20`.
 
   `startRange`
 
@@ -157,6 +159,11 @@ Pimpl(
   :   Seed of the random starts, default `1`. The starts depend on the
       seed and the values; the global RNG is not used.
 
+  `warmStart`
+
+  :   Use the last root of the same condition and the same start values
+      as the first start, default `TRUE`.
+
 - outdir:
 
   Directory for the generated files, default
@@ -172,15 +179,21 @@ as `p(pars, ...)`, see section Calling a dMod function.
 Conserved quantities of an
 [eqnlist](https://dmodverse.github.io/dMod2/reference/eqnlist.md) enter
 as \\C x = T\\. States without influx are 0. A state whose reactions all
-vanish with them rests: it takes the value from `pars`, 0 where `pars`
-has none, and is not among the parameters. The root is solved from the
-states in `pars`, missing ones at 1, then from all states at 1, then
-from `nStarts` random starts; with `flow = TRUE` the stable root the
-flow leads to. If all fail, it is an error. A root depends on the
-parameters, the states in `pars` and the controls only, not on the calls
-before it. Identical values are solved once, also across conditions, and
-conditions are solved in parallel with the cores of the evaluation.
-`keepRoot` and `controlsPTC` can be changed with
+vanish with them is a resting state: the value is taken from `pars`, or
+0 if `pars` has none, and the state is not among the parameters.
+
+The starts are, in this order, the last root of the same condition and
+the same states in `pars` (`warmStart`), the states in `pars` with
+missing ones at 1, all states at 1, and `nStarts` random starts. With
+`flow = TRUE` the result is the stable root to which the flow converges.
+If all starts fail, an error is raised. Every start converges to
+`reltol` and `abstol`. The root therefore depends on previous calls only
+within these tolerances, provided that the starts reach only one root
+for the given parameters.
+
+Identical values are solved once, also across conditions, and conditions
+are solved in parallel with the cores of the evaluation. `keepRoot` and
+`controlsPTC` can be changed with
 [`controls()`](https://dmodverse.github.io/dMod2/reference/controls.md).
 
 ## Calling a dMod function
@@ -205,9 +218,9 @@ by name:
 
 `pars` is a named numeric vector. If it has a `deriv` attribute, as the
 output of a parameter transformation does, the derivatives are taken
-with respect to the parameters behind it. A composition is called
-according to the resulting class: `g * x * p` is a prediction function,
-`(g * x * p)(times, pars)`.
+with respect to the parameters of that attribute. A composition is
+called according to the resulting class: `g * x * p` is a prediction
+function, `(g * x * p)(times, pars)`.
 
 The other arguments are named:
 
@@ -231,11 +244,11 @@ The other arguments are named:
 - `sweep`: objective functions only. `"forward"` (default) propagates
   the sensitivities through the chain; `"reverse"` computes the gradient
   in one backward pass, whose cost does not grow with the number of
-  parameters. `"reverse"` needs every function of the chain built with
-  `derivMode = "reverse"`, and with `"forward-reverse"` for
+  parameters. `"reverse"` requires every function of the chain to be
+  built with `derivMode = "reverse"`, and with `"forward-reverse"` for
   `deriv2 = TRUE`.
 
-- `conditions`: character vector, the conditions to evaluate. Default
+- `conditions`: character vector, the conditions to evaluate. Default:
   all conditions of the function.
 
 - `env`: environment for intermediate results. Default `NULL`, a new
@@ -246,8 +259,8 @@ The other arguments are named:
   Default `getOption("dMod2.cores", 1L)`.
 
 Prediction, observation and parameter functions accept `hessian` and
-`sweep` and ignore them. With `deriv = TRUE` an objective function
-returns this Hessian:
+`sweep` without effect. With `deriv = TRUE`, the Hessian returned by an
+objective function is:
 
 |             |                |                      |                      |
 |-------------|----------------|----------------------|----------------------|
@@ -261,7 +274,7 @@ returns this Hessian:
 `hessian = "sparse"` returns the Gauss-Newton Hessian of the forward
 sweep as a sparse `Matrix`, assembled from the blocks of the conditions;
 [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md)
-factorizes it where the argument `sparse` takes the sparse path, and
+factorizes it where the argument `sparse` selects the sparse path, and
 [`vcov()`](https://dmodverse.github.io/dMod2/reference/vcov.objlist.md)
 solves it for the columns of `which`.
 
@@ -269,11 +282,11 @@ solves it for the columns of `which`.
 the forward sweep, the expected (Fisher) information of the likelihood:
 `2 / sigma^2` in the prediction and `4 / sigma^2` in sigma per data
 point, positive semidefinite also where an error model depends on the
-parameters. The Gauss-Newton Hessian keeps the exact curvature of the
-loss in the prediction and sigma, which is indefinite there and shows
-the optimizer a saddle.
+parameters. The Gauss-Newton Hessian contains the exact curvature of the
+loss in the prediction and sigma, which is indefinite in this case and
+exposes saddle points to the optimizer.
 
-With `deriv = FALSE` it returns the value alone.
+With `deriv = FALSE`, an objective function returns the value only.
 
 ## See also
 

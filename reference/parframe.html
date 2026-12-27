@@ -19,7 +19,7 @@ contribution) and the parameters."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,8 +27,7 @@ contribution) and the parameters."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -61,19 +60,6 @@ contribution) and the parameters."></head><body>
     <li><a class="dropdown-item" href="../articles/methods-sparsity-priors.html">Sparsity priors</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
-  </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -131,12 +117,12 @@ contribution) and the parameters.</p>
 
 
 <dt id="arg-i">i<a class="anchor" aria-label="anchor" href="#arg-i"></a></dt>
-<dd><p>row index in any format; missing keeps all rows. Used alone, as in
-<code>x[j]</code>, it selects columns, as for a data frame.</p></dd>
+<dd><p>row index in any format; if missing, all rows are selected. As the
+only index, as in <code>x[j]</code>, it selects columns, as for a data frame.</p></dd>
 
 
 <dt id="arg-j">j<a class="anchor" aria-label="anchor" href="#arg-j"></a></dt>
-<dd><p>column index in any format; missing keeps all columns.</p></dd>
+<dd><p>column index in any format; if missing, all columns are selected.</p></dd>
 
 
 <dt id="arg-drop">drop<a class="anchor" aria-label="anchor" href="#arg-drop"></a></dt>
@@ -145,8 +131,8 @@ vector instead of a <code>parframe</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>for <code><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset()</a></code>, logical expressions in the columns of <code>x</code>; a row
-is kept where all of them are <code>TRUE</code>. For <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code>, parameter frames with
+<dd><p>for <code><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset()</a></code>, logical expressions in the columns of <code>x</code>; the rows
+for which all of them are <code>TRUE</code> are selected. For <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code>, parameter frames with
 the same columns.</p></dd>
 
 
@@ -177,13 +163,13 @@ logical.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code> keeps the attributes of the first frame. Profiles of one
-parameter computed in parts, such as the left and right side, are joined
-into one: the repeated optimum is dropped and the points are sorted by
+    <p><code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code> preserves the attributes of the first frame. Profiles of one
+parameter computed in parts, such as the left and right side, are merged
+into one: the repeated optimum is removed and the points are sorted by
 <code>constraint</code>.</p>
-<p>Parameter frames can be subsetted either by <code>[ , ]</code> or by <code>subset</code>. If
-<code>[ , index]</code> is used, the names of the removed columns will also be removed from
-the corresponding attributes, i.e. metanames, obj.attributes and parameters.</p>
+<p>Parameter frames can be subsetted either by <code>[ , ]</code> or by <code>subset</code>. With
+<code>[ , index]</code>, the names of the removed columns are also removed from the
+corresponding attributes, i.e. metanames, obj.attributes and parameters.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

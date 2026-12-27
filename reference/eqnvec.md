@@ -1,8 +1,8 @@
 # Generate Equation Vector Object
 
-The eqnvec object stores explicit algebraic equations, like the
-right-hand sides of an ODE, observation functions or parameter
-transformations as named character vectors.
+An eqnvec stores explicit algebraic equations, such as the right-hand
+sides of an ODE, observation functions or parameter transformations, as
+a named character vector.
 
 ## Usage
 

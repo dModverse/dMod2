@@ -2,7 +2,7 @@
 
 Builds a [parfn](https://dmodverse.github.io/dMod2/reference/parfn.md)
 that evaluates inner parameters as expressions in outer parameters, with
-their derivatives. It is evaluable only after compilation.
+their derivatives. Evaluation requires prior compilation.
 
 ## Usage
 
@@ -33,7 +33,7 @@ Pexpl(
 - parameters:
 
   Outer parameters; default `NULL`, the symbols of `trafo`. Names given
-  here that `trafo` does not map pass through as identity.
+  here that `trafo` does not map are transformed by the identity.
 
 - attachInput:
 
@@ -49,7 +49,8 @@ Pexpl(
 
 - compile:
 
-  Logical. `TRUE` compiles now, `FALSE` (default) leaves it to
+  Logical. `TRUE` compiles immediately, `FALSE` (default) defers
+  compilation to
   [`compile()`](https://dmodverse.github.io/dMod2/reference/compile.md).
 
 - modelname:
@@ -69,10 +70,10 @@ Pexpl(
   [`odemodel()`](https://dmodverse.github.io/dMod2/reference/odemodel.md).
   `"forward"` builds the Jacobian, `attr(, "deriv")`, `[inner, outer]`,
   `"forward-forward"` the second derivatives, `attr(, "deriv2")`,
-  `[inner, outer, outer]`; `"reverse"` is needed for
+  `[inner, outer, outer]`; `"reverse"` is required for
   `sweep = "reverse"`, `"forward-reverse"` for `sweep = "reverse"` with
-  `deriv2 = TRUE`. The second-order directions build `"forward"` as
-  well. A call that asks for a derivative not built is an error.
+  `deriv2 = TRUE`. The second-order directions include `"forward"`.
+  Requesting a derivative that was not built is an error.
 
 - outdir:
 
@@ -106,9 +107,9 @@ by name:
 
 `pars` is a named numeric vector. If it has a `deriv` attribute, as the
 output of a parameter transformation does, the derivatives are taken
-with respect to the parameters behind it. A composition is called
-according to the resulting class: `g * x * p` is a prediction function,
-`(g * x * p)(times, pars)`.
+with respect to the parameters of that attribute. A composition is
+called according to the resulting class: `g * x * p` is a prediction
+function, `(g * x * p)(times, pars)`.
 
 The other arguments are named:
 
@@ -132,11 +133,11 @@ The other arguments are named:
 - `sweep`: objective functions only. `"forward"` (default) propagates
   the sensitivities through the chain; `"reverse"` computes the gradient
   in one backward pass, whose cost does not grow with the number of
-  parameters. `"reverse"` needs every function of the chain built with
-  `derivMode = "reverse"`, and with `"forward-reverse"` for
+  parameters. `"reverse"` requires every function of the chain to be
+  built with `derivMode = "reverse"`, and with `"forward-reverse"` for
   `deriv2 = TRUE`.
 
-- `conditions`: character vector, the conditions to evaluate. Default
+- `conditions`: character vector, the conditions to evaluate. Default:
   all conditions of the function.
 
 - `env`: environment for intermediate results. Default `NULL`, a new
@@ -147,8 +148,8 @@ The other arguments are named:
   Default `getOption("dMod2.cores", 1L)`.
 
 Prediction, observation and parameter functions accept `hessian` and
-`sweep` and ignore them. With `deriv = TRUE` an objective function
-returns this Hessian:
+`sweep` without effect. With `deriv = TRUE`, the Hessian returned by an
+objective function is:
 
 |             |                |                      |                      |
 |-------------|----------------|----------------------|----------------------|
@@ -162,7 +163,7 @@ returns this Hessian:
 `hessian = "sparse"` returns the Gauss-Newton Hessian of the forward
 sweep as a sparse `Matrix`, assembled from the blocks of the conditions;
 [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md)
-factorizes it where the argument `sparse` takes the sparse path, and
+factorizes it where the argument `sparse` selects the sparse path, and
 [`vcov()`](https://dmodverse.github.io/dMod2/reference/vcov.objlist.md)
 solves it for the columns of `which`.
 
@@ -170,11 +171,11 @@ solves it for the columns of `which`.
 the forward sweep, the expected (Fisher) information of the likelihood:
 `2 / sigma^2` in the prediction and `4 / sigma^2` in sigma per data
 point, positive semidefinite also where an error model depends on the
-parameters. The Gauss-Newton Hessian keeps the exact curvature of the
-loss in the prediction and sigma, which is indefinite there and shows
-the optimizer a saddle.
+parameters. The Gauss-Newton Hessian contains the exact curvature of the
+loss in the prediction and sigma, which is indefinite in this case and
+exposes saddle points to the optimizer.
 
-With `deriv = FALSE` it returns the value alone.
+With `deriv = FALSE`, an objective function returns the value only.
 
 ## See also
 

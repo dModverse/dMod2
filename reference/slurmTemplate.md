@@ -1,12 +1,12 @@
 # Job script templates of SLURM clusters
 
 Sets up the job script template of a SLURM cluster, once per login node.
-The templates are kept in `tools::R_user_dir("dMod2", "config")` and
-stay across sessions;
+The templates are stored in `tools::R_user_dir("dMod2", "config")` and
+persist across sessions;
 [`distributedComputing()`](https://dmodverse.github.io/dMod2/reference/distributedComputing.md)
 on a
 [`slurmCluster()`](https://dmodverse.github.io/dMod2/reference/localNode.md)
-takes the one named like the login node of the cluster.
+uses the template named like the login node of the cluster.
 
 ## Usage
 
@@ -25,12 +25,12 @@ slurmTemplate(
 
   The login node, as in
   [`slurmCluster()`](https://dmodverse.github.io/dMod2/reference/localNode.md).
-  `NULL` (default) lists the templates set up.
+  `NULL` (default) lists the existing templates.
 
 - from:
 
-  The template to start from: the name of one dMod2 ships, such as
-  `"helix"`, or the path of a job script. Defaults to the shipped
+  The initial template: the name of a template included in dMod2, such
+  as `"helix"`, or the path of a job script. Defaults to the included
   template named `login`.
 
 - edit:
@@ -40,13 +40,13 @@ slurmTemplate(
 
 - overwrite:
 
-  Logical. `TRUE` replaces a template set up before; with `FALSE`
-  (default) it is kept.
+  Logical. `TRUE` replaces an existing template; with `FALSE` (default)
+  it is preserved.
 
 ## Value
 
 The path of the template, invisibly. Without `login` the paths of the
-templates set up, named by login node.
+existing templates, named by login node.
 
 ## Details
 
@@ -55,9 +55,10 @@ A template is a job script with the placeholders `{{ jobname }}`,
 `{{ memPerCore }}`, `{{ walltime }}` and one line `{{ run }}`, which
 runs the tasks of the array task `SLURM_ARRAY_TASK_ID`. The lines before
 `{{ run }}` that are not comments set up the environment, for example
-with `module load`; the build on the login node runs in it as well. A
-job script of the cluster becomes a template by these placeholders.
-dMod2 ships one for the bwForCluster Helix, `"helix"`.
+with `module load`; the build on the login node uses the same
+environment. A job script of the cluster is converted to a template by
+inserting these placeholders. A template for the bwForCluster Helix,
+`"helix"`, is included in dMod2.
 
 ## See also
 

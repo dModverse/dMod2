@@ -23,3 +23,11 @@ match.fnargs(arglist, choices)
 ## Value
 
 Integer vector of the positions in `arglist` matching `choices`.
+
+## Examples
+
+``` r
+## the unnamed entry takes the choice left free
+match.fnargs(list(1, x = 2), c("x", "y"))
+#> [1] 2 1
+```

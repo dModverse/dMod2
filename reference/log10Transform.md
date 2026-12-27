@@ -1,10 +1,11 @@
 # Transform an ODE to log10 Coordinates
 
-Takes `f` as the right-hand side of \\\dot x = f(x)\\ and returns the
-same system with the states in `states` in \\x\_{l10} = \log\_{10} x\\,
-\$\$\dot x\_{l10} = \frac{f(x)}{\log(10)\\ x}, \qquad x =
-10^{x\_{l10}}.\$\$ A state in log10 coordinates stays positive whatever
-the error of the solver. Read results back with `10^x_l10`.
+Interprets `f` as the right-hand side of \\\dot x = f(x)\\ and returns
+the same system with the states in `states` expressed as \\x\_{l10} =
+\log\_{10} x\\, \$\$\dot x\_{l10} = \frac{f(x)}{\log(10)\\ x}, \qquad x
+= 10^{x\_{l10}}.\$\$ A state in log10 coordinates is positive
+irrespective of the error of the solver. The original state is recovered
+as `10^x_l10`.
 
 ## Usage
 
@@ -32,7 +33,7 @@ log10Transform(f, suffix = "_l10", simplify = TRUE, states = names(f))
 - states:
 
   character, the states to transform, all of `f` by default; the others
-  stay linear and read the transformed ones as \\10^{x\_{l10}}\\.
+  remain linear and contain the transformed ones as \\10^{x\_{l10}}\\.
 
 ## Value
 

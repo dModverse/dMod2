@@ -6,20 +6,20 @@
     }
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Fit an alignment model — align"><meta name="description" content="Estimates the parameters of an alignmentModel() by maximum
-likelihood, the marginal one with random terms (em()), with the
-normalization of the values per block of experiments (see
-alignmentModel()) in the objective; the error parameters and the
-hyperparameters of normal random terms by default by restricted
+likelihood, with random terms by maximum marginal likelihood (em()). The
+objective includes the normalization of the values per block of experiments
+(see alignmentModel()). By default, the error parameters and the
+hyperparameters of normal random terms are estimated by restricted
 likelihood. The Hessian is sparse over the experiments, with the
 normalization as a low-rank part (see objlist()); trust() and em()
-take the sparse path as sparse = &quot;auto&quot; decides."><meta property="og:description" content="Estimates the parameters of an alignmentModel() by maximum
-likelihood, the marginal one with random terms (em()), with the
-normalization of the values per block of experiments (see
-alignmentModel()) in the objective; the error parameters and the
-hyperparameters of normal random terms by default by restricted
+select the sparse path according to sparse = &quot;auto&quot;."><meta property="og:description" content="Estimates the parameters of an alignmentModel() by maximum
+likelihood, with random terms by maximum marginal likelihood (em()). The
+objective includes the normalization of the values per block of experiments
+(see alignmentModel()). By default, the error parameters and the
+hyperparameters of normal random terms are estimated by restricted
 likelihood. The Hessian is sparse over the experiments, with the
 normalization as a low-rank part (see objlist()); trust() and em()
-take the sparse path as sparse = &quot;auto&quot; decides."></head><body>
+select the sparse path according to sparse = &quot;auto&quot;."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -27,7 +27,7 @@ take the sparse path as sparse = &quot;auto&quot; decides."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,8 +35,7 @@ take the sparse path as sparse = &quot;auto&quot; decides."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -70,19 +69,6 @@ take the sparse path as sparse = &quot;auto&quot; decides."></head><body>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -104,13 +90,13 @@ take the sparse path as sparse = &quot;auto&quot; decides."></head><body>
 
     <div class="ref-description section level2">
     <p>Estimates the parameters of an <code><a href="alignmentModel.html">alignmentModel()</a></code> by maximum
-likelihood, the marginal one with random terms (<code><a href="em.html">em()</a></code>), with the
-normalization of the values per block of experiments (see
-<code><a href="alignmentModel.html">alignmentModel()</a></code>) in the objective; the error parameters and the
-hyperparameters of normal random terms by default by restricted
+likelihood, with random terms by maximum marginal likelihood (<code><a href="em.html">em()</a></code>). The
+objective includes the normalization of the values per block of experiments
+(see <code><a href="alignmentModel.html">alignmentModel()</a></code>). By default, the error parameters and the
+hyperparameters of normal random terms are estimated by restricted
 likelihood. The Hessian is sparse over the experiments, with the
 normalization as a low-rank part (see <code><a href="objlist.html">objlist()</a></code>); <code><a href="trust.html">trust()</a></code> and <code><a href="em.html">em()</a></code>
-take the sparse path as <code>sparse = "auto"</code> decides.</p>
+select the sparse path according to <code>sparse = "auto"</code>.</p>
     </div>
 
     <div class="section level2">
@@ -161,12 +147,12 @@ Dirichlet-process terms the outer iterations of <code><a href="em.html">em()</a>
 
 <dt id="arg-init">init<a class="anchor" aria-label="anchor" href="#arg-init"></a></dt>
 <dd><p>Optional named start of some parameters; the intercepts of the
-biological symbols start where the symbol is the median reading, the other
-intercepts where their symbol is 1, the other parameters at 0. The
-coefficients of the first scaling symbol then start where the predictor
-of that symbol
-is, per experiment, the median of the predictors at which the prediction
-meets the relative readings.</p></dd>
+biological symbols start at the value for which the symbol equals the median
+reading, the other intercepts at the value for which their symbol equals 1,
+the other parameters at 0. The start values of the coefficients of the first
+scaling symbol are then chosen such that the predictor of that symbol is, per
+experiment, the median of the predictors at which the prediction equals the
+relative readings.</p></dd>
 
 
 <dt id="arg-reml">reml<a class="anchor" aria-label="anchor" href="#arg-reml"></a></dt>
@@ -175,11 +161,11 @@ of normal random terms, by restricted likelihood, the parameters of the
 symbols of the prediction (<code>model</code> and <code>absolute</code> of the
 <code><a href="alignmentModel.html">alignmentModel()</a></code>) integrated out under a flat prior (Lindstrom and
 Bates 1990), in at most 20 rounds from the best maximum likelihood fit
-until the error parameters and hyperparameters move by less than 1e-4.
-Without random terms or with normal ones and <code>method = "focei"</code>; else
-maximum likelihood. Where the information of the values and scales is
-singular, at the maximum likelihood fit or at a round, the restricted
-likelihood is not defined, and the fit is by maximum likelihood with a
+until the error parameters and hyperparameters change by less than 1e-4. This
+applies without random terms or with normal ones and <code>method = "focei"</code>;
+otherwise maximum likelihood is used. Where the information of the values and
+scales is singular, at the maximum likelihood fit or at a round, the
+restricted likelihood is not defined, and maximum likelihood is used, with a
 warning. <code>FALSE</code>: maximum likelihood.</p></dd>
 
 </dl></div>
@@ -204,17 +190,17 @@ of a fit with random terms is not positive definite: then the
 Gauss-Newton Schur complement of the expected information over the random effects;
 <code>"none"</code> where that fails too, without standard errors),
 <code>fit</code>, <code>objfn</code>, <code>omega</code>, <code>random</code> and <code>randomEffects</code> with random terms,
-and the <code>model</code>. <code>scaled</code> also has <code>scaled</code>, the value of the biological symbol at which the prediction meets
-the reading with the other symbols at the fit (<code>NaN</code> where none does), and
-<code>scaledSigma</code>, the error model over the slope of the prediction there;
-<code>aligned</code> has <code>lloq</code>, the smallest such value of the censored readings of
-a combination.</p>
+and the <code>model</code>. <code>scaled</code> also has <code>scaled</code>, the value of the biological
+symbol at which the prediction equals the reading with the other symbols at
+the fit (<code>NaN</code> where none does), and <code>scaledSigma</code>, the error model over the
+slope of the prediction there; <code>aligned</code> has <code>lloq</code>, the smallest such value
+of the censored readings of a combination.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The objective of an alignment is exact to rounding, so the fits stop
 at changes of the objective, predicted decreases and gradients below
-<code>sqrt(.Machine$double.eps)</code>, the inner fits of the random effects too.</p>
+<code>sqrt(.Machine$double.eps)</code>, as do the inner fits of the random effects.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

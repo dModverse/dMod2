@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,7 +37,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="articles/dMod2.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -76,21 +75,6 @@
     <li><a class="dropdown-item" href="articles/index-terms.html">Index</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
       </ul>
@@ -110,7 +94,7 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="dmod2">dMod2<a class="anchor" aria-label="anchor" href="#dmod2"></a>
 </h1></div>
-<p>dMod2 builds ODE models of reaction networks, compiles them to C/C++ with exact derivatives, and estimates their parameters from data.</p>
+<p>dMod2 is a framework for dynamic modeling of reaction networks by ordinary differential equations. Models are compiled to C/C++ with exact derivatives, and the parameters are estimated from experimental data.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"dModverse/dMod2"</span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
@@ -118,21 +102,18 @@
 </h2>
 <ul>
 <li>
-<a href="articles/dMod2.html">Get started</a>: a model of bile acid transport from reactions to profile likelihoods.</li>
+<a href="articles/guide-model.html">Guide</a>: model definition, parameter estimation, profile likelihood and prediction uncertainty for the NFκB model of Oppelt et al. (2018), followed by mixed effects, sparse deviations, alignment, PEtab and remote computing.</li>
 <li>
 <a href="articles/installation.html">Installation and troubleshooting</a>: compilers, Python, SBML, symident.</li>
 <li>
-<a href="articles/migrating.html">Migrating from dMod</a>: what changed for users of dMod.</li>
+<a href="articles/migrating.html">Migrating from dMod</a>: changes with respect to dMod.</li>
 <li>
-<a href="articles/guide-model.html">Guide</a>: the NFκB project of Oppelt et al. (2018), chapter by chapter, from the setup of the model to fits, profiles and prediction bands, then mixed effects, sparse deviations, alignment, PEtab and remote computing.</li>
+<a href="articles/index.html">Methods</a>: mathematical derivations and method comparisons.</li>
+<li>Example projects on GitHub, each with data, scripts, saved fits and a README: <a href="https://github.com/dModverse/dMod2/tree/master/examples/oppeltNPJSystBiolAppl2018" class="external-link">NFκB signaling (Oppelt 2018)</a>, <a href="https://github.com/dModverse/dMod2/tree/master/examples/bachmannMSB2011" class="external-link">JAK2-STAT5 signaling (Bachmann 2011)</a>, <a href="https://github.com/dModverse/dMod2/tree/master/examples/boehmJProteomeRes2014" class="external-link">STAT5 dimerization (Boehm 2014)</a>, <a href="https://github.com/dModverse/dMod2/tree/master/examples/kokMSB2020" class="external-link">IFN-α sensitization (Kok 2020)</a>, <a href="https://github.com/dModverse/dMod2/tree/master/examples/bileAcidTransport" class="external-link">Bile acid transport</a>, <a href="https://github.com/dModverse/dMod2/tree/master/examples/pharmacometrics" class="external-link">Theophylline, warfarin and mavoglurant</a>, <a href="https://github.com/dModverse/dMod2/tree/master/examples/TMDD" class="external-link">Target-mediated drug disposition</a>.</li>
 <li>
-<a href="articles/index.html#methods">Methods</a>: the derivations behind the guide.</li>
-<li>
-<a href="articles/index.html#examples-signaling-models">Examples</a>: projects with data, scripts and saved results.</li>
-<li>
-<a href="reference/index.html">Reference</a>: every exported function.</li>
+<a href="reference/index.html">Reference</a>: documentation of all exported functions.</li>
 </ul>
-<p>The ODE backend is <a href="https://dmodverse.github.io/cppDE/" class="external-link">cppDE</a>, structural identifiability runs in the Python package <a href="https://dmodverse.github.io/symident/" class="external-link">symident</a>.</p>
+<p>The ODE backend is <a href="https://dmodverse.github.io/cppDE/" class="external-link">cppDE</a>, the structural identifiability analysis is performed by the Python package <a href="https://dmodverse.github.io/symident/" class="external-link">symident</a>.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">

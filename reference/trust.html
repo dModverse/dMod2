@@ -19,7 +19,7 @@ Hessian."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,8 +27,7 @@ Hessian."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -61,19 +60,6 @@ Hessian."></head><body>
     <li><a class="dropdown-item" href="../articles/methods-sparsity-priors.html">Sparsity priors</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
-  </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -186,37 +172,37 @@ Default <code>1000</code>.</p></dd>
 <dt id="arg-hessianmethod">hessianMethod<a class="anchor" aria-label="anchor" href="#arg-hessianmethod"></a></dt>
 <dd><p>Source of the model Hessian of a run without
 <code>phases</code>: <code>"gn"</code> the Gauss-Newton Hessian of the
-objective, <code>"bfgs"</code> or <code>"sr1"</code> a quasi-Newton update seeded as
-<code>qnControl$hessianInit</code> says, <code>"exact"</code> the true Hessian at
-every iterate, which needs an objective that takes <code>deriv2</code>.
-The structured methods take the Gauss-Newton Hessian at every iterate and
-add a correction learned from the steps, starting at zero:
+objective, <code>"bfgs"</code> or <code>"sr1"</code> a quasi-Newton update initialized
+according to <code>qnControl$hessianInit</code>, <code>"exact"</code> the exact Hessian
+at every iterate, which requires an objective with argument <code>deriv2</code>.
+The structured methods compute the Gauss-Newton Hessian at every iterate and
+add a correction estimated from the steps, initially zero:
 <code>"sbfgs"</code> by a BFGS update, <code>"ssr1"</code> by an SR1 update, which may
 be indefinite; <code>"gnsbfgs"</code> and <code>"gnssr1"</code> switch at every
 accepted step between the Gauss-Newton Hessian alone and the structured
-BFGS or SR1 model. They count as quasi-Newton phases for the stops and
-<code>qnEval</code>. The correction is learned from the secant of Dennis,
+BFGS or SR1 model. They are treated as quasi-Newton phases for the stops and
+<code>qnEval</code>. The correction is computed from the secant of Dennis,
 Martínez and Tapia on the data rows that an objective of class
 <code>objfn</code> returns with <code>hessian = "structured"</code>, see <code><a href="objlist.html">objlist()</a></code>;
 without them from the gradient and the Gauss-Newton Hessian. The formulas
-are in the methods article.
+are given in the methods article.
 All but <code>"gn"</code> require <code>boundary = "reflective"</code>.
 Also selects the control defaults below. With <code>phases</code>, each phase
-names a method, and this argument is an error. Not given: the hybrid of
-section Default method.</p></dd>
+names a method, and this argument is an error. If missing, the hybrid of
+section Default method is used.</p></dd>
 
 
 <dt id="arg-phases">phases<a class="anchor" aria-label="anchor" href="#arg-phases"></a></dt>
-<dd><p>List of phases, each a list of settings, run one after the
-other and from the first again after the last. The run hands over to the
-next phase at a value, model, step or stagnation stop, when a phase
-uses up the <code>iterlim</code> of that phase and when the radius stayed the same
+<dd><p>List of phases, each a list of settings, run sequentially and
+repeated from the first after the last. The handover to the next phase
+occurs at a value, model, step or stagnation stop, when a phase
+reaches the <code>iterlim</code> of that phase and when the radius has been constant
 for <code>radiusStall</code> iterations. A handover restarts the trust region at
 <code>rinit</code>, unless <code>keepRadius</code>, and discards the quasi-Newton
 pairs. Default <code>NULL</code>: one phase from <code>hessianMethod</code> and
 <code>qnControl</code>, evaluated with the <code>sweep</code> in <code>...</code>, or the
 phases of section Default method. Names of the list label the phases in the
-result, the Hessian source does otherwise. Not available with multiple
+result, by default the Hessian source. Not available with multiple
 shooting and <code>boundary = "clip"</code>.</p><dl><dt><code>hessianMethod</code></dt>
 <dd><p>Hessian source of the phase, as
 <code>hessianMethod</code>. Required.</p></dd>
@@ -227,11 +213,11 @@ phase. Default <code>NULL</code>: only the total <code>iterlim</code>.</p></dd>
 
 <dt><code>radiusStall</code></dt>
 <dd><p>Number of consecutive iterations that leave
-the trust radius unchanged after which the phase hands over, the
+the trust radius unchanged after which the handover occurs, the
 switch of the hybrid method of Fides (Fröhlich and Sorger 2022), which
-takes 20 for a Gauss-Newton phase followed by BFGS. The count starts
-anew with every change of the radius and at a handover; without a
-handover left it ends nothing. Default <code>NULL</code>: no such handover.</p></dd>
+uses 20 for a Gauss-Newton phase followed by BFGS. The count is reset
+at every change of the radius and at a handover; it has no effect if no
+handover remains. Default <code>NULL</code>: no such handover.</p></dd>
 
 <dt><code>sweep</code></dt>
 <dd><p><code>"forward"</code> or <code>"reverse"</code>, the
@@ -242,8 +228,8 @@ objective can be evaluated backwards at <code>parinit</code>, as with
 <code>derivMode = c("forward", "reverse")</code> throughout the chain,
 forward otherwise. A Gauss-Newton Hessian is always computed forward,
 also in the structured methods.
-A handover between phases of different sweep evaluates the current
-iterate once more. The result reports the sweeps as
+A handover between phases of different sweep re-evaluates the current
+iterate. The result reports the sweeps as
 <code>phaseSweep</code>.</p></dd>
 
 <dt><code>keepRadius</code></dt>
@@ -252,10 +238,10 @@ radius of the handover instead of <code>rinit</code>. Default
 <code>FALSE</code>.</p></dd>
 
 <dt><code>onStop</code></dt>
-<dd><p>What a value, model, step or stagnation stop does
-in the phase: <code>"handover"</code> (default) hands over while
-<code>switches</code> remain, <code>"end"</code> ends the run. A phase that ends
-on stops hands over at <code>iterlim</code> and <code>radiusStall</code> only.</p></dd>
+<dd><p>Effect of a value, model, step or stagnation stop
+in the phase: <code>"handover"</code> (default) initiates the next phase while
+<code>switches</code> remain, <code>"end"</code> ends the run. With <code>"end"</code> a
+handover occurs at <code>iterlim</code> and <code>radiusStall</code> only.</p></dd>
 
 <dt><code>qnControl</code></dt>
 <dd><p>Quasi-Newton settings of the phase, merged
@@ -263,11 +249,11 @@ over <code>qnControl</code>; see there. <code>hessianInit</code> defaults to
 <code>"gn"</code> in every phase but the first: a quasi-Newton phase starts
 from the Gauss-Newton Hessian at the iterate of the handover.
 <code>"tracked"</code>, for a <code>"bfgs"</code> phase after the first with
-<code>qnMemory = 0</code>, starts it from a BFGS matrix kept over the whole
-run instead: the Hessian at <code>parinit</code> of the first phase, made
-positive definite as a BFGS seed is, updated with the accepted steps of
-the phases before, under the <code>qnCautious</code> test of the phase, and
-updated on in the phase itself. Not available on the sparse path.</p></dd>
+<code>qnMemory = 0</code>, starts it instead from a BFGS matrix maintained over
+the whole run: the Hessian at <code>parinit</code> of the first phase, made
+positive definite like a BFGS seed and updated with the accepted steps of
+the preceding phases, under the <code>qnCautious</code> test of the phase, and
+of the phase itself. Not available on the sparse path.</p></dd>
 
 
 </dl></dd>
@@ -275,8 +261,8 @@ updated on in the phase itself. Not available on the sparse path.</p></dd>
 
 <dt id="arg-switches">switches<a class="anchor" aria-label="anchor" href="#arg-switches"></a></dt>
 <dd><p>Number of handovers allowed. Default <code>NULL</code>: one
-fewer than there are phases, so each runs once. A higher value cycles
-through the phases again, <code>0</code> runs the first phase only. The result
+fewer than the number of phases, so each runs once. A higher value repeats
+the cycle of phases, <code>0</code> runs the first phase only. The result
 reports the count as <code>nSwitch</code>.</p></dd>
 
 
@@ -298,7 +284,7 @@ parameters are unbounded. Default <code>NULL</code>, unbounded.</p></dd>
 <dt><code>mtol</code></dt>
 <dd><p>Predicted model decrease, of the step taken and,
 at a convergence stop, of the full Newton step (section Convergence).
-<code>0</code> switches off both the model test and the condition on the
+<code>0</code> disables both the model test and the condition on the
 full Newton step. Default <code>1e-6</code>.</p></dd>
 
 <dt><code>gtol</code></dt>
@@ -314,27 +300,27 @@ disabled.</p></dd>
 
 <dt><code>ctol</code></dt>
 <dd><p>Multiple shooting only: scaled gap size below which
-the trajectory counts as continuous; no other test stops the run
+the trajectory is considered continuous; no other test stops the run
 before. Default <code>1e-6</code>.</p></dd>
 
 
-</dl><p><code>trustL1</code> reads <code>ftol</code>, <code>mtol</code>, <code>gtol</code>, <code>xtol</code>
+</dl><p><code>trustL1</code> uses <code>ftol</code>, <code>mtol</code>, <code>gtol</code>, <code>xtol</code>
 and <code>rmin</code>.</p></dd>
 
 
 <dt id="arg-qncontrol">qnControl<a class="anchor" aria-label="anchor" href="#arg-qncontrol"></a></dt>
 <dd><p>List of quasi-Newton settings, merged into the defaults and
-read in a quasi-Newton or structured phase; <code>hessianInit</code> also in
-a first phase of source <code>"gn"</code>. A structured phase takes
+used in a quasi-Newton or structured phase; <code>hessianInit</code> also in
+a first phase of source <code>"gn"</code>. A structured phase supports
 <code>hessianInit = "gn"</code> and <code>qnMemory = 0</code> only.</p><dl><dt><code>hessianInit</code></dt>
 <dd><p>Seed of the approximation: <code>"gn"</code>
 (default) the Gauss-Newton Hessian at <code>parinit</code>;
-<code>"identity"</code> the identity matrix, after which the objective is
-asked for gradients only until a reseed; <code>"exact"</code> the true
-Hessian at <code>parinit</code>, then gradients only. <code>"exact"</code> needs
+<code>"identity"</code> the identity matrix, after which only gradients of
+the objective are requested until a reseed; <code>"exact"</code> the exact
+Hessian at <code>parinit</code>, then gradients only. <code>"exact"</code> requires
 <code>deriv2 = TRUE</code> in a call, see <code>derivMode</code> in <code><a href="odemodel.html">odemodel()</a></code>. In a first phase
-of source <code>"gn"</code>, <code>"exact"</code> makes the first step use the
-exact Hessian at <code>parinit</code>.</p></dd>
+of source <code>"gn"</code>, the first step uses the exact Hessian at
+<code>parinit</code> with <code>"exact"</code>.</p></dd>
 
 <dt><code>hessianReseed</code></dt>
 <dd><p><code>"never"</code> (default): a stalled
@@ -345,18 +331,18 @@ Gauss-Newton one otherwise, provided the iterate moved since the last
 reseed. The result reports the count as <code>nReseed</code>.</p></dd>
 
 <dt><code>qnMemory</code></dt>
-<dd><p>Number of <code>(s, y)</code> pairs kept. Default
-<code>0</code>: every update accumulates onto the seed. A positive value
-rebuilds the approximation in each iteration from the last
+<dd><p>Number of stored <code>(s, y)</code> pairs. Default
+<code>0</code>: all updates accumulate on the seed. A positive value
+recomputes the approximation in each iteration from the last
 <code>qnMemory</code> pairs, without the seed. On the sparse path, see
-<code>sparse</code>, BFGS keeps the last <code>qnMemory</code> pairs, 10 where it
-is <code>0</code>, on top of the seed.</p></dd>
+<code>sparse</code>, BFGS applies the last <code>qnMemory</code> pairs, 10 if it
+is <code>0</code>, to the seed.</p></dd>
 
 <dt><code>qnCautious</code></dt>
 <dd><p>A BFGS pair is used only when
 \(s^\top y &gt; c\,|s|\,|y|\) with \(c\) = <code>qnCautious</code>. Default
-<code>1e-8</code>, <code>0</code> disables the test; also read by <code>"sbfgs"</code>,
-the SR1 methods are exempt. The result reports the rejected pairs as
+<code>1e-8</code>, <code>0</code> disables the test; also applies to <code>"sbfgs"</code>,
+not to the SR1 methods. The result reports the rejected pairs as
 <code>qnSkipped</code>.</p></dd>
 
 <dt><code>qnRejected</code></dt>
@@ -371,7 +357,7 @@ otherwise.</p></dd>
 residual norm, the norm of the derivatives of the value in the
 predictions and sigmas of the data, or the square root of the value
 for an objective without data rows, so it vanishes with the residuals
-(Huschens). Read by these two methods only.</p></dd>
+(Huschens). Used by these two methods only.</p></dd>
 
 <dt><code>qnHybridTol</code></dt>
 <dd><p>Threshold of the switch of <code>"gnsbfgs"</code>
@@ -381,7 +367,7 @@ Default <code>1e-6</code>.</p></dd>
 <dt><code>qnHybridShift</code></dt>
 <dd><p><code>TRUE</code> adds the residual norm times
 the identity to the Gauss-Newton Hessian on the Gauss-Newton branch
-of <code>"gnsbfgs"</code> and <code>"gnssr1"</code>, as Zhou and Chen; default
+of <code>"gnsbfgs"</code> and <code>"gnssr1"</code> (Zhou and Chen). Default
 <code>FALSE</code>.</p></dd>
 
 
@@ -398,24 +384,25 @@ with <code>m</code> the first-order optimality measure. Default
 
 <dt><code>nonmonotone</code></dt>
 <dd><p>Zhang-Hager relaxation in <code>[0, 1)</code>: a
-step is rated against a weighted average of past objective values and
+step is assessed against a weighted average of past objective values and
 may increase the objective. Default <code>0</code>, monotone.</p></dd>
 
 <dt><code>acceptance</code></dt>
 <dd><p>Multiple shooting only: <code>"filter"</code>
 (default), the filter of Fletcher and Leyffer on objective and gap
 size; <code>"merit"</code>, the l2 exact penalty; <code>"natural"</code>, Bock's
-natural level function, which needs <code>hessianMethod = "gn"</code>, a
+natural level function, which requires <code>hessianMethod = "gn"</code>, a
 fixed sigma and no error model.</p></dd>
 
 <dt><code>twoPhase</code></dt>
 <dd><p>Multiple shooting only: if <code>TRUE</code>, the
 parameters are first fitted with the node values held fixed, then
-the nodes are laid out afresh and released. Default <code>FALSE</code>.</p></dd>
+the node layout is recomputed and the node values are released. Default
+<code>FALSE</code>.</p></dd>
 
 <dt><code>restore</code></dt>
-<dd><p>Multiple shooting only: if <code>TRUE</code>, a run whose
-steps keep being rejected with open gaps enters a restoration phase,
+<dd><p>Multiple shooting only: if <code>TRUE</code>, a run with
+repeatedly rejected steps and open gaps enters a restoration phase,
 at most five times. Default <code>FALSE</code>.</p></dd>
 
 <dt><code>regularize</code></dt>
@@ -427,17 +414,17 @@ held fixed.</p></dd>
 
 <dt><code>soc</code></dt>
 <dd><p>Multiple shooting only: if <code>TRUE</code>, a rejected
-step whose gaps did not close as predicted is retried once with a
+step whose gaps did not close as predicted is repeated once with a
 second-order correction. Default <code>TRUE</code>.</p></dd>
 
 <dt><code>anneal</code></dt>
 <dd><p>Multiple shooting only: if <code>TRUE</code>, the run
-first minimizes the objective plus a rising penalty on the gaps, then
-enforces continuity. Needs forward sensitivities and is skipped
+first minimizes the objective plus an increasing penalty on the gaps,
+then enforces continuity. Requires forward sensitivities and is skipped
 without them. Default <code>TRUE</code>.</p></dd>
 
 
-</dl><p><code>trustL1</code> takes <code>thetaMax</code> only.</p></dd>
+</dl><p><code>trustL1</code> uses <code>thetaMax</code> only.</p></dd>
 
 
 <dt id="arg-minimize">minimize<a class="anchor" aria-label="anchor" href="#arg-minimize"></a></dt>
@@ -466,17 +453,17 @@ and parameters. Default <code>NULL</code>, no file.</p></dd>
 <code>TRUE</code> calls <code>objfun</code> with <code>hessian = "sparse"</code> and solves
 every subproblem on sparse Cholesky factors of the returned <code>Matrix</code>,
 a low-rank part <code>lowrank</code> (see <code><a href="objlist.html">objlist()</a></code>) included; on the Hessian
-of the objective the steps equal those of the dense path to rounding. It
-needs <code>hessianMethod</code>
+of the objective the steps equal those of the dense path up to rounding
+errors. It requires <code>hessianMethod</code>
 <code>"gn"</code> or <code>"exact"</code>, or <code>"bfgs"</code> with
 <code>qnControl$hessianInit = "gn"</code>, in every phase, and
 <code>boundary = "reflective"</code>. A BFGS phase there is limited-memory BFGS:
 the Hessian of the objective at the start of the phase plus the compact
 correction of the last <code>qnMemory</code> pairs (Byrd, Nocedal and Schnabel
 1994), a low-rank part of rank twice the number of pairs.
-<code>"auto"</code> takes the sparse path where every phase takes the Hessian of
+<code>"auto"</code> selects the sparse path if every phase uses the Hessian of
 the objective, outside multiple shooting, for at least <code>parameters</code> entries of <code>parinit</code> and a
-step cheaper than the dense one at <code>parinit</code>; the settings come from
+step cheaper than the dense one at <code>parinit</code>; the settings are read from
 <code>getOption("dMod2.sparseAuto")</code>, see <a href="dMod2-package.html">dMod2-package</a>.</p></dd>
 
 
@@ -506,22 +493,22 @@ all entries of <code>mu</code>) or a named numeric aligned with <code>mu</code>.
 
 <dt id="arg-gate">gate<a class="anchor" aria-label="anchor" href="#arg-gate"></a></dt>
 <dd><p>Character, names in <code>mu</code> whose penalty is the gate
-<code>lambda * (p - mu)</code> with <code>p &gt;= mu</code>: the parameter can sit exactly
-on <code>mu</code> and leaves it only upward. Starts below <code>mu</code> are moved
-onto it. Needs <code>boundary = "reflective"</code>.</p></dd>
+<code>lambda * (p - mu)</code> with <code>p &gt;= mu</code>: the parameter can attain
+<code>mu</code> exactly and leaves it only upward. Starting values below <code>mu</code>
+are set to <code>mu</code>. Requires <code>boundary = "reflective"</code>.</p></dd>
 
 
 <dt id="arg-fuse">fuse<a class="anchor" aria-label="anchor" href="#arg-fuse"></a></dt>
 <dd><p>List of fusion blocks. A block penalizes
 <code>lambda * sum_{i&lt;j} w_ij |p_i - p_j|</code> over the parameters of the block, plus
 <code>lambda * w_ia |p_i - a|</code> toward an optional anchor <code>a</code>.
-Parameters with equal values move as one and split again when the data
-pull them apart. A block is a character vector of parameter names or a
+Parameters with equal values are updated jointly and separate again if the
+data support different values. A block is a character vector of parameter names or a
 list with <code>pars</code>, and optionally <code>lambda</code> (default: the scalar
 <code>lambda</code>), <code>anchor</code> (default none) and <code>weights</code>, an
 <code>(m+1) x (m+1)</code> matrix whose last row and column refer to the
 anchor (default all 1). Fused parameters must not appear in <code>mu</code>; if
-<code>fuse</code> is given and <code>mu</code> is not, <code>mu</code> is empty. Needs
+<code>fuse</code> is given and <code>mu</code> is not, <code>mu</code> is empty. Requires
 <code>boundary = "reflective"</code>.</p></dd>
 
 </dl></div>
@@ -541,7 +528,7 @@ gradient and model Hessian at <code>argument</code>.</p></dd>
 <dd><p>Number of objective evaluations.</p></dd>
 
 <dt><code>qnEval</code></dt>
-<dd><p>Evaluations spent in a quasi-Newton phase.</p></dd>
+<dd><p>Number of evaluations in quasi-Newton phases.</p></dd>
 
 <dt><code>qnSkipped</code></dt>
 <dd><p>Pairs rejected by the cautious test, and in a
@@ -600,14 +587,14 @@ Hessian.</p>
 <code>gradient</code>, <code>hessian</code>, <code>iterations</code>, <code>converged</code>,
 <code>atBound</code> and <code>stopReason</code>, plus the trace.</p>
 <p>On the sparse path, see <code>sparse</code>, <code>hessian</code> is a sparse
-<code>Matrix</code>, and <code>lowrank</code> where the objective returns one or a
-BFGS phase adds the correction: the Hessian is then <code>hessian</code> plus
-that part.</p>
+<code>Matrix</code>, and <code>lowrank</code> is present if the objective returns one or
+a BFGS phase adds the correction: the Hessian is then <code>hessian</code> plus
+the low-rank part.</p>
 <p><code>trustL1</code> returns a list without class with <code>argument</code>,
 <code>value</code>, <code>gradient</code>, <code>hessian</code>, <code>iterations</code>,
 <code>converged</code>, <code>atBound</code> and <code>stopReason</code>, plus the trace
 without <code>hessianSource</code>. <code>value</code> and <code>gradient</code> include the
-penalty, whose gradient counts zero on a kink; <code>hessian</code> is that of
+penalty, whose gradient is set to zero on a kink; <code>hessian</code> is that of
 <code>objfun</code>.</p>
 <p>A multiple-shooting run returns <code>argument</code>, <code>value</code>,
 <code>gradient</code>, <code>hessian</code>, <code>iterations</code>, <code>neval</code>,
@@ -627,12 +614,12 @@ stages), the <code>cuts</code>, the <code>acceptance</code> and <code>sweep</cod
 
 <p>Without <code>hessianMethod</code>, <code>phases</code>, <code>switches</code> and a
 <code>sweep</code> in <code>...</code>, <code>trust</code> runs the hybrid method of Fides
-(Fröhlich and Sorger 2022): Gauss-Newton until the trust radius stayed the
-same for 20 consecutive iterations, then BFGS for the rest of the run. The
-BFGS approximation starts from the Gauss-Newton Hessian at <code>parinit</code>,
-made positive definite, takes every accepted step of the Gauss-Newton phase
-as an update, and the trust radius stays at the switch. These are the
-phases</p><div class="sourceCode"><pre><code><span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>gn <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>hessianMethod <span class="op">=</span> <span class="st">"gn"</span>, radiusStall <span class="op">=</span> <span class="fl">20</span>, onStop <span class="op">=</span> <span class="st">"end"</span><span class="op">)</span>,</span>
+(Fröhlich and Sorger 2022): Gauss-Newton until the trust radius has been
+constant for 20 consecutive iterations, then BFGS for the remainder of the
+run. The BFGS approximation is initialized with the Gauss-Newton Hessian at
+<code>parinit</code>, made positive definite, and updated with every accepted step
+of the Gauss-Newton phase. The trust radius is retained at the switch. The
+corresponding phases are</p><div class="sourceCode"><pre><code><span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>gn <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>hessianMethod <span class="op">=</span> <span class="st">"gn"</span>, radiusStall <span class="op">=</span> <span class="fl">20</span>, onStop <span class="op">=</span> <span class="st">"end"</span><span class="op">)</span>,</span>
 <span>     bfgs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>hessianMethod <span class="op">=</span> <span class="st">"bfgs"</span>, sweep <span class="op">=</span> <span class="st">"forward"</span>, keepRadius <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>                 qnControl <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>hessianInit <span class="op">=</span> <span class="st">"tracked"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div><p>The run is Gauss-Newton alone, as with <code>hessianMethod = "gn"</code>, where
 phases are not available (multiple shooting, <code>boundary = "clip"</code>) and
@@ -644,8 +631,8 @@ on the sparse path, see <code>sparse</code>.</p>
 
 <p><code>boundary = "reflective"</code> (default) uses the interior
 trust-region-reflective scheme of Coleman and Li. Iterates stay strictly
-inside the box and never land exactly on a bound; <code>atBound</code> in the
-result reports which parameters a bound holds.</p>
+inside the box and never attain a bound exactly; <code>atBound</code> in the
+result indicates the parameters held by a bound.</p>
 <p><code>boundary = "clip"</code>: active-set reduction with componentwise clipping,
 with a single <code>"gn"</code> phase. The run stops when a trial point, accepted
 or not, changes the value by less than <code>ftol</code> or has a predicted
@@ -658,10 +645,9 @@ failed evaluations in a row end the run with <code>stopReason = "iterlim"</code>
 
 
 <p>With <code>boundary = "reflective"</code> the run stops as soon as one of the
-following holds. The gradient test is
-evaluated at the current iterate; the value and step tests count only on an
-accepted step, the model test also on a rejected Newton step from inside the
-trust region.</p><ul><li><p><code>gtol</code>: the first-order optimality measure
+following criteria is satisfied. The gradient test is evaluated at the
+current iterate; the value and step tests apply only to an accepted step,
+the model test also to a rejected Newton step from inside the trust region.</p><ul><li><p><code>gtol</code>: the first-order optimality measure
 \(\max_i |v_i g_i|\) is at most <code>gtol</code>, with \(v_i\) the
 distance to the bound in the descent direction \(-g_i\), 1 if that
 bound is infinite. Without bounds it is \(\max_i |g_i|\).</p></li>
@@ -669,43 +655,45 @@ bound is infinite. Without bounds it is \(\max_i |g_i|\).</p></li>
 <li><p><code>mtol</code>: the predicted reduction
 \(|g^\top p + \frac{1}{2} p^\top H p| &lt;\) <code>mtol</code>.</p></li>
 <li><p><code>xtol</code>: the step norm is below <code>xtol</code>.</p></li>
-<li><p>stagnation: five consecutive rejected steps left the objective
-flat within <code>ftol</code>.</p></li>
+<li><p>stagnation: the objective is constant within <code>ftol</code> over five
+consecutive rejected steps.</p></li>
 <li><p><code>rmin</code>: the trust radius is below <code>rmin</code>, or a step
 no longer changes the parameters in floating point. Reports
 <code>converged = FALSE</code>.</p></li>
 </ul><p>A <code>"gradient"</code>, <code>"fvalue"</code> or <code>"preddiff"</code> stop that ends the run
-also needs the full Newton step of the model at the current iterate to
-predict a decrease of at most <code>mtol</code>,
+additionally requires that the full Newton step of the model at the current
+iterate predicts a decrease of at most <code>mtol</code>,
 \(\frac{1}{2} g^\top H^{+} g \le\) <code>mtol</code>, in the variables scaled
 for the bounds. \(H^{+}\) is the pseudoinverse of the positive part of
-\(H\) in the eigenbasis; with <code>sparse = TRUE</code> the decrease comes
+\(H\) in the eigenbasis; with <code>sparse = TRUE</code> the decrease is computed
 from the factorization of \(H\) where \(H\) is positive definite and
-from the dense eigendecomposition elsewhere. <code>trustL1</code> applies the
-same condition to the model of the coordinates not held at a kink. Without
-the condition the run goes on, within <code>iterlim</code>; <code>mtol = 0</code>
-drops the condition. A run that goes on this way and then ends on the
-radius without an accepted step that changes the value by <code>ftol</code> or
-more ends on the stop held back, with <code>converged = TRUE</code>: the decrease
-the model predicts is below the resolution of the objective.</p>
-<p><code>stopReason</code> in the result names the test that fired:
+from the dense eigendecomposition otherwise. <code>trustL1</code> applies the
+same condition to the model of the coordinates not held at a kink. If the
+condition is violated, the stop is deferred and the run continues, within
+<code>iterlim</code>; <code>mtol = 0</code> disables the condition. If a continued run
+then terminates on the radius without an accepted step that changes the
+value by <code>ftol</code> or more, the deferred stop is reported, with
+<code>converged = TRUE</code>: the decrease predicted by the model is below the
+resolution of the objective.</p>
+<p><code>stopReason</code> in the result names the test that ended the run:
 <code>"gradient"</code>, <code>"fvalue"</code>, <code>"preddiff"</code>, <code>"step"</code>,
 <code>"stagnation"</code>, <code>"radius"</code>, <code>"objfun"</code> (three failed
 evaluations in a row, ten with multiple shooting) or <code>"iterlim"</code>.
-Stagnation reports <code>converged = TRUE</code> where the full Newton step
-predicts a decrease of at most <code>mtol</code> or a stop was held back as
+Stagnation reports <code>converged = TRUE</code> if the full Newton step
+predicts a decrease of at most <code>mtol</code>, here with the absolute values
+of negative eigenvalues of \(H\), or if a stop was deferred as described
 above, and <code>converged = FALSE</code> otherwise.</p>
 <p>Only <code>gtol</code> tests first-order optimality. While <code>switches</code>
 remain, see <code>phases</code>, an <code>"fvalue"</code>, <code>"preddiff"</code>,
-<code>"step"</code> or <code>"stagnation"</code> stop hands over to the next phase
+<code>"step"</code> or <code>"stagnation"</code> stop initiates the next phase
 instead of ending the run. In a quasi-Newton phase <code>"fvalue"</code>,
 <code>"preddiff"</code> and <code>"step"</code> do not end the run. A phase that
-reaches the <code>iterlim</code> of that phase ends like a soft stop, with
-<code>stopReason = "iterlim"</code> and <code>converged = FALSE</code> when no
-handover is left. The total <code>iterlim</code> ends the run in any phase, with
+reaches the <code>iterlim</code> of that phase also initiates the next phase; if no
+handover remains, the run ends with <code>stopReason = "iterlim"</code> and
+<code>converged = FALSE</code>. The total <code>iterlim</code> ends the run in any phase, with
 <code>stopReason = "iterlim"</code> and <code>converged = FALSE</code>.</p>
 <p><code>argument</code>, <code>value</code>, <code>gradient</code>, <code>hessian</code> and
-<code>atBound</code> in the result belong to the best iterate visited, which is
+<code>atBound</code> in the result refer to the best iterate visited, which is
 the last accepted one when <code>stepControl$nonmonotone = 0</code>.</p>
     </div>
     <div class="section level2">
@@ -714,18 +702,17 @@ the last accepted one when <code>stepControl$nonmonotone = 0</code>.</p>
 
 <p>An objective built by <code><a href="normL2.html">normL2</a>(..., multipleShootingControl = )</code>,
 alone or in a sum, is optimized by multiple shooting with the same controls.
-Not available then: <code>hessianMethod = "exact"</code> and the structured
+Not available in this case: <code>hessianMethod = "exact"</code> and the structured
 methods, more than one phase,
 <code>switches</code>, <code>qnControl$hessianInit = "exact"</code>,
 <code>qnControl$hessianReseed</code>, <code>qnControl$qnMemory</code>,
 <code>stepControl$nonmonotone</code>,
 <code>boundary = "clip"</code>, <code>minimize = FALSE</code> and <code>traceFile</code>.
-The run reports <code>converged = TRUE</code> only when the scaled gaps between
-the segments are below <code>tolControl$ctol</code>. The stops follow section
-Convergence, with the full step of the condensed model as the Newton step;
-stagnation also needs the gaps flat within <code>ctol</code>. The method is
-described in
-the methods article
+The run reports <code>converged = TRUE</code> only if the scaled gaps between
+the segments are below <code>tolControl$ctol</code>. The stopping criteria are those
+of section Convergence, with the full step of the condensed model as the
+Newton step; stagnation additionally requires gaps constant within
+<code>ctol</code>. The method is described in the methods article
 <a href="https://dmodverse.github.io/dMod2/articles/methods-multiple-shooting.html">Multiple shooting</a>.</p>
     </div>
     <div class="section level2">

@@ -5,22 +5,22 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Mixed-effects fit by marginal maximum likelihood — em"><meta name="description" content="Fits a mixed-effects model: the random effects that insert() with effect
-formulas put into the parameter transformation are integrated out, and the
-fixed parameters and the hyperparameters of the random effects are
-estimated by maximizing the marginal likelihood.
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Mixed-effects fit by marginal maximum likelihood — em"><meta name="description" content="Fits a mixed-effects model: the random effects introduced into the parameter
+transformation by insert() with effect formulas are integrated out, and the
+fixed parameters and the hyperparameters of the random effects are estimated by
+maximizing the marginal likelihood.
 A group, a level of the grouping of a random term such as a patient or a
-cell line, may own several conditions, which share the random effects of the
-group.
-Normal, spike-and-slab and Dirichlet-process random effects of one
+cell line, may comprise several conditions, which share the random effects of
+the group. Normal, spike-and-slab and Dirichlet-process random effects of one
 grouping may be combined. Random terms over several groupings, nested or
-crossed, are normal and integrated per connected component of the
-conditions.
+crossed, are normal and integrated per connected component of the conditions.
+Nested groupings, such as occasions within subjects, (1 | ID) + (1 | ID:OCC),
+are fitted by every method, crossed ones by &quot;focei&quot;.
 Methods:
 &quot;focei&quot;
 Laplace approximation at the conditional modes with the
 exact derivative of the volume term. The default, and the method for
-several groupings; also for spike-and-slab and Dirichlet-process
+crossed groupings; also for spike-and-slab and Dirichlet-process
 random effects (at most 14 groups).
 
 &quot;quadrature&quot;
@@ -30,34 +30,36 @@ random effects alone, per subset; section Sparse random effects.
 
 &quot;laplaceEM&quot;
 ECM on the Laplace approximation with the
-covariance-corrected update of Omega.
+covariance-corrected update of Omega; -2 log L at the estimate is the
+adaptive quadrature, with tol, maxLevel, maxNodes and pruneTol
+of control$quadrature.
 
 &quot;saem&quot;
 stochastic-approximation EM, also for spike-and-slab and
 Dirichlet-process random effects; section SAEM. With many structural
-parameters and sparse random effects it does not find the optimum from
-random starts reliably; start it from a &quot;focei&quot; fit,
-em(obj, random, fit, method = &quot;saem&quot;), to check that fit without the
+parameters and sparse random effects convergence to the optimum from random
+starts is not reliable; a start from a &quot;focei&quot; fit,
+em(obj, random, fit, method = &quot;saem&quot;), verifies that fit without the
 Laplace approximation.
 
 
 
-"><meta property="og:description" content="Fits a mixed-effects model: the random effects that insert() with effect
-formulas put into the parameter transformation are integrated out, and the
-fixed parameters and the hyperparameters of the random effects are
-estimated by maximizing the marginal likelihood.
+"><meta property="og:description" content="Fits a mixed-effects model: the random effects introduced into the parameter
+transformation by insert() with effect formulas are integrated out, and the
+fixed parameters and the hyperparameters of the random effects are estimated by
+maximizing the marginal likelihood.
 A group, a level of the grouping of a random term such as a patient or a
-cell line, may own several conditions, which share the random effects of the
-group.
-Normal, spike-and-slab and Dirichlet-process random effects of one
+cell line, may comprise several conditions, which share the random effects of
+the group. Normal, spike-and-slab and Dirichlet-process random effects of one
 grouping may be combined. Random terms over several groupings, nested or
-crossed, are normal and integrated per connected component of the
-conditions.
+crossed, are normal and integrated per connected component of the conditions.
+Nested groupings, such as occasions within subjects, (1 | ID) + (1 | ID:OCC),
+are fitted by every method, crossed ones by &quot;focei&quot;.
 Methods:
 &quot;focei&quot;
 Laplace approximation at the conditional modes with the
 exact derivative of the volume term. The default, and the method for
-several groupings; also for spike-and-slab and Dirichlet-process
+crossed groupings; also for spike-and-slab and Dirichlet-process
 random effects (at most 14 groups).
 
 &quot;quadrature&quot;
@@ -67,14 +69,16 @@ random effects alone, per subset; section Sparse random effects.
 
 &quot;laplaceEM&quot;
 ECM on the Laplace approximation with the
-covariance-corrected update of Omega.
+covariance-corrected update of Omega; -2 log L at the estimate is the
+adaptive quadrature, with tol, maxLevel, maxNodes and pruneTol
+of control$quadrature.
 
 &quot;saem&quot;
 stochastic-approximation EM, also for spike-and-slab and
 Dirichlet-process random effects; section SAEM. With many structural
-parameters and sparse random effects it does not find the optimum from
-random starts reliably; start it from a &quot;focei&quot; fit,
-em(obj, random, fit, method = &quot;saem&quot;), to check that fit without the
+parameters and sparse random effects convergence to the optimum from random
+starts is not reliable; a start from a &quot;focei&quot; fit,
+em(obj, random, fit, method = &quot;saem&quot;), verifies that fit without the
 Laplace approximation.
 
 
@@ -87,7 +91,7 @@ Laplace approximation.
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -95,8 +99,7 @@ Laplace approximation.
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -130,19 +133,6 @@ Laplace approximation.
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -163,21 +153,21 @@ Laplace approximation.
     </div>
 
     <div class="ref-description section level2">
-    <p>Fits a mixed-effects model: the random effects that <code><a href="define.html">insert()</a></code> with effect
-formulas put into the parameter transformation are integrated out, and the
-fixed parameters and the hyperparameters of the random effects are
-estimated by maximizing the marginal likelihood.</p>
+    <p>Fits a mixed-effects model: the random effects introduced into the parameter
+transformation by <code><a href="define.html">insert()</a></code> with effect formulas are integrated out, and the
+fixed parameters and the hyperparameters of the random effects are estimated by
+maximizing the marginal likelihood.</p>
 <p>A group, a level of the grouping of a random term such as a patient or a
-cell line, may own several conditions, which share the random effects of the
-group.
-Normal, spike-and-slab and Dirichlet-process random effects of one
+cell line, may comprise several conditions, which share the random effects of
+the group. Normal, spike-and-slab and Dirichlet-process random effects of one
 grouping may be combined. Random terms over several groupings, nested or
-crossed, are normal and integrated per connected component of the
-conditions.</p>
+crossed, are normal and integrated per connected component of the conditions.
+Nested groupings, such as occasions within subjects, <code>(1 | ID) + (1 | ID:OCC)</code>,
+are fitted by every method, crossed ones by <code>"focei"</code>.</p>
 <p>Methods:</p><dl><dt><code>"focei"</code></dt>
 <dd><p>Laplace approximation at the conditional modes with the
 exact derivative of the volume term. The default, and the method for
-several groupings; also for spike-and-slab and Dirichlet-process
+crossed groupings; also for spike-and-slab and Dirichlet-process
 random effects (at most 14 groups).</p></dd>
 
 <dt><code>"quadrature"</code></dt>
@@ -187,14 +177,16 @@ random effects alone, per subset; section Sparse random effects.</p></dd>
 
 <dt><code>"laplaceEM"</code></dt>
 <dd><p>ECM on the Laplace approximation with the
-covariance-corrected update of <code>Omega</code>.</p></dd>
+covariance-corrected update of <code>Omega</code>; -2 log L at the estimate is the
+adaptive quadrature, with <code>tol</code>, <code>maxLevel</code>, <code>maxNodes</code> and <code>pruneTol</code>
+of <code>control$quadrature</code>.</p></dd>
 
 <dt><code>"saem"</code></dt>
 <dd><p>stochastic-approximation EM, also for spike-and-slab and
 Dirichlet-process random effects; section SAEM. With many structural
-parameters and sparse random effects it does not find the optimum from
-random starts reliably; start it from a <code>"focei"</code> fit,
-<code>em(obj, random, fit, method = "saem")</code>, to check that fit without the
+parameters and sparse random effects convergence to the optimum from random
+starts is not reliable; a start from a <code>"focei"</code> fit,
+<code>em(obj, random, fit, method = "saem")</code>, verifies that fit without the
 Laplace approximation.</p></dd>
 
 
@@ -209,7 +201,7 @@ Laplace approximation.</p></dd>
 <span>  fixed <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"focei"</span>, <span class="st">"quadrature"</span>, <span class="st">"laplaceEM"</span>, <span class="st">"saem"</span><span class="op">)</span>,</span>
 <span>  control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  cores <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  cores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"dMod2.cores"</span>, <span class="fl">1L</span><span class="op">)</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  sparse <span class="op">=</span> <span class="st">"auto"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -230,19 +222,18 @@ transformation or of <code>p</code>.</p></dd>
 
 
 <dt id="arg-init">init<a class="anchor" aria-label="anchor" href="#arg-init"></a></dt>
-<dd><p>Named numeric start with the parameters of <code>obj</code> that are
-neither random effects nor created by the effect formulas (those start
-at 0). It may also set those and the hyperparameters: <code>omega_&lt;a&gt;_&lt;a&gt;</code>,
-the log of the diagonal entry of the Cholesky factor of <code>Omega</code> (the log
-standard deviation of an uncorrelated random effect), and <code>omega_&lt;a&gt;_&lt;b&gt;</code>,
-the entry in row <code>a</code> and column <code>b</code> below the diagonal, with <code>a</code> and <code>b</code>
-the stems of the random effects without <code>eta_</code>, as in <code>omega_cl_cl</code>;
-<code>prob_*</code> and <code>tau_*</code> (spike and slab), <code>concentration_*</code> and <code>tau_*</code>
-(Dirichlet process), named <code>&lt;kind&gt;_&lt;grouping&gt;</code> and numbered
-<code>_1</code>, <code>_2</code>, ... where a grouping has several blocks. An <code>em</code> fit as
-<code>init</code> gives the start: the estimates, <code>fixed</code> values and random effects
-of that fit, without those it set to 0, and with sparse random effects
-the inner modes.</p></dd>
+<dd><p>Named numeric start values of the parameters of <code>obj</code> that are
+neither random effects nor created by the effect formulas (those start at 0).
+Start values may also be given for those and for the hyperparameters:
+<code>omega_&lt;a&gt;_&lt;a&gt;</code>, the log of the diagonal entry of the Cholesky factor of
+<code>Omega</code> (the log standard deviation of an uncorrelated random effect), and
+<code>omega_&lt;a&gt;_&lt;b&gt;</code>, the entry in row <code>a</code> and column <code>b</code> below the diagonal, with
+<code>a</code> and <code>b</code> the stems of the random effects without <code>eta_</code>, as in
+<code>omega_cl_cl</code>; <code>prob_*</code> and <code>tau_*</code> (spike and slab), <code>concentration_*</code> and
+<code>tau_*</code> (Dirichlet process), named <code>&lt;kind&gt;_&lt;grouping&gt;</code> and numbered <code>_1</code>,
+<code>_2</code>, ... where a grouping has several blocks. An <code>em</code> fit as <code>init</code> supplies
+the start: the estimates, <code>fixed</code> values and random effects of that fit,
+except those set to 0, and with sparse random effects the inner modes.</p></dd>
 
 
 <dt id="arg-fixed">fixed<a class="anchor" aria-label="anchor" href="#arg-fixed"></a></dt>
@@ -260,54 +251,61 @@ the inner modes.</p></dd>
 default 0.3.</p></dd>
 
 <dt><code>inner</code></dt>
-<dd><p><code>"nested"</code> (default) solves the modes at every
-evaluation of the outer search; <code>"sqp"</code> takes <code>sqpIterlim</code> iterations of
-the inner search from the modes predicted along d eta / d theta, with
-value and gradient corrected to first order for the eta gradient left
-over, until the outer search stops, and then goes on nested from there,
+<dd><p><code>"nested"</code> (default) computes the modes at every evaluation
+of the outer search; <code>"sqp"</code> performs <code>sqpIterlim</code> iterations of the
+inner search from the modes predicted along d eta / d theta, with value
+and gradient corrected to first order for the remaining eta gradient,
+until the outer search stops, and then continues with the nested search,
 so that the estimates are those of the nested search. Applies to FOCEI
 and to spike-and-slab and Dirichlet-process random effects.</p></dd>
 
 <dt><code>innerControl</code></dt>
 <dd><p>the trust region of the modes: <code>rinit</code> and <code>rmax</code>,
 the initial and largest radius (default 1 and 10); <code>iterlim</code>, default
-30 and over several groupings 100; <code>steptol</code>, default 1e-8, the Newton
-step at which it stops; <code>mtol</code>, default 1e-12, the predicted change of
--2 log L, relative to -2 log L, at which a step on the boundary of the
-region stops it; <code>eigenFloorRelative</code>, default 1e-10, the floor of the
-eigenvalues of the inner Hessian relative to their mean (one grouping);
-<code>sqpIterlim</code>, default 2, the inner iterations per evaluation with
-<code>inner = "sqp"</code>. With spike-and-slab and Dirichlet-process random
-effects only <code>sqpIterlim</code> applies. Other entries are an error.</p></dd>
+1000, a bound attained only where the search of a group does not
+converge; <code>steptol</code>, default 1e-8, the Newton step at which the search
+stops; <code>mtol</code>, default 1e-12, the predicted change of -2 log L, relative
+to -2 log L, at which a step on the boundary of the region terminates the
+search; <code>eigenFloorRelative</code>, default 1e-10, the floor of the eigenvalues
+of the inner Hessian relative to their mean (one grouping); <code>sqpIterlim</code>,
+default 2, the inner iterations per evaluation with <code>inner = "sqp"</code>. With
+spike-and-slab and Dirichlet-process random effects only <code>sqpIterlim</code>
+applies. Other entries are an error.</p></dd>
 
 <dt><code>trustControl</code></dt>
-<dd><p>the outer trust region; it stops where the
-predicted change of -2 log L is below <code>mtol</code>, default 1e-5. Takes
-<code>ftol</code>, <code>mtol</code>, <code>gtol</code> and <code>xtol</code> flat or in <code>tolControl</code>. With random
-effects over several groupings the outer search is <code><a href="trust.html">trust()</a></code>, and
-every argument of <code><a href="trust.html">trust()</a></code> passes, <code>hessianMethod</code>, <code>phases</code> and
-<code>qnControl</code> included; FOCEI of one grouping reads <code>rinit</code>, <code>rmax</code>,
-<code>iterlim</code>, <code>ftol</code> and <code>mtol</code>. Other entries are an error.</p></dd>
+<dd><p>the outer trust region; the search stops where the
+predicted change of -2 log L is below <code>mtol</code>, default 1e-5. A run of
+FOCEI of one grouping that stagnates counts as converged where the full
+Newton step predicts at most <code>sqrt(mtol)</code>. Accepts <code>ftol</code>, <code>mtol</code>, <code>gtol</code>
+and <code>xtol</code> flat or in <code>tolControl</code>. With random effects over several
+groupings the outer search is <code><a href="trust.html">trust()</a></code>, and every argument of <code><a href="trust.html">trust()</a></code>
+is accepted, including <code>hessianMethod</code>, <code>phases</code> and <code>qnControl</code>; FOCEI
+of one grouping uses <code>rinit</code>, <code>rmax</code>, <code>iterlim</code>, <code>ftol</code> and <code>mtol</code>. Other
+entries are an error.</p></dd>
 
 <dt><code>secondOrderCorrection</code></dt>
 <dd><p>the derivative of the volume term,
 default <code>TRUE</code>.</p></dd>
 
 <dt><code>derivMode</code></dt>
-<dd><p>how FOCEI gets the second derivatives of the volume
-term: <code>"forward-reverse"</code> (default), sweeps for models built with
-<code>derivMode = c("reverse", "forward-reverse")</code>, or
-<code>"forward-forward"</code>, the second-order sensitivities of models built
-with <code>derivMode = "forward-forward"</code>. Without the mode asked for the fit takes the
-other, with a message.</p></dd>
+<dd><p>computation of the second derivatives of the volume term
+in FOCEI: <code>"forward-reverse"</code> (default), sweeps for models built with
+<code>derivMode = c("reverse", "forward-reverse")</code>, or <code>"forward-forward"</code>,
+the second-order sensitivities of models built with
+<code>derivMode = "forward-forward"</code>. If the model lacks the requested mode,
+the other one is used, with a message. Quadrature, SAEM and Laplace-EM
+use the same modes for the Hessian of the data at the nodes; by default
+<code>"forward-reverse"</code> for four or more parameters that affect the states
+and are not mu-referenced, <code>"forward-forward"</code> for fewer, and
+Gauss-Newton where the model has neither.</p></dd>
 
 <dt><code>boundary</code></dt>
-<dd><p>the largest rise of -2 log L at which a variance is
+<dd><p>the largest increase of -2 log L at which a variance is
 set to 0, default 0.1, <code>FALSE</code> for none. With one grouping and several
-blocks, a normal random effect that forms a block alone and whose
-standard deviation ends below 0.1 is dropped and the fit repeated from the
-estimates; where -2 log L rises by at most <code>boundary</code>, that fit is
-returned and names the hyperparameter in <code>boundary</code>.</p></dd>
+blocks, a normal random effect that alone forms a block and whose
+estimated standard deviation is below 0.1 is removed and the fit repeated
+from the estimates; where -2 log L increases by at most <code>boundary</code>, that
+fit is returned, with the hyperparameter named in <code>boundary</code>.</p></dd>
 
 <dt><code>quadrature</code>, <code>saem</code>, <code>sparseFit</code></dt>
 <dd><p>lists of the sections
@@ -319,7 +317,7 @@ Quadrature, SAEM and Sparse random effects; other entries are an error.</p></dd>
 
 <dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
 <dd><p>Number of cores over the groups and conditions inside the
-fit; with 1 (default) no threads are started.</p></dd>
+fit, by default the option <code>dMod2.cores</code>; with 1 no threads are started.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
@@ -340,7 +338,7 @@ of FOCEI over normal random effects on the sparse Gauss-Newton Hessian.
 L of the marginal likelihood with gradient and Hessian (a sparse
 <code>Matrix</code> on the sparse path, <code>NULL</code> with spike-and-slab or
 Dirichlet-process random effects); on the sparse path <code>lowrank</code>, the
-part of the Hessian kept apart (see <code><a href="objlist.html">objlist()</a></code>).</p></dd>
+part of the Hessian stored separately (see <code><a href="objlist.html">objlist()</a></code>).</p></dd>
 
 <dt><code>information</code></dt>
 <dd><p>with spike-and-slab random effects the
@@ -374,7 +372,8 @@ their standard deviations and correlations with standard errors.</p></dd>
 for spike-and-slab and Dirichlet-process random effects also the
 cluster, 0 for the population value, and the posterior probability
 <code>p0</code> of a deviation of 0; a column <code>data</code> where a sparse random effect
-reaches no data of the group; such an effect rests at 0 with the prior.</p></dd>
+does not affect any data of the group; such an effect remains at 0 with
+the prior.</p></dd>
 
 <dt><code>slab</code></dt>
 <dd><p>the hyperparameters of the spike-and-slab and
@@ -384,15 +383,15 @@ Dirichlet-process blocks; with hyperpriors also <code>lower</code> and <code>upp
 
 <dt><code>hyperprior</code></dt>
 <dd><p>with a scale prior on <code>tau</code>, -2 log of the prior
-density at the estimate, which <code>value</code> holds as well.</p></dd>
+density at the estimate, which is also included in <code>value</code>.</p></dd>
 
 <dt><code>valueSE</code></dt>
 <dd><p>the standard error of <code>value</code> where it comes from
 importance sampling.</p></dd>
 
 <dt><code>coupling</code></dt>
-<dd><p><code>"expectationConsistent"</code> where a group needed it,
-else <code>NULL</code>.</p></dd>
+<dd><p><code>"expectationConsistent"</code> where a group required it,
+otherwise <code>NULL</code>.</p></dd>
 
 <dt><code>phases</code></dt>
 <dd><p>with spike-and-slab random effects of a given <code>mean</code> or
@@ -434,49 +433,66 @@ in <code>phi = X beta + eta</code>. Entries of <code>control$quadrature</code>:<
 0.1, split over the groups. Each group starts from the Smolyak grid of
 the stage and the grid of the last rebuild, and refines it
 dimension-adaptively (Gerstner and Griebel 2003): the forward neighbors
-of the grid are evaluated, their change of -2 log L is the error, and the
-neighbor of largest change joins the grid until the error is within
+of the grid are evaluated, the sum of their absolute changes of -2 log L
+is the error, and the
+neighbor of largest change is added to the grid until the error is within
 <code>tol / G</code>. A grid therefore refines only the directions in which the
-integrand departs from the Gaussian at the mode. Where the next
-refinement exceeds <code>maxNodes</code>, the evaluated neighbors join the grid and
-their change is the estimate. <code>Inf</code> keeps the grids of the stages.</p></dd>
+integrand departs from the Gaussian of the grid. Where the next refinement
+exceeds <code>maxNodes</code>, the evaluated neighbors are added to the grid and their
+change is the error estimate. With <code>Inf</code> the grids of the stages are not
+refined. Gradient and Hessian at the estimate, and with them the standard
+errors, are computed on grids with a tenth of <code>tol</code>.</p></dd>
 
 <dt><code>levels</code></dt>
 <dd><p>the stages, default <code>K + 1</code> with <code>K</code> the number of random
-effects of a group; level <code>K + s</code> integrates polynomials of total
+effects of a group, with nested groupings of the subject and all
+occasions, so that <code>K</code> differs between subjects; level <code>K + s</code> integrates polynomials of total
 degree <code>2 s + 1</code> exactly.</p></dd>
 
 <dt><code>maxLevel</code>, <code>maxNodes</code></dt>
 <dd><p>highest level, default <code>K + 8</code>, and the
 largest number of evaluated nodes per group, default 1000; the level of
-an adaptive grid is that of the smallest Smolyak grid holding it. A group whose
-error exceeds <code>tol / G</code> at the highest level within both is capped.
-Column <code>capped</code> of <code>stageTrace</code> counts the capped groups; attribute
+an adaptive grid is that of the smallest Smolyak grid containing it. A
+group whose error exceeds <code>tol / G</code> at the highest level within both is
+capped. Column <code>capped</code> of <code>stageTrace</code> counts the capped groups; attribute
 <code>"levels"</code> of <code>stageTrace</code> and the <code>certificate</code> list level, level error
 and cap per group.</p></dd>
 
 <dt><code>tolDecrement</code></dt>
 <dd><p>a stage ends when a Newton step on the rebuilt
-nodes would lower -2 log L by less than this, default 1e-4
-(<code>stopReason</code> <code>"decrement"</code>), or when -2 log L rose after a step on nodes
-of unchanged levels, so the step lies below what the levels resolve
-(<code>"resolution"</code>). <code>converged</code> means stationary at the levels reached,
-capped ones included; the fit returns the iterate of lowest -2 log L on
-the highest levels.</p></dd>
+nodes would decrease -2 log L by less than this, default 1e-4 (<code>stopReason</code>
+<code>"decrement"</code>), or when -2 log L increased after a step on nodes of
+unchanged levels whose predicted decrease lies within the level error and
+within the difference between the frozen and the rebuilt nodes
+(<code>"resolution"</code>); after a step with a larger predicted decrease the step is
+halved. <code>converged</code> means stationary at the levels reached, capped ones
+included; the fit returns the iterate of lowest -2 log L on the highest
+levels.</p></dd>
 
 <dt><code>maxECMPerStage</code>, <code>cm1Control</code>, <code>maxCm1Iter</code></dt>
 <dd><p>rebuilds per stage
-(default 10, <code>stopReason</code> <code>"iterlim"</code> where they run out), <code><a href="trust.html">trust()</a></code>
-settings and iterations of a step (default 30).</p></dd>
+(default 10, <code>stopReason</code> <code>"iterlim"</code> where this limit is reached),
+<code><a href="trust.html">trust()</a></code> settings and iterations of a step (default 30).</p></dd>
+
+<dt><code>maxRecenter</code></dt>
+<dd><p>shifts of a grid from the mode to the posterior mean and
+covariance computed on that grid, repeated until they agree with the grid,
+default 5; methods article, section Quadrature.</p></dd>
 
 <dt><code>pruneTol</code></dt>
 <dd><p>nodes whose weight lies this much in log below the
-largest are dropped, default <code>Inf</code>.</p></dd>
+largest are discarded, default <code>Inf</code>.</p></dd>
+
+<dt><code>hessian</code></dt>
+<dd><p><code>FALSE</code> omits the Hessian at the estimate of <code>"quadrature"</code>,
+<code>"saem"</code> and <code>"laplaceEM"</code>, which requires the second derivatives at every
+node; the fit then has no standard errors. <code><a href="msem.html">msem()</a></code> fits every start
+without it and computes it for the best fit.</p></dd>
 
 <dt><code>certificate</code></dt>
 <dd><p><code>FALSE</code>, or a list of <code>points</code> (default 256) and
 <code>seed</code> (default 1): importance sampling at the estimate from a t5
-proposal at the mode of each group. A group is flagged where the two
+proposal at the center and covariance of the grid of each group. A group is flagged where the two
 -2 log L differ by more than three standard errors plus the error the
 level of the group allows, or the Pareto shape of the weights exceeds 0.7.</p></dd>
 
@@ -491,17 +507,23 @@ default 200.</p></dd>
     <h2 id="saem">SAEM<a class="anchor" aria-label="anchor" href="#saem"></a></h2>
 
 
-<p>Metropolis draws of the random effects by random-walk and independence
-proposals at the conditional modes, Robbins-Monro averages of their
-sufficient statistics, the mu-referenced fixed effects and <code>Omega</code> in
-closed form, the other parameters by Newton steps on averaged quadratic
-models. Entries of <code>control$saem</code>:</p><dl><dt><code>nBurnin</code>, <code>nEM</code></dt>
+<p>The random effects are drawn by Metropolis steps with random-walk and
+independence proposals, the latter Cauchy at the conditional modes. The
+mu-referenced fixed effects and <code>Omega</code> are computed in closed form from
+Robbins-Monro averages of the sufficient statistics, the other parameters by
+Newton steps on averaged quadratic models. With normal random effects alone,
+the draws after <code>2 * window</code> averaging iterations are performed at fixed
+parameters and yield the score of the marginal likelihood; a Newton step with
+the quadrature Hessian updates the parameters where the score is significant.
+Entries of <code>control$saem</code>:</p><dl><dt><code>nBurnin</code>, <code>nEM</code></dt>
 <dd><p>at most that many burn-in and averaging
 iterations, default 200 and 300.</p></dd>
 
 <dt><code>nMcmc</code>, <code>nLaplace</code></dt>
 <dd><p>random-walk and independence steps per
-iteration, default 3 each; <code>nLaplace</code> with normal random effects alone.</p></dd>
+iteration, default 3 each; <code>nLaplace</code> with normal random effects alone.
+With nested groupings the random-walk steps cycle through the groupings, at
+least once each, with acceptance per group of the grouping.</p></dd>
 
 <dt><code>laplaceEvery</code>, <code>laplaceScale</code></dt>
 <dd><p>iterations between refreshes of the
@@ -512,8 +534,11 @@ move.</p></dd>
 <dt><code>window</code>, <code>mcTol</code></dt>
 <dd><p>the burn-in ends when no parameter has a
 significant slope over the last <code>window</code> iterations (default 25), the
-averaging when the expected rise of -2 log L from the Monte Carlo error
-is below <code>mcTol</code> (default 0.05).</p></dd>
+averaging when the expected increase of -2 log L from the Monte Carlo error
+is below <code>mcTol</code> (default 0.05), the draws span at least 50 autocorrelation
+times, the last Newton step decreases -2 log L by at most <code>4 * mcTol</code> and
+the Hessian is positive definite; <code>converged</code> reports whether these
+criteria are satisfied within <code>nEM</code>.</p></dd>
 
 <dt><code>particles</code></dt>
 <dd><p>the particles of the sequential importance sampling
@@ -532,57 +557,56 @@ indicators per iteration, default 1.</p></dd>
 (default) or 5.</p></dd>
 
 <dt><code>integral</code></dt>
-<dd><p><code>"importance"</code> takes -2 log L by importance sampling
+<dd><p><code>"importance"</code> computes -2 log L by importance sampling
 over the partitions also where Dirichlet-process random effects beside
 spike-and-slab ones allow the exact sum.</p></dd>
 
 
 </dl><p>With normal random effects alone, -2 log L at the estimate is the
-quadrature of level <code>K + 2</code>, and <code>maxLevel</code>, <code>maxNodes</code> and <code>pruneTol</code> of
+adaptive quadrature, and <code>tol</code>, <code>maxLevel</code>, <code>maxNodes</code>, <code>pruneTol</code> and <code>hessian</code> of
 <code>control$quadrature</code> apply to it.
-With spike-and-slab or Dirichlet-process random effects the averaging runs
-<code>nEM</code> iterations. A sweep of Metropolis-Hastings moves visits every
-indicator of a group once, in random order and for all groups at once,
-with the slab value integrated out: the other slab values of the group
-follow along the regression of the local quadratic model of the data, the
-slab mass on that line is a Gauss-Hermite sum with the exact model at the
-nodes, and the proposal draws the indicator from the resulting conditional
-inclusion probability and the slab value from the local Gaussian; the
-independence Metropolis-Hastings step keeps the posterior exact. <code>nMcmc</code>
-random-walk steps move the slab values of every group jointly. <code>prob</code> and
-<code>tau</code> follow in closed form from the averaged conditional inclusion
-probabilities and slab second moments of the sweeps, not from the drawn
-indicators; an estimated <code>tau</code> starts at least at the largest group mode
-under the slab alone. An <code>em</code> fit as <code>init</code> starts the chain at the
-selected random effects of that fit instead, the way to check a FOCEI
-optimum by SAEM. The acceptance rates of births, deaths and random-walk
-steps per iteration are columns of <code>stageTrace</code>. A Gibbs sweep draws
-the clusters of the Dirichlet-process random effects (Neal 2000,
-algorithm 8). The reported clusters are the most frequent partition of
-the late draws, a spike-and-slab random effect is selected where the mean
-conditional inclusion probability of the late sweeps is above 1/2, <code>p0</code>
-one minus that mean. -2 log L is that of <code>method = "focei"</code> at the
-estimate; with Dirichlet-process random effects alone, or beside
-spike-and-slab ones on more than 14 groups, by importance sampling over the
-partitions, with <code>valueSE</code>.</p>
+With spike-and-slab or Dirichlet-process random effects the averaging comprises
+<code>nEM</code> iterations. A sweep of Metropolis-Hastings moves visits every indicator
+of a group once, in random order and for all groups at once, with the slab
+value integrated out: the other slab values of the group follow along the
+regression of the local quadratic model of the data, the slab mass on that line
+is a Gauss-Hermite sum with the exact model at the nodes, and the proposal
+draws the indicator from the resulting conditional inclusion probability and
+the slab value from the local Gaussian; the independence Metropolis-Hastings
+step preserves the exact posterior. <code>nMcmc</code> random-walk steps update the slab
+values of every group jointly. <code>prob</code> and <code>tau</code> are computed in closed form
+from the averaged conditional inclusion probabilities and slab second moments
+of the sweeps, not from the drawn indicators; the start value of an estimated
+<code>tau</code> is at least the largest group mode under the slab alone. An <code>em</code> fit as
+<code>init</code> starts the chain at the selected random effects of that fit instead,
+which verifies a FOCEI optimum by SAEM. The acceptance rates of births, deaths
+and random-walk steps per iteration are columns of <code>stageTrace</code>. A Gibbs sweep
+draws the clusters of the Dirichlet-process random effects (Neal 2000,
+algorithm 8). The reported clusters are the most frequent partition of the late
+draws, a spike-and-slab random effect is selected where the mean conditional
+inclusion probability of the late sweeps is above 1/2, <code>p0</code> one minus that
+mean. -2 log L is that of <code>method = "focei"</code> at the estimate; with
+Dirichlet-process random effects alone, or beside spike-and-slab ones on more
+than 14 groups, by importance sampling over the partitions, with <code>valueSE</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="sparse-random-effects">Sparse random effects<a class="anchor" aria-label="anchor" href="#sparse-random-effects"></a></h2>
 
 
 <p>With spike-and-slab random effects of the default <code>spike = 0, mean = 0</code> or
-Dirichlet-process random effects, <code>method = "focei"</code> moves the
-parameters and hyperparameters in one trust region. The integral of a
-group is exact where the data couple none of the factors and the sum over
-the subsets of the spike-and-slab random effects of the group stays within a budget of
-nodes; else it is the expectation consistent (EC) approximation, and a
-trial point at which EC does not converge is a failed evaluation. Entries of <code>control$sparseFit</code>:</p><dl><dt><code>maxOuter</code></dt>
+Dirichlet-process random effects, <code>method = "focei"</code> optimizes the parameters
+and hyperparameters jointly in one trust region. The integral of a group is
+exact where the data do not couple the factors and the sum over the subsets of
+the spike-and-slab random effects of the group stays within a budget of nodes;
+otherwise it is the expectation consistent (EC) approximation, and a trial
+point at which EC does not converge is a failed evaluation. Entries of
+<code>control$sparseFit</code>:</p><dl><dt><code>maxOuter</code></dt>
 <dd><p>iterations of the trust region, default 200.</p></dd>
 
 <dt><code>trustControl</code></dt>
 <dd><p>the <code><a href="trust.html">trust()</a></code> settings of the outer search. The modes
-are found as by FOCEI, by the group kernel, where the Gauss-Newton step is
-below 1e-8; of <code>control$innerControl</code> only <code>sqpIterlim</code> applies.</p></dd>
+are computed as in FOCEI, by the group kernel, until the Gauss-Newton step
+is below 1e-8; of <code>control$innerControl</code> only <code>sqpIterlim</code> applies.</p></dd>
 
 <dt><code>burnin</code>, <code>phases</code>, <code>termBudget</code>, <code>ec</code></dt>
 <dd><p>of the sum over subsets,
@@ -590,47 +614,47 @@ see below.</p></dd>
 
 
 </dl><p>Spike-and-slab random effects with <code>mean</code> or <code>spike</code> other than 0, or with
-a hyperprior (<code><a href="betaPrior.html">betaPrior()</a></code>), see <code><a href="normal.html">spikeSlab()</a></code>, take a separate path of
-<code>method = "focei"</code>, beside normal
-random effects of the same grouping but no Dirichlet-process ones. The
-integral of a group is the sum over all subsets of the spike-and-slab random
-effects, each subset a Laplace integral over the normal random effects and
-the slab ones of the subset at the inner mode, the other random effects at
-the spike; <code>spike = -Inf</code> switches the
-parameter off. The fixed effects and hyperparameters follow by EM:
-<code>prob</code> is the mean inclusion probability, <code>tau^2</code> the mean squared deviation
-from <code>mean</code> under the slab, and the fixed effects minimize the data term
-plus slab prior summed over the subsets with their weights, jointly with
+a hyperprior (<code><a href="betaPrior.html">betaPrior()</a></code>), see <code><a href="normal.html">spikeSlab()</a></code>, are handled by a separate path
+of <code>method = "focei"</code>, in combination with normal random effects of the same
+grouping but not with Dirichlet-process ones. The integral of a group is the
+sum over all subsets of the spike-and-slab random effects, each subset a
+Laplace integral over the normal random effects and the slab ones of the subset
+at the inner mode, the other random effects at the spike; <code>spike = -Inf</code>
+switches the parameter off. The fixed effects and hyperparameters are estimated
+by EM: <code>prob</code> is the mean inclusion probability, <code>tau^2</code> the mean squared
+deviation from <code>mean</code> under the slab, and the fixed effects minimize the data
+term plus slab prior summed over the subsets with their weights, jointly with
 the subset modes; the log determinant of the Laplace integral enters the
-weights only; Omega is the mean of the posterior second moments of the
-normal random effects, restricted to the block structure. The <code>p0</code> column of
-the random table is the posterior probability of the spike.</p>
-<p><code>method = "saem"</code> draws them by the moves of section SAEM: a spike at
-<code>-Inf</code> leaves the other slab values as they are, and a move into the slab
-proposes from the Laplace approximation of the coordinate given the others,
-by Newton steps on the model. The reported -2 log L is the sum over subsets
-of <code>method = "focei"</code> at the estimate; Dirichlet-process random effects
-beside are refused.</p>
-<p><code>method = "quadrature"</code> takes the same path for every model with
+weights only; Omega is the mean of the posterior second moments of the normal
+random effects, restricted to the block structure. The <code>p0</code> column of the
+random table is the posterior probability of the spike.</p>
+<p><code>method = "saem"</code> draws these random effects by the moves of section SAEM: a
+spike at <code>-Inf</code> leaves the other slab values unchanged, and a move into the
+slab proposes from the Laplace approximation of the coordinate given the
+others, by Newton steps on the model. The reported -2 log L is the sum over
+subsets of <code>method = "focei"</code> at the estimate; a combination with
+Dirichlet-process random effects is refused.</p>
+<p><code>method = "quadrature"</code> follows the same path for every model with
 spike-and-slab random effects, the default <code>spike = 0</code> included, after EM on
-the Laplace integrals to their fixed point. Every subset of Laplace weight
-above 1e-8 of the largest is integrated on a dimension-adaptive sparse grid
-around the inner mode as in section Quadrature; a group has
-<code>control$quadrature$tol / G</code> (default 0.1 / G), a subset of relative weight
-\(w\) the share \(1 / w\) of it, so that light subsets stay on the first
-grid; the other subsets keep the Laplace value. Then every parameter, the
-Cholesky parameters of Omega and the estimated <code>prob</code> and <code>tau</code> included,
-moves by trust steps on the frozen nodes, which are rebuilt after each step
-until a Newton step would lower -2 log L by less than <code>tolDecrement</code>
-(<code>stopReason</code> <code>"decrement"</code>). Of <code>control$quadrature</code> this path reads <code>tol</code>,
-<code>maxLevel</code> and <code>maxNodes</code> (per subset), <code>tolDecrement</code>, <code>maxECMPerStage</code>,
+the Laplace integrals has converged to the fixed point. Every subset of Laplace
+weight above 1e-8 of the largest is integrated on a dimension-adaptive sparse
+grid from the inner mode, recentered at the posterior moments, as in section
+Quadrature; the tolerance is <code>control$quadrature$tol / G</code> (default 0.1 / G) for
+a group and \(1 / w\) times that value for a subset of relative weight
+\(w\), so that subsets of low weight remain on the first grid; the other
+subsets retain the Laplace value. Then every parameter, the Cholesky parameters
+of Omega and the estimated <code>prob</code> and <code>tau</code> included, is updated by trust steps
+on the frozen nodes, which are rebuilt after each step until a Newton step
+would decrease -2 log L by less than <code>tolDecrement</code> (<code>stopReason</code>
+<code>"decrement"</code>). Of <code>control$quadrature</code> this path uses <code>tol</code>, <code>maxLevel</code>,
+<code>maxNodes</code> and <code>maxRecenter</code> (per subset), <code>tolDecrement</code>, <code>maxECMPerStage</code>,
 <code>cm1Control</code> and <code>maxCm1Iter</code>.</p>
-<p><code>phases</code> lists the approximations of the sum over subsets in the order they
-run, each from the estimates and inner modes of the phase before: a
-character vector, or a named list whose entries set <code>maxECM</code>, the ECM
-iterations (default 200), and <code>epsECM</code>, the largest change of an estimate
-at which the phase ends (default 1e-2, in the last phase 1e-6). Each name
-at most once; default <code>c("meanfield", "ec", "exact")</code>:</p><dl><dt><code>"meanfield"</code></dt>
+<p><code>phases</code> lists the approximations of the sum over subsets in the order of
+execution, each started from the estimates and inner modes of the preceding
+phase: a character vector, or a named list whose entries set <code>maxECM</code>, the ECM
+iterations (default 200), and <code>epsECM</code>, the largest change of an estimate at
+which the phase ends (default 1e-2, in the last phase 1e-6). Each name may
+occur at most once; default <code>c("meanfield", "ec", "exact")</code>:</p><dl><dt><code>"meanfield"</code></dt>
 <dd><p>factorized inclusion per random effect, from the
 Laplace integrals of a reference subset and of the subsets that differ
 from it in one random effect; the reference is the subset of inclusion
@@ -645,27 +669,26 @@ the groups exceed <code>termBudget</code> (default 4096), the phase is skipped a
 the fit ends with phase <code>"ec"</code>; without it, an error.</p></dd>
 
 
-</dl><p><code>burnin</code> fits the fixed effects first, with <code>prob</code>, <code>tau</code> and <code>Omega</code> held,
-in one trust region at the joint mode of a start subset of the
-spike-and-slab random effects in the slab, the prior densities as penalty;
-the others stay at the spike. <code>FALSE</code> (default) no burn-in, <code>TRUE</code> the
-defaults, or a list of <code>start</code>, <code>"random"</code> (default, each in the slab with
-probability <code>prob</code>, drawn from the random number stream), <code>"spike"</code>, <code>"slab"</code>
-or the names of the random effects in the slab, and <code>iterlim</code>, the trust
-iterations (default 200). The first phase starts from that subset. The fit
-reports <code>burnin</code>, the start subset. <code>converged</code> is that of the last phase;
-an error names the phase.</p>
+</dl><p><code>burnin</code> fits the fixed effects first, with <code>prob</code>, <code>tau</code> and <code>Omega</code> held
+fixed, in one trust region at the joint mode of a start subset of the
+spike-and-slab random effects in the slab, the prior densities as penalty; the
+others remain at the spike. <code>FALSE</code> (default) no burn-in, <code>TRUE</code> the defaults,
+or a list of <code>start</code>, <code>"random"</code> (default, each in the slab with probability
+<code>prob</code>, drawn from the random number stream), <code>"spike"</code>, <code>"slab"</code> or the names
+of the random effects in the slab, and <code>iterlim</code>, the trust iterations (default
+200). The first phase starts from that subset. The fit reports <code>burnin</code>, the
+start subset. <code>converged</code> is that of the last phase; an error names the phase.</p>
 <p>EC is the
 expectation consistent approximation in a coordinate in which the spike is 0: the rate
 \(b^\eta\) for <code>spike = -Inf</code>, where the slab is log-normal, and
 \(\eta\) minus the spike else. The data term is a Gaussian in that
 coordinate, expanded first at the mode with the random effects of inclusion
-above 1/2 of the step before in the slab (at the first step every one), and
-again at the EC mean until it is stable; normal random effects enter it
-exactly, without sites. These groups take the subset of
-inclusion probability above 1/2 for the fixed effects. Entries of
-<code>control$sparseFit$ec</code>: <code>nodes</code> of the Gauss-Hermite rule of the log-normal
-slab (40), <code>maxSweeps</code> (500) and <code>tolSweep</code> (1e-5, the change of the
+above 1/2 in the preceding step in the slab (all of them in the first step),
+and then repeatedly at the EC mean until the expansion is stable; normal random
+effects enter it exactly, without sites. For these groups the update of the
+fixed effects is based on the subset of inclusion probability above 1/2.
+Entries of <code>control$sparseFit$ec</code>: <code>nodes</code> of the Gauss-Hermite rule of the
+log-normal slab (40), <code>maxSweeps</code> (500) and <code>tolSweep</code> (1e-5, the change of the
 marginal means in standard deviations), <code>maxRelinearize</code> (30) and
 <code>tolRelinearize</code> (1e-4, relative).</p>
     </div>
@@ -695,10 +718,10 @@ and <a href="https://dmodverse.github.io/dMod2/articles/methods-sparsity-priors.
 <span class="r-in"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="Y.html">Y</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>y <span class="op">=</span> <span class="st">"amt * Ka / (V * Ka - Cl) * (exp(-Cl / V * time) - exp(-Ka * time))"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>       states <span class="op">=</span> <span class="st">"time"</span>, modelname <span class="op">=</span> <span class="st">"theoph_obs"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span>, derivMode <span class="op">=</span> <span class="va">dm</span>,</span></span>
 <span class="r-in"><span>       outdir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Overwriting: /tmp/RtmpgsTo7o/theoph_obs.cpp</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Overwriting: /tmp/RtmplzC3eK/theoph_obs.cpp</span>
 <span class="r-in"><span><span class="va">err</span> <span class="op">&lt;-</span> <span class="fu"><a href="Y.html">Y</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>y <span class="op">=</span> <span class="st">"sigma_add"</span><span class="op">)</span>, <span class="va">g</span>, attachInput <span class="op">=</span> <span class="cn">FALSE</span>, modelname <span class="op">=</span> <span class="st">"theoph_err"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span>,</span></span>
 <span class="r-in"><span>         derivMode <span class="op">=</span> <span class="va">dm</span>, outdir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Overwriting: /tmp/RtmpgsTo7o/theoph_err.cpp</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Overwriting: /tmp/RtmplzC3eK/theoph_err.cpp</span>
 <span class="r-in"><span><span class="co">## one condition per subject with the subject dose; the effect formula replaces each log parameter</span></span></span>
 <span class="r-in"><span><span class="co">## by an intercept plus a random effect per subject</span></span></span>
 <span class="r-in"><span><span class="va">doses</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">th</span><span class="op">$</span><span class="va">Dose</span> <span class="op">*</span> <span class="va">th</span><span class="op">$</span><span class="va">Wt</span>, <span class="va">th</span><span class="op">$</span><span class="va">Subject</span>, <span class="va">`[`</span>, <span class="fl">1</span><span class="op">)</span><span class="op">[</span><span class="va">subjects</span><span class="op">]</span></span></span>
@@ -768,7 +791,7 @@ and <a href="https://dmodverse.github.io/dMod2/articles/methods-sparsity-priors.
 <span class="r-in"><span><span class="va">fitS</span> <span class="op">&lt;-</span> <span class="fu">em</span><span class="op">(</span><span class="va">obj</span>, <span class="fu"><a href="randomEffects.html">randomEffects</a></span><span class="op">(</span><span class="va">p</span><span class="op">)</span>, init <span class="op">=</span> <span class="va">init</span>, method <span class="op">=</span> <span class="st">"saem"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>focei <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">value</span>, quadrature <span class="op">=</span> <span class="va">fitQ</span><span class="op">$</span><span class="va">value</span>, saem <span class="op">=</span> <span class="va">fitS</span><span class="op">$</span><span class="va">value</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      focei quadrature       saem </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   359.4032   360.7089   360.7757 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   359.4032   360.7289   360.7510 </span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
 <span class="r-in"><span><span class="co">## Ka and Cl with correlated random effects, V with a spike-and-slab one: a second transformation</span></span></span>

@@ -1,10 +1,10 @@
-# Where distributedComputing() Runs Tasks
+# Compute Resources for distributedComputing()
 
 `localNode()` is the local machine, `sshNodes()` are machines reached by
 `ssh` and `slurmCluster()` is a SLURM cluster reached through a login
-node.
+node. The object is passed to
 [`distributedComputing()`](https://dmodverse.github.io/dMod2/reference/distributedComputing.md)
-takes one of them as `on`.
+as `on`.
 
 ## Usage
 
@@ -31,11 +31,11 @@ slurmCluster(
 
 - cores:
 
-  The cores of every task. For `sshNodes()` one number for all nodes or
-  a vector named by node. `NULL` (default) uses the free cores of each
-  node, see
+  The number of cores per task. For `sshNodes()` one number for all
+  nodes or a vector named by node. `NULL` (default) uses the free cores
+  of each node, see
   [`detectFreeCores()`](https://dmodverse.github.io/dMod2/reference/detectFreeCores.md);
-  a node gets at most the free cores it has. For `slurmCluster()` the
+  at most the free cores of a node are used. For `slurmCluster()` the
   cores of each array task.
 
 - nodes:
@@ -57,7 +57,7 @@ slurmCluster(
 
   The maximum runtime of an array task, `"HH:MM:SS"`, filled into the
   job script. Default `NULL`, none: a directive or comment line of the
-  template with a field that has no value is left out.
+  template with a field that has no value is omitted.
 
 - memPerCore:
 
@@ -70,7 +70,8 @@ slurmCluster(
 
 - maxRunning:
 
-  The most array tasks running at once. Default `NULL`, no limit.
+  The maximum number of array tasks running simultaneously. Default
+  `NULL`, no limit.
 
 - sbatch:
 
@@ -90,15 +91,16 @@ An object of class `dMod2Nodes` or `dMod2Slurm`.
 ## Details
 
 The tasks of a job run on workers: a node is one worker, and a SLURM job
-has `array` workers, the array tasks of the job. The tasks are dealt to
-the workers in turn, and a worker runs the tasks dealt to it one after
-the other, each with `cores` cores. Without SLURM the processes run
-detached and survive the R session. With SLURM the array job is
-submitted on the login node through the job script template
-[`slurmTemplate()`](https://dmodverse.github.io/dMod2/reference/slurmTemplate.md)
-set up for it; `partition`, `account`, `maxRunning` and `sbatch` are
-options of `sbatch`, which take precedence over the `#SBATCH` lines of
-the template.
+has `array` workers, the array tasks of the job. The tasks are assigned
+to the workers in turn, and each worker runs the assigned tasks
+sequentially, each with `cores` cores. Without SLURM the processes run
+detached and continue after the end of the R session. With SLURM the
+array job is submitted on the login node with the job script template
+set up for that node by
+[`slurmTemplate()`](https://dmodverse.github.io/dMod2/reference/slurmTemplate.md);
+`partition`, `account`, `maxRunning` and `sbatch` are options of
+`sbatch`, which take precedence over the `#SBATCH` lines of the
+template.
 
 ## See also
 

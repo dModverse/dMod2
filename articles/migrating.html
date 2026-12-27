@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -74,21 +73,6 @@
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -120,30 +104,31 @@
 
     
     
-<p>What a dMod <span class="citation"><a href="#ref-kaschek2019dmod">[1]</a></span> script has to change for
-dMod2.</p>
+<p>This article describes the changes required to run a dMod <span class="citation"><a href="#ref-kaschek2019dmod">[1]</a></span> script
+with dMod2.</p>
 <div class="section level2">
 <h2 id="unchanged-interface">Unchanged interface<a class="anchor" aria-label="anchor" href="#unchanged-interface"></a>
 </h2>
-<p>Function objects and algebra are the same: <code><a href="../reference/Xs.html">Xs()</a></code>,
-<code><a href="../reference/Xf.html">Xf()</a></code>, <code><a href="../reference/Y.html">Y()</a></code>, <code><a href="../reference/P.html">P()</a></code>,
-<code><a href="../reference/Pexpl.html">Pexpl()</a></code>, <code><a href="../reference/Pimpl.html">Pimpl()</a></code>, <code><a href="../reference/normL2.html">normL2()</a></code>,
-<code><a href="../reference/constraintL2.html">constraintL2()</a></code>, <code><a href="../reference/datapointL2.html">datapointL2()</a></code>, with
-<code>*</code> for concatenation, <code>+</code> for conditions or
-objective terms, and <code>normL2(data, g * x * p)</code>.
-<code><a href="../reference/eqnlist.html">eqnlist()</a></code>, <code><a href="../reference/addReaction.html">addReaction()</a></code>,
-<code><a href="../reference/define.html">define()</a></code>, <code><a href="../reference/define.html">insert()</a></code>, <code><a href="../reference/define.html">branch()</a></code>,
-<code><a href="../reference/trust.html">trust()</a></code>, <code><a href="../reference/mstrust.html">mstrust()</a></code>, <code><a href="../reference/profile.html">profile()</a></code> and
-<code>plot*()</code> keep names and main arguments. dMod2 has
+<p>The function objects and their algebra are unchanged:
+<code><a href="../reference/Xs.html">Xs()</a></code>, <code><a href="../reference/Xf.html">Xf()</a></code>, <code><a href="../reference/Y.html">Y()</a></code>,
+<code><a href="../reference/P.html">P()</a></code>, <code><a href="../reference/Pexpl.html">Pexpl()</a></code>, <code><a href="../reference/Pimpl.html">Pimpl()</a></code>,
+<code><a href="../reference/normL2.html">normL2()</a></code>, <code><a href="../reference/constraintL2.html">constraintL2()</a></code>,
+<code><a href="../reference/datapointL2.html">datapointL2()</a></code>, with <code>*</code> for concatenation,
+<code>+</code> for conditions or objective terms, and
+<code>normL2(data, g * x * p)</code>. <code><a href="../reference/eqnlist.html">eqnlist()</a></code>,
+<code><a href="../reference/addReaction.html">addReaction()</a></code>, <code><a href="../reference/define.html">define()</a></code>,
+<code><a href="../reference/define.html">insert()</a></code>, <code><a href="../reference/define.html">branch()</a></code>, <code><a href="../reference/trust.html">trust()</a></code>,
+<code><a href="../reference/mstrust.html">mstrust()</a></code>, <code><a href="../reference/profile.html">profile()</a></code> and <code>plot*()</code>
+retain their names and main arguments. dMod2 provides
 <code><a href="../reference/getSymbols.html">getSymbols()</a></code> and <code><a href="../reference/replaceSymbols.html">replaceSymbols()</a></code>, so
-<code><a href="https://rdrr.io/r/base/library.html" class="external-link">library(cOde)</a></code> is not needed.</p>
+<code><a href="https://rdrr.io/r/base/library.html" class="external-link">library(cOde)</a></code> is not required.</p>
 </div>
 <div class="section level2">
 <h2 id="substitution-syntax">Substitution syntax<a class="anchor" aria-label="anchor" href="#substitution-syntax"></a>
 </h2>
-<p><code><a href="../reference/define.html">define()</a></code> and <code><a href="../reference/define.html">insert()</a></code> take
-<code>"lhs &lt;- rhs"</code>; <code>"lhs ~ rhs"</code> is an error
-naming the new form. <code>repar()</code> is internal:
+<p><code><a href="../reference/define.html">define()</a></code> and <code><a href="../reference/define.html">insert()</a></code> expect the form
+<code>"lhs &lt;- rhs"</code>; <code>"lhs ~ rhs"</code> raises an error
+that states the new form. <code>repar()</code> is internal:
 <code><a href="../reference/define.html">define()</a></code> sets an entry, <code><a href="../reference/define.html">insert()</a></code> replaces a
 symbol wherever it occurs.</p>
 <table class="table">
@@ -173,18 +158,19 @@ symbol wherever it occurs.</p>
 <p>Placeholders in <code>...</code>, branch table columns in scope,
 unnamed logical condition selectors and <code>conditionMatch</code> are
 unchanged.</p>
-<p><code>~</code> writes effect formulas: on a branched transformation,
-<code><a href="../reference/define.html">insert()</a></code> takes an unquoted formula and replaces the symbol
-by a linear predictor over the branch table columns, fixed and random
-effects in lme4 notation:</p>
+<p>The operator <code>~</code> denotes effect formulas: on a branched
+transformation, <code><a href="../reference/define.html">insert()</a></code> accepts an unquoted formula and
+replaces the symbol by a linear predictor over the branch table columns,
+with fixed and random effects in lme4 notation:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">trafo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/define.html">branch</a></span><span class="op">(</span><span class="va">trafo</span>, table <span class="op">=</span> <span class="va">covariates</span><span class="op">)</span>        <span class="co"># one row per condition, columns ID and wt</span></span>
 <span><span class="va">trafo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/define.html">insert</a></span><span class="op">(</span><span class="va">trafo</span>, <span class="st">"x &lt;- exp(x)"</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ka"</span>, <span class="st">"cl"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">trafo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/define.html">insert</a></span><span class="op">(</span><span class="va">trafo</span>, <span class="va">x</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">ID</span><span class="op">)</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ka"</span>, <span class="st">"cl"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">trafo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/define.html">insert</a></span><span class="op">(</span><span class="va">trafo</span>, <span class="va">v</span> <span class="op">~</span> <span class="va">wt</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="fu">gr</span><span class="op">(</span><span class="va">ID</span>, dist <span class="op">=</span> <span class="fu"><a href="../reference/normal.html">spikeSlab</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/randomEffects.html">randomEffects</a></span><span class="op">(</span><span class="va">trafo</span><span class="op">)</span></span></code></pre></div>
-<p>See <a href="guide-sparse-deviations.html">Sparse deviations</a> and
-<a href="guide-nlme.html">Nonlinear mixed-effects models</a>.</p>
+<p>Details are given in <a href="guide-sparse-deviations.html">Sparse
+deviations</a> and <a href="guide-nlme.html">Nonlinear mixed-effects
+models</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="backend-and-compilation">Backend and compilation<a class="anchor" aria-label="anchor" href="#backend-and-compilation"></a>
@@ -192,8 +178,8 @@ effects in lme4 notation:</p>
 <p>The default <code>odemodel(backend = "cppDE")</code> generates C++
 code through <a href="https://dmodverse.github.io/cppDE/" class="external-link">cppDE</a>;
 <code>"Sundials"</code> runs CVODES through <code><a href="https://dmodverse.github.io/cppDE/reference/cvode.html" class="external-link">cppDE::cvode()</a></code>,
-<code>"deSolve"</code> keeps the dMod path with code compiled by
-cOde.</p>
+<code>"deSolve"</code> retains the dMod implementation with code
+compiled by cOde.</p>
 <p>Every function object is compiled. With <code>compile = FALSE</code>
 only sources are written, and one <code><a href="../reference/compile.html">compile()</a></code> builds them
 into one shared object:</p>
@@ -214,8 +200,9 @@ into one shared object:</p>
 <span><span class="fu"><a href="../reference/compile.html">compile</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">g</span>, <span class="va">p</span>, output <span class="op">=</span> <span class="st">"model"</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
-<p>Files go to <code>outdir</code>, default
-<code>getOption("dMod2.outdir")</code>, else the working directory.</p>
+<p>Files are written to <code>outdir</code>, by default
+<code>getOption("dMod2.outdir")</code> or, if unset, the working
+directory.</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -263,7 +250,7 @@ second derivatives</td>
 <div class="section level2">
 <h2 id="renamed-arguments">Renamed arguments<a class="anchor" aria-label="anchor" href="#renamed-arguments"></a>
 </h2>
-<p>Dotted argument names are lowerCamelCase.</p>
+<p>Dotted argument names have been converted to lowerCamelCase.</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -350,9 +337,10 @@ second derivatives</td>
 <div class="section level2">
 <h2 id="optimization">Optimization<a class="anchor" aria-label="anchor" href="#optimization"></a>
 </h2>
-<p><code><a href="../reference/trust.html">trust()</a></code> drops <code>parscale</code>, <code>fterm</code>,
-<code>mterm</code>; thresholds go to <code>tolControl</code>, step
-settings to <code>stepControl</code>.</p>
+<p>The arguments <code>parscale</code>, <code>fterm</code> and
+<code>mterm</code> of <code><a href="../reference/trust.html">trust()</a></code> have been removed; thresholds
+are specified in <code>tolControl</code>, step settings in
+<code>stepControl</code>.</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -373,7 +361,9 @@ settings to <code>stepControl</code>.</p>
 </tr>
 <tr class="odd">
 <td>Gauss-Newton Hessian only</td>
-<td><code>hessianMethod = c("gn", "bfgs", "sr1", "exact")</code></td>
+<td>
+<code>hessianMethod</code>, <code>phases</code>, see <a href="methods-trust.html">trust region</a>
+</td>
 </tr>
 <tr class="even">
 <td><code>mstrust(..., studyname = "fits")</code></td>
@@ -392,9 +382,9 @@ settings to <code>stepControl</code>.</p>
 <div class="section level2">
 <h2 id="profile-likelihood">Profile likelihood<a class="anchor" aria-label="anchor" href="#profile-likelihood"></a>
 </h2>
-<p><code>profile(obj, pars, whichPar)</code> keeps <code>method</code>,
-<code>stepControl</code>, <code>algoControl</code> and defaults.
-Changes:</p>
+<p><code>profile(obj, pars, whichPar)</code> retains
+<code>method</code>, <code>stepControl</code>, <code>algoControl</code>
+and the defaults. The following table lists the changes:</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -454,21 +444,22 @@ e.g. <code>profileThreshold(method = "F", n = , p = )</code>
 </tr>
 </tbody>
 </table>
-<p><code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> uses the data term by default,
-<code>val.column = "value"</code> the whole objective; see <a href="methods-profiles.html">Profile likelihood</a> for the method. Stop
-reasons in <code>"ends"</code> are threshold, limit, step limit or
+<p><code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> uses the data term by default and the full
+objective with <code>val.column = "value"</code>; the method is
+described in <a href="methods-profiles.html">Profile likelihood</a>.
+Stop reasons in <code>"ends"</code> are threshold, limit, step limit or
 error.</p>
 </div>
 <div class="section level2">
 <h2 id="steady-states">Steady states<a class="anchor" aria-label="anchor" href="#steady-states"></a>
 </h2>
-<p><code><a href="../reference/Pimpl.html">Pimpl()</a></code> solves by pseudo-transient continuation in C++
-instead of <code>rootSolve::multiroot()</code>. On an eqnlist,
-<code>flow = TRUE</code> (default) returns the stable steady state
-reached by the flow; settings such as <code>positive</code> go to
-<code>controlsPTC</code>. <code>P(eqnlist)</code> without
-<code>method</code> is implicit, <code><a href="../reference/steadyStates.html">steadyStates()</a></code> derives an
-analytic transformation.</p>
+<p><code><a href="../reference/Pimpl.html">Pimpl()</a></code> computes steady states by pseudo-transient
+continuation in C++ instead of <code>rootSolve::multiroot()</code>. For
+an eqnlist, <code>flow = TRUE</code> (default) returns the stable steady
+state reached by the flow; settings such as <code>positive</code> are
+specified in <code>controlsPTC</code>. <code>P(eqnlist)</code> without
+<code>method</code> yields an implicit transformation,
+<code><a href="../reference/steadyStates.html">steadyStates()</a></code> derives an analytic transformation.</p>
 </div>
 <div class="section level2">
 <h2 id="removed-functions">Removed functions<a class="anchor" aria-label="anchor" href="#removed-functions"></a>
@@ -509,7 +500,8 @@ analytic transformation.</p>
 <div class="section level2">
 <h2 id="changed-defaults">Changed defaults<a class="anchor" aria-label="anchor" href="#changed-defaults"></a>
 </h2>
-<p>These run without error but give results different from dMod.</p>
+<p>The following changes do not raise an error but yield results that
+differ from those of dMod.</p>
 <ul>
 <li>
 <code><a href="../reference/odemodel.html">odemodel()</a></code>: cppDE (BDF) instead of deSolve
@@ -518,13 +510,15 @@ analytic transformation.</p>
 <code><a href="../reference/Y.html">Y()</a></code>: <code>attachInput = FALSE</code>,
 <code>g * x</code> returns observables only.</li>
 <li>
-<code><a href="../reference/P.html">P()</a></code>: an eqnlist as <code>trafo</code> gives an implicit
-transformation.</li>
+<code><a href="../reference/P.html">P()</a></code>: an eqnlist as <code>trafo</code> yields an
+implicit transformation.</li>
 <li>
 <code><a href="../reference/trust.html">trust()</a></code>: <code>iterlim = 1000</code> instead of
 <code>100</code>, <code>tolControl</code> with
 <code>ftol = mtol = gtol = 1e-6</code>; <code><a href="../reference/mstrust.html">mstrust()</a></code> passes
-both on.</li>
+both on. Gauss-Newton is followed by BFGS once the radius has remained
+unchanged for 20 iterations; <code>hessianMethod = "gn"</code> selects
+Gauss-Newton alone.</li>
 <li>
 <code><a href="../reference/mstrust.html">mstrust()</a></code>: <code>retry = TRUE</code> restarts a fit
 that errors, up to <code>nTries = 10</code> attempts.</li>
@@ -542,9 +536,6 @@ instead of <code>1</code>.</li>
 <h2 id="further-reading">Further reading<a class="anchor" aria-label="anchor" href="#further-reading"></a>
 </h2>
 <ul>
-<li>
-<a href="dMod2.html">Get started</a>: one small model end to
-end.</li>
 <li>
 <a href="guide-model.html">Guide</a>: a published model from setup
 to <a href="guide-optimization.html">optimization</a> and <a href="guide-profiles.html">profile likelihood</a>.</li>

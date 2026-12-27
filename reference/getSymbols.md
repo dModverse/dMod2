@@ -1,8 +1,8 @@
 # Symbols in Expressions
 
-Lists the variables that occur in character expressions, each once, in
-order of first appearance. Function names, argument names and `pi`, the
-number, are not variables.
+Returns the distinct variables of character expressions in order of
+first appearance. Function names, argument names and the constant `pi`
+are not variables.
 
 ## Usage
 

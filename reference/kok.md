@@ -55,7 +55,7 @@ Values as fitted for the Huh7.5 core model of the publication.
 ## See also
 
 The example project [IFN-alpha sensitization (Kok
-2020)](https://dmodverse.github.io/dMod2/articles/kokMSB2020.html)
+2020)](https://github.com/dModverse/dMod2/tree/master/examples/kokMSB2020)
 builds the model.
 
 ## Examples

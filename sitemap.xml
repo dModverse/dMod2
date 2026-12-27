@@ -1,11 +1,6 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://dmodverse.github.io/dMod2/404.html</loc></url>
 <url><loc>https://dmodverse.github.io/dMod2/CONTRIBUTING.html</loc></url>
-<url><loc>https://dmodverse.github.io/dMod2/articles/TMDD.html</loc></url>
-<url><loc>https://dmodverse.github.io/dMod2/articles/bachmannMSB2011.html</loc></url>
-<url><loc>https://dmodverse.github.io/dMod2/articles/bileAcidTransport.html</loc></url>
-<url><loc>https://dmodverse.github.io/dMod2/articles/boehmJProteomeRes2014.html</loc></url>
-<url><loc>https://dmodverse.github.io/dMod2/articles/dMod2.html</loc></url>
 <url><loc>https://dmodverse.github.io/dMod2/articles/guide-alignment.html</loc></url>
 <url><loc>https://dmodverse.github.io/dMod2/articles/guide-model.html</loc></url>
 <url><loc>https://dmodverse.github.io/dMod2/articles/guide-nlme.html</loc></url>
@@ -20,7 +15,6 @@
 <url><loc>https://dmodverse.github.io/dMod2/articles/index-terms.html</loc></url>
 <url><loc>https://dmodverse.github.io/dMod2/articles/index.html</loc></url>
 <url><loc>https://dmodverse.github.io/dMod2/articles/installation.html</loc></url>
-<url><loc>https://dmodverse.github.io/dMod2/articles/kokMSB2020.html</loc></url>
 <url><loc>https://dmodverse.github.io/dMod2/articles/methods-multiple-shooting.html</loc></url>
 <url><loc>https://dmodverse.github.io/dMod2/articles/methods-nlme.html</loc></url>
 <url><loc>https://dmodverse.github.io/dMod2/articles/methods-objective.html</loc></url>
@@ -31,8 +25,6 @@
 <url><loc>https://dmodverse.github.io/dMod2/articles/methods-symmetries.html</loc></url>
 <url><loc>https://dmodverse.github.io/dMod2/articles/methods-trust.html</loc></url>
 <url><loc>https://dmodverse.github.io/dMod2/articles/migrating.html</loc></url>
-<url><loc>https://dmodverse.github.io/dMod2/articles/oppeltNPJSystBiolAppl2018.html</loc></url>
-<url><loc>https://dmodverse.github.io/dMod2/articles/pharmacometrics.html</loc></url>
 <url><loc>https://dmodverse.github.io/dMod2/authors.html</loc></url>
 <url><loc>https://dmodverse.github.io/dMod2/index.html</loc></url>
 <url><loc>https://dmodverse.github.io/dMod2/news/index.html</loc></url>

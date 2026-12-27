@@ -6,11 +6,11 @@
     }
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Profile Likelihood — profile.objfn"><meta name="description" content="Computes the profile likelihood of one or more parameters around an
-optimum. method = &quot;integrate&quot; follows the profile path by Euler steps of
+optimum. method = &quot;integrate&quot; computes the profile path by Euler steps of
 the path equation of the Lagrangian; method = &quot;optimize&quot; re-optimizes the
 other parameters at every step. A method of stats::profile() for dMod
 objective functions and plain R functions."><meta property="og:description" content="Computes the profile likelihood of one or more parameters around an
-optimum. method = &quot;integrate&quot; follows the profile path by Euler steps of
+optimum. method = &quot;integrate&quot; computes the profile path by Euler steps of
 the path equation of the Lagrangian; method = &quot;optimize&quot; re-optimizes the
 other parameters at every step. A method of stats::profile() for dMod
 objective functions and plain R functions."></head><body>
@@ -21,7 +21,7 @@ objective functions and plain R functions."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,8 +29,7 @@ objective functions and plain R functions."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -64,19 +63,6 @@ objective functions and plain R functions."></head><body>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -98,7 +84,7 @@ objective functions and plain R functions."></head><body>
 
     <div class="ref-description section level2">
     <p>Computes the profile likelihood of one or more parameters around an
-optimum. <code>method = "integrate"</code> follows the profile path by Euler steps of
+optimum. <code>method = "integrate"</code> computes the profile path by Euler steps of
 the path equation of the Lagrangian; <code>method = "optimize"</code> re-optimizes the
 other parameters at every step. A method of <code><a href="https://rdrr.io/r/stats/profile.html" class="external-link">stats::profile()</a></code> for dMod
 objective functions and plain R functions.</p>
@@ -138,7 +124,7 @@ objective functions and plain R functions.</p>
 <dd><p>Objective function <code>fitted(pars, fixed, ...)</code> returning a
 list with <code>value</code>, <code>gradient</code> and <code>hessian</code>. Numeric
 attributes of the result, such as <code>"data"</code> and <code>"prior"</code>, are
-kept as columns of the profile, except <code>chi2</code> and <code>chi2_*</code>.</p></dd>
+returned as columns of the profile, except <code>chi2</code> and <code>chi2_*</code>.</p></dd>
 
 
 <dt id="arg-pars">pars<a class="anchor" aria-label="anchor" href="#arg-pars"></a></dt>
@@ -151,7 +137,7 @@ kept as columns of the profile, except <code>chi2</code> and <code>chi2_*</code>
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
 <dd><p>Significance level; the profile stops where the objective has
-risen by <code>qchisq(1 - alpha, 1)</code>. Default <code>0.05</code>.</p></dd>
+increased by <code>qchisq(1 - alpha, 1)</code>. Default <code>0.05</code>.</p></dd>
 
 
 <dt id="arg-limits">limits<a class="anchor" aria-label="anchor" href="#arg-limits"></a></dt>
@@ -176,12 +162,12 @@ Defaults are given as <code>"integrate"</code> / <code>"optimize"</code>.</p><dl
 <code>Inf</code> for both methods.</p></dd>
 
 <dt><code>atol</code></dt>
-<dd><p>The step shrinks by a factor 1.5 when actual and
-predicted change of the objective differ by more than <code>atol</code>.
+<dd><p>The step is reduced by a factor 1.5 if the actual and
+predicted changes of the objective differ by more than <code>atol</code>.
 <code>1e-2</code> / <code>1e-1</code>.</p></dd>
 
 <dt><code>rtol</code></dt>
-<dd><p>The step doubles when the difference is below
+<dd><p>The step is doubled if the difference is below
 <code>0.3 * atol</code>, or below <code>0.3 * rtol</code> relative to the actual
 change. <code>1e-2</code> / <code>1e-1</code>.</p></dd>
 
@@ -190,7 +176,7 @@ change. <code>1e-2</code> / <code>1e-1</code>.</p></dd>
 <code>100</code>.</p></dd>
 
 <dt><code>stop</code></dt>
-<dd><p>Component of the objective whose rise is compared
+<dd><p>Component of the objective whose increase is compared
 with <code>delta</code>: <code>"value"</code> or the name of a numeric attribute
 such as <code>"data"</code>. <code>"value"</code> for both methods.</p></dd>
 
@@ -206,11 +192,11 @@ optimum of the other parameters. <code>1</code> / <code>0</code>.</p></dd>
 
 <dt><code>W</code></dt>
 <dd><p>Matrix in the path equation, <code>"hessian"</code> or
-<code>"identity"</code>. <code>"hessian"</code> is the exact Hessian where
-<code>fitted</code> returns one with <code>deriv2 = TRUE</code>, as a model built
-with second derivatives does, otherwise the one <code>fitted</code> returns,
+<code>"identity"</code>. <code>"hessian"</code> is the exact Hessian if
+<code>fitted</code> returns one with <code>deriv2 = TRUE</code>, as for a model built
+with second derivatives, otherwise the default Hessian of <code>fitted</code>,
 for <code><a href="normL2.html">normL2()</a></code> the Gauss-Newton matrix; <code>deriv2 = FALSE</code> in
-<code>...</code> keeps that one. With <code>"identity"</code> a step moves the
+<code>...</code> selects the latter. With <code>"identity"</code> a step changes the
 profiled parameter alone and the others are reoptimized at every step.
 <code>"hessian"</code> / <code>"identity"</code>.</p></dd>
 
@@ -220,7 +206,7 @@ other parameters with <code><a href="trust.html">trust()</a></code>. <code>TRUE<
 
 <dt><code>correction</code></dt>
 <dd><p>Relative correction above which <code>gamma</code>
-is halved; below half of it <code>gamma</code> doubles up to the initial
+is halved; below half of it <code>gamma</code> is doubled up to the initial
 value. <code>1</code> for both methods.</p></dd>
 
 <dt><code>reg</code></dt>
@@ -246,15 +232,15 @@ for <code>"optimize"</code>. Any other argument of <code><a href="trust.html">tr
 
 <dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
 <dd><p>Number of parallel workers over parameters, or
-<code>c(pars = , conditions = )</code> to also give each worker a condition axis,
-which selects a PSOCK backend. Keep the product with the threads of each
-objective evaluation below the number of cores. Default <code>1</code>.</p></dd>
+<code>c(pars = , conditions = )</code> to parallelize each worker over the conditions
+as well, which selects a PSOCK backend. The product with the threads of each
+objective evaluation should stay below the number of cores. Default <code>1</code>.</p></dd>
 
 
 <dt id="arg-cautiousmode">cautiousMode<a class="anchor" aria-label="anchor" href="#arg-cautiousmode"></a></dt>
 <dd><p>Logical. If <code>TRUE</code>, every step is written to
 <code>profiles-interRes/&lt;parameter&gt;-&lt;side&gt;.R</code> in the working directory,
-and the files are kept. Default <code>FALSE</code>.</p></dd>
+and the files are retained. Default <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-side">side<a class="anchor" aria-label="anchor" href="#arg-side"></a></dt>
@@ -263,10 +249,10 @@ side of the optimum to profile.</p></dd>
 
 
 <dt id="arg-delta">delta<a class="anchor" aria-label="anchor" href="#arg-delta"></a></dt>
-<dd><p>Rise in the objective at which a profile stops. Default
-<code>NULL</code>, which uses <code>qchisq(1 - alpha, 1)</code>. Pass
-<code><a href="profileThreshold.html">profileThreshold()</a></code> with the arguments later given to
-<code><a href="confint.parframe.html">confint.parframe()</a></code>, so the profile reaches that threshold.</p></dd>
+<dd><p>Increase of the objective at which a profile stops. Default
+<code>NULL</code>, which uses <code>qchisq(1 - alpha, 1)</code>. With
+<code><a href="profileThreshold.html">profileThreshold()</a></code>, called with the arguments later passed to
+<code><a href="confint.parframe.html">confint.parframe()</a></code>, the profile extends to that threshold.</p></dd>
 
 
 <dt id="arg-sparse">sparse<a class="anchor" aria-label="anchor" href="#arg-sparse"></a></dt>

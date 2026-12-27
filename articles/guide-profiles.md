@@ -2,65 +2,46 @@
 
 The [profile
 likelihood](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-profile-likelihood)
-[\[1\]](#ref-raue2009structural) shows how well the data constrain each
-parameter. This chapter profiles the full model at the best fit of
+[\[1\]](#ref-raue2009structural) quantifies how well the data constrain
+each parameter. This chapter computes the profiles of the full model at
+the best fit of
 [Optimization](https://dmodverse.github.io/dMod2/articles/guide-optimization.md),
-tests the core model of the publication and fits a [reduced
+tests the core model of the publication and computes the profiles of a
+[reduced
 model](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-reduced-model).
 
 ## Profile likelihood and confidence intervals
 
-The profile of a parameter is the [data
-term](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-data-term)
-along the path on which the other parameters minimize the
+The profile of a parameter is the
 [objective](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-objective)
-with that parameter fixed. Here the objective has a
-[prior](https://dmodverse.github.io/dMod2/articles/methods-objective.html#prior)
-of standard deviation 20 on the log scale at the best fit, so that the
-data term shapes the profiles. Data terms within 3.84, the 95 % quantile
-of \\\chi^2_1\\, of the minimum form the 95 % [confidence
+minimized over the other parameters as a function of the fixed one. The
+95 % [confidence
 interval](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-confidence-interval)
-([Methods \> Profile
-likelihood](https://dmodverse.github.io/dMod2/articles/methods-profiles.md)).
-`stepControl = list(stop = "data")` ends a profile there,
-`confint(val.column = "data")` reads the interval,
-[`profileThreshold()`](https://dmodverse.github.io/dMod2/reference/profileThreshold.md)
-gives other levels. A profile open towards \\-\infty\\ means the process
-can be switched off, towards \\+\infty\\ that it can be instantaneous
-([Methods \>
+consists of the values for which the [data
+term](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-data-term)
+exceeds the minimum by at most 3.84, the 95 % quantile of \\\chi^2_1\\.
+A profile open towards \\-\infty\\ indicates that the process can be
+switched off, a profile open towards \\+\infty\\ that the process can be
+instantaneous ([Methods \>
 Shapes](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#shapes)).
 
-`method = "integrate"` (default) follows the [constrained
-optimum](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-constrained-optimum)
-as a curve and corrects each step by a short fit with
-[`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md);
-`method = "optimize"` refits at every step.
-
-| entry of `stepControl` | `"integrate"` | `"optimize"` | controls |
-|----|----|----|----|
-| `stepsize` | `1e-4` | `1e-2` | first step |
-| `min`, `max` | `1e-4`, `Inf` | `1e-4`, `Inf` | bounds of the step |
-| `atol`, `rtol` | `1e-2` | `1e-1` | mismatch of predicted and actual change |
-| `limit` | `500` | `100` | steps per side |
-| `stop` | `"value"` | `"value"` | part of the objective compared with the threshold |
-
-`limits` bounds the profiled parameter, `side` profiles one side,
-`cores` profiles in parallel ([Remote
-computing](https://dmodverse.github.io/dMod2/articles/guide-remote-computing.html#threads-and-processes)).
+| argument of [`profile()`](https://dmodverse.github.io/dMod2/reference/profile.md) | use |
+|----|----|
+| `method = "integrate"` (default) | follows the [constrained optimum](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-constrained-optimum) as a curve, each step corrected by a short fit |
+| `method = "optimize"` | refits at every step |
+| `stepControl = list(stop = "data")` | ends a profile at the threshold of the data term, not of the objective; `confint(val.column = "data")` reads the interval |
+| `delta = profileThreshold()` | other thresholds |
+| `limits`, `side` | range of the profiled parameter, one side only |
+| `cores` | profiles in parallel ([Remote computing](https://dmodverse.github.io/dMod2/articles/guide-remote-computing.html#threads-and-processes)) |
 
 ## Profiles of the full model
 
-`profiles.R` refits the best fit of the multistart to the tolerances of
-the profiles,
-
-``` r
-
-# the best fit of the multistart, refitted to the tolerances of the profiles
-refit <- trust(obj, as.parvec(readRDS("results/fits.rds")), fixed = gauge, rinit = 0.1, rmax = 10,
-               iterlim = 1000, tolControl = tolerances)
-```
-
-fits the objective of the profiles once,
+`profiles.R` refits the best fit of the multistart as `refit` and
+replaces the
+[prior](https://dmodverse.github.io/dMod2/articles/methods-objective.html#prior)
+by one of standard deviation 20 centered at this fit, so that the data
+term determines the shape of the profiles. The model is then fitted once
+more:
 
 ``` r
 
@@ -72,10 +53,10 @@ fitProfile <- trust(objProfile, refit$argument, fixed = gauge, rinit = 0.1, rmax
 best <- fitProfile$argument
 ```
 
-and profiles each side until the data term has risen by the
+Each side of a profile terminates when the data term has increased by
+the
 [threshold](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-threshold)
-or the parameter has moved by 7. The profiles are loaded from
-`results/profiles.rds`:
+or the parameter has changed by 7:
 
 ``` r
 
@@ -89,30 +70,15 @@ profiles <- profile(objProfile, best, names(best), fixed = gauge, limits = limit
                     cores = getOption("dMod2.cores"))
 ```
 
+The results are loaded from `Results/profiles.rds`. A profile value
+clearly below the fit would indicate a better optimum. Here the
+difference is within the noise of the fits:
+
 ``` r
 
-saved <- readRDS("results/profiles.rds")
-refit <- saved$refit
-fitProfile <- saved$fitProfile
+saved <- readRDS("Results/profiles.rds")
 profiles <- saved$profiles
-```
-
-The data term at the refit and at the optimum of the profiles:
-
-``` r
-
-dataTerm <- function(p) attr(obj(p, fixed = gauge), "data")
-c(refit = dataTerm(refit$argument), profiles = dataTerm(fitProfile$argument))
-#>     refit  profiles 
-#> -511.1690 -516.6701
-```
-
-Without the prior of `model.R` the data term falls by 5.5. No profile
-lies below the fit:
-
-``` r
-
-c(fit = fitProfile$value, lowest = min(profiles$value))
+c(fit = saved$fitProfile$value, lowest = min(profiles$value))
 #>       fit    lowest 
 #> -516.4301 -516.4321
 ```
@@ -120,239 +86,144 @@ c(fit = fitProfile$value, lowest = min(profiles$value))
 ``` r
 
 intervals <- confint(profiles, level = 0.95, val.column = "data")
-intervals$shape <- with(intervals, ifelse(is.finite(lower) & is.finite(upper), "finite",
-                       ifelse(is.finite(lower), "open above",
-                              ifelse(is.finite(upper), "open below", "open on both sides"))))
-table(intervals$shape)
-#> 
-#>             finite         open above         open below open on both sides 
-#>                 43                  5                 13                  2
-rownames(intervals) <- NULL
-intervals[intervals$shape != "finite", c("name", "value", "lower", "upper", "shape")]
-#>                          name       value      lower       upper
-#> 1                act_Ikb_Base  -5.7919000       -Inf  -5.2235302
-#> 3                act_Ikk_Base -12.4290599       -Inf  -7.7809870
-#> 4              act_Ikk_by_TNF  -2.2158982 -3.0482695         Inf
-#> 5                act_Nfk_Base -10.7053150       -Inf  -5.6748730
-#> 11                 deact_TNFR  -6.4916921       -Inf  -1.2841902
-#> 13                 degrad_Ikb   0.6960847 -0.2419782         Inf
-#> 16 eta_act_Ikb_Base_c_pNfkIkb   4.9730426  3.7242550         Inf
-#> 17      eta_act_Ikb_c_pNfkIkb   0.8955969       -Inf   2.5506495
-#> 18 eta_act_Nfk_Base_c_NfkpIkb  -0.6876100       -Inf         Inf
-#> 21                eta_int_Ikb   2.9003857  1.0610826         Inf
-#> 22               eta_int_pNfk   2.8593583  1.2383545         Inf
-#> 23                eta_s_ppIkk  -4.3338331       -Inf  -0.5029478
-#> 27                    inh_Ikk  -0.4859866       -Inf         Inf
-#> 28                    int_Nfk  -4.3108096       -Inf  -2.7384181
-#> 31                   off_IkBa  -7.5714193       -Inf  -3.2170736
-#> 32          off_ipIkBa_ibIkBa  -2.5303205       -Inf  -1.6106014
-#> 36         off_ipNFkB_ibpIkBa  -7.1843412       -Inf  -2.4733675
-#> 39                  off_pIkBa  -7.2101743       -Inf  -2.3816122
-#> 48            s_ipNFkB_ibNFkB  -2.2371895       -Inf  -0.4943420
-#> 60                 tau_A20GFP -15.3359687       -Inf -10.1752749
-#>                 shape
-#> 1          open below
-#> 3          open below
-#> 4          open above
-#> 5          open below
-#> 11         open below
-#> 13         open above
-#> 16         open above
-#> 17         open below
-#> 18 open on both sides
-#> 21         open above
-#> 22         open above
-#> 23         open below
-#> 27 open on both sides
-#> 28         open below
-#> 31         open below
-#> 32         open below
-#> 36         open below
-#> 39         open below
-#> 48         open below
-#> 60         open below
+table(lower = is.finite(intervals$lower), upper = is.finite(intervals$upper))
+#>        upper
+#> lower   FALSE TRUE
+#>   FALSE     2   13
+#>   TRUE      5   43
 ```
 
-The open profiles; on an open side the prior rises by up to 0.5:
+Both bounds are finite for 43 of 63 parameters. The following figure
+contains the open profiles except those of scales, offsets and bleaching
+rates:
 
 ``` r
 
-# panels wide enough for the parameter names, few ticks and the legend below
 readable <- list(ggplot2::scale_x_continuous(breaks = scales::breaks_pretty(n = 3)),
-                 ggplot2::guides(x = ggplot2::guide_axis(check.overlap = TRUE)),
-                 ggplot2::theme(strip.text = ggplot2::element_text(size = 9),
-                                panel.spacing.x = grid::unit(1.5, "lines"), legend.position = "bottom"),
+                 ggplot2::theme(aspect.ratio = 1, strip.text = ggplot2::element_text(size = 8),
+                                strip.clip = "off", legend.position = "bottom"),
                  ggplot2::labs(x = "log value", color = NULL, linetype = NULL))
 ```
 
 ``` r
 
-open <- intervals$name[intervals$shape != "finite"]
-plotProfile(profiles, mode %in% c("data", "prior"), name %in% open, ncol = 4) + readable
+open <- with(intervals, name[!is.finite(lower) | !is.finite(upper)])
+plotProfile(profiles, mode %in% c("data", "prior"), name %in% open,
+            !grepl("^(s|off|tau)_", name), ncol = 4) + readable
 ```
 
-![](guide-profiles_files/figure-html/unnamed-chunk-9-1.png)
+![](guide-profiles_files/figure-html/unnamed-chunk-7-1.png)
+
+`act_Ikk_by_TNF` and the factors of nuclear import are bounded only from
+below, the basal rates only from above. The profiles of `inh_Ikk` and
+`eta_act_Nfk_Base_c_NfkpIkb` are flat: the data do not constrain these
+parameters.
 
 ## Parameter paths
 
 [`plotPaths()`](https://dmodverse.github.io/dMod2/reference/plotPaths.md)
-shows how the other parameters compensate along a profile ([parameter
+displays the compensation by the other parameters along a profile
+([parameter
 path](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-parameter-path)).
-Along `act_Ikb_Base`, `eta_act_Ikb_Base_c_pNfkIkb` rises by the same
-amount: the data determine the product. Shown are the parameters that
-move by more than 1:
+The following parameters change by more than 3 along the profile of
+`int_Nfk`:
 
 ``` r
 
-# the parameters that move along the profile of `par` by more than `by` on the log scale
-movers <- function(par, by = 1) {
-  d <- as.data.frame(profiles)[profiles$whichPar == par, ]
-  others <- setdiff(names(fitProfile$argument), par)
-  others[vapply(d[others], function(v) diff(range(v)) > by, NA)]
-}
-for (par in c("act_Ikb_Base", "int_Nfk"))
-  print(plotPaths(profiles, partner %in% movers(par), whichPar = par) +
-          ggplot2::facet_wrap(ggplot2::vars(partner), ncol = 4) +
-          ggplot2::scale_x_continuous(breaks = scales::breaks_pretty(n = 3)) +
-          ggplot2::theme(strip.text = ggplot2::element_text(size = 9)) +
-          ggplot2::labs(x = paste("change of", par), y = "change of the parameter"))
+path <- as.data.frame(profiles)[profiles$whichPar == "int_Nfk", names(saved$fitProfile$argument)]
+moving <- names(which(sapply(path, function(v) diff(range(v))) > 3))
+plotPaths(profiles, partner %in% setdiff(moving, "int_Nfk"), whichPar = "int_Nfk") +
+  ggplot2::facet_wrap(~partner) + ggplot2::theme(aspect.ratio = 1) +
+  ggplot2::labs(x = "change of int_Nfk", y = "change of the parameter")
 ```
 
-![](guide-profiles_files/figure-html/unnamed-chunk-10-1.png)![](guide-profiles_files/figure-html/unnamed-chunk-10-2.png)
+![](guide-profiles_files/figure-html/unnamed-chunk-8-1.png)
+
+`eta_int_Ikb` and `eta_int_pNfk` increase by the amount by which
+`int_Nfk` decreases. The data determine the products, the import rates
+of IκBα and pNFκB, and are compatible with a vanishing import of
+unphosphorylated NFκB.
 
 ## Predictions along a profile
 
 [`plotArray()`](https://dmodverse.github.io/dMod2/reference/plotArray.md)
-predicts along one side of a profile, colored by the profiled parameter;
-`fixed` adds the
+computes predictions along one side of a profile, colored by the
+profiled parameter; `fixed` adds the
 [gauge](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#gauge-and-reduction).
-Along the upper side of `degrad_RnaA20`, `RnaA20` falls by two orders of
-magnitude while A20 stays nearly the same:
+Along the upper side of `degrad_RnaA20` the transcript `RnaA20`
+decreases by more than a factor of ten, while the protein A20 remains
+nearly unchanged:
 
 ``` r
 
-states <- x * pSS * p
-minutes <- seq(0, 360, 2)
-chain <- c("RnaA20_1", "RnaA20_2", "RnaA20", "A20")
-plotArray("degrad_RnaA20", profiles, states, minutes, name %in% chain, condition == "TNF",
-          direction = "up", nSim = 5, fixed = gauge)
+plotArray("degrad_RnaA20", profiles, x * pSS * p, seq(0, 360, 2), condition == "TNF",
+          name %in% c("RnaA20_2", "RnaA20", "A20"), direction = "up", nSim = 5, fixed = gauge) +
+  ggplot2::facet_wrap(~name, scales = "free_y") + ggplot2::theme(aspect.ratio = 1) +
+  ggplot2::labs(x = "time [min]", y = "concentration [a.u.]")
 ```
 
-![](guide-profiles_files/figure-html/unnamed-chunk-11-1.png)
-
-Along the lower side of `ext_nNfkIkb` the nuclear complex builds up at
-the expense of free and phosphorylated nuclear NFκB; their sum, read out
-by nucNFkB, stays the same:
-
-``` r
-
-plotArray("ext_nNfkIkb", profiles, states, minutes, name %in% c("nNfk", "pnNfk", "nNfkIkb"),
-          condition == "TNF", direction = "down", nSim = 5, fixed = gauge)
-```
-
-![](guide-profiles_files/figure-html/unnamed-chunk-12-1.png)
+![](guide-profiles_files/figure-html/unnamed-chunk-9-1.png)
 
 ## Core model of the publication
 
 The core model of the publication has 29 reactions
 [\[2\]](#ref-oppelt2018model), Table S5 and fixed values (Tables S8 and
-S9), on the log scale:
+S9). The table compares these values on the log scale with the intervals
+of the full model:
 
-| setting of the core model | parameter of the full model | value |
-|----|----|----|
-| IKK activated by the receptors only: no basal activation | `act_Ikk_Base` | \\-\infty\\ |
-| no inhibition of IKK by A20 | `inh_Ikk` | \\\infty\\ |
-| basal phosphorylation of IκBα only in the complex with pNFκB, at a rate `act_Ikb_complex` | `act_Ikb_Base` | \\-\infty\\ |
-| IκBα phosphorylated by pIKK in the complexes with NFκB and pNFκB at the same rate | `eta_act_Ikb_c_pNfkIkb` | 0 |
-| NFκB phosphorylated by pIKK only | `act_Nfk_Base` | \\-\infty\\ |
-| ppIKK phosphorylates neither IκBα nor NFκB | `eta_s_ppIkk` | \\-\infty\\ |
-| pNFκB released without a separate factor, at `split_NfkIkb` | `eta_split_pNfkpIkb` | 0 |
-| slow receptor deactivation, 0.001 per minute | `deact_TNFR` | \\\ln 10^{-3}\\ |
-| slow import of NFκB, 0.01 per minute | `int_Nfk` | \\\ln 10^{-2}\\ |
-| fast dephosphorylation of nuclear pNFκB, 1000 per minute | `deact_pnNfk` | \\\ln 10^{3}\\ |
-| fast formation of the nuclear complex, 1000 per minute | `eta_form_complex_nuc` | \\\ln 10^{3}\\ minus `form_complex` |
-| fast export of the complex, 1000 per minute | `ext_nNfkIkb` | \\\ln 10^{3}\\ |
-| no offset of the IκBα blots, no bleaching of A20-GFP | `off_IkBa`, `off_ipIkBa_ibIkBa`, `tau_A20GFP` | \\-\infty\\ |
-| one delay step of the A20 transcript instead of two | none |  |
+| setting | parameter | value | interval |
+|:---|:---|:---|:---|
+| no basal activation of IKK | `act_Ikk_Base` | \\-\infty\\ | (\\-\infty\\, -7.8) |
+| no inhibition of IKK by A20 | `inh_Ikk` | \\\infty\\ | (\\-\infty\\, \\\infty\\) |
+| basal phosphorylation of IκBα only in the complex with pNFκB | `act_Ikb_Base` | \\-\infty\\ | (\\-\infty\\, -5.2) |
+| IκBα phosphorylated by pIKK at the same rate in the complexes with NFκB and pNFκB | `eta_act_Ikb_c_pNfkIkb` | 0.0 | (\\-\infty\\, 2.6) |
+| NFκB phosphorylated by pIKK only | `act_Nfk_Base` | \\-\infty\\ | (\\-\infty\\, -5.7) |
+| ppIKK phosphorylates neither IκBα nor NFκB | `eta_s_ppIkk` | \\-\infty\\ | (\\-\infty\\, -0.5) |
+| NFκB and pNFκB released at the same rate | `eta_split_pNfkpIkb` | 0.0 | (-0.8, 1.5) |
+| slow receptor deactivation, 0.001 per minute | `deact_TNFR` | -6.9 | (\\-\infty\\, -1.3) |
+| slow import of NFκB, 0.01 per minute | `int_Nfk` | -4.6 | (\\-\infty\\, -2.7) |
+| fast dephosphorylation of nuclear pNFκB, 1000 per minute | `deact_pnNfk` | 6.9 | (-1.3, 0.4) |
+| fast formation of the nuclear complex, 1000 per minute | `eta_form_complex_nuc` | 5.0 | (0.2, 11.6) |
+| fast export of the complex, 1000 per minute | `ext_nNfkIkb` | 6.9 | (0.2, 8.6) |
+| no offset | `off_IkBa` | \\-\infty\\ | (\\-\infty\\, -3.2) |
+| no offset | `off_ipIkBa_ibIkBa` | \\-\infty\\ | (\\-\infty\\, -1.6) |
+| no bleaching | `tau_A20GFP` | \\-\infty\\ | (\\-\infty\\, -10.2) |
 
-Against the intervals of the full model:
+All values except one lie within the interval. The data constrain
+`deact_pnNfk` to 0.27 to 1.5 per minute, below the fixed 1000. The core
+model also contains one delay step of the A20 transcript instead of two,
+a difference that is not tested by any profile.
 
-``` r
-
-core <- c(act_Ikk_Base = -Inf, inh_Ikk = Inf, act_Ikb_Base = -Inf, eta_act_Ikb_c_pNfkIkb = 0,
-          act_Nfk_Base = -Inf, eta_s_ppIkk = -Inf, eta_split_pNfkpIkb = 0,
-          deact_TNFR = log(1e-3), int_Nfk = log(1e-2), deact_pnNfk = log(1000),
-          eta_form_complex_nuc = log(1000) - fitProfile$argument[["form_complex"]],
-          ext_nNfkIkb = log(1000), off_IkBa = -Inf, off_ipIkBa_ibIkBa = -Inf, tau_A20GFP = -Inf)
-settings <- intervals[match(names(core), intervals$name), c("name", "lower", "upper", "shape")]
-settings$core <- core
-settings$inside <- with(settings, core >= lower & core <= upper)
-rownames(settings) <- NULL
-settings
-#>                     name      lower       upper              shape      core
-#> 1           act_Ikk_Base       -Inf  -7.7809870         open below      -Inf
-#> 2                inh_Ikk       -Inf         Inf open on both sides       Inf
-#> 3           act_Ikb_Base       -Inf  -5.2235302         open below      -Inf
-#> 4  eta_act_Ikb_c_pNfkIkb       -Inf   2.5506495         open below  0.000000
-#> 5           act_Nfk_Base       -Inf  -5.6748730         open below      -Inf
-#> 6            eta_s_ppIkk       -Inf  -0.5029478         open below      -Inf
-#> 7     eta_split_pNfkpIkb -0.8470426   1.4910851             finite  0.000000
-#> 8             deact_TNFR       -Inf  -1.2841902         open below -6.907755
-#> 9                int_Nfk       -Inf  -2.7384181         open below -4.605170
-#> 10           deact_pnNfk -1.3227174   0.4162159             finite  6.907755
-#> 11  eta_form_complex_nuc  0.2494872  11.5817034             finite  4.966203
-#> 12           ext_nNfkIkb  0.1601604   8.5930735             finite  6.907755
-#> 13              off_IkBa       -Inf  -3.2170736         open below      -Inf
-#> 14     off_ipIkBa_ibIkBa       -Inf  -1.6106014         open below      -Inf
-#> 15            tau_A20GFP       -Inf -10.1752749         open below      -Inf
-#>    inside
-#> 1    TRUE
-#> 2    TRUE
-#> 3    TRUE
-#> 4    TRUE
-#> 5    TRUE
-#> 6    TRUE
-#> 7    TRUE
-#> 8    TRUE
-#> 9    TRUE
-#> 10  FALSE
-#> 11   TRUE
-#> 12   TRUE
-#> 13   TRUE
-#> 14   TRUE
-#> 15   TRUE
-```
-
-Every setting but one lies in the 95 % interval; the data bound
-`deact_pnNfk` to 0.27 to 1.5 per minute, below the fixed 1000. No
-profile tests the single delay step, and the publication gives no reason
-for it. The likelihood ratio test takes all settings together:
-`variants.R` fits the core model and the variants that release one
-setting, loaded from `results/variants.rds`:
+The likelihood ratio test assesses all settings jointly. `variants.R`
+fits the core model and variants that release one setting. The scale
+`s_ipNFkB_ibNFkB`, whose profile is open below, is set to 0 in all of
+them. The following variants reduce the data term by more than 1:
 
 | released                              | lower by | above full | threshold |
 |:--------------------------------------|---------:|-----------:|----------:|
 | two delay steps of the A20 transcript |     4.74 |      22.45 |     27.59 |
 | separate factor `eta_split_pNfkpIkb`  |     3.39 |      23.80 |     26.30 |
-| `deact_TNFR` estimated                |    -0.40 |      27.60 |     26.30 |
-| `int_Nfk` estimated                   |     0.15 |      27.05 |     26.30 |
 | `deact_pnNfk` estimated               |     1.21 |      25.98 |     26.30 |
-| `form_complex_nuc` estimated          |     0.00 |      27.19 |     26.30 |
-| `ext_nNfkIkb` estimated               |    -0.08 |      27.28 |     26.30 |
-| `off_IkBa` estimated                  |    -0.45 |      27.65 |     26.30 |
 | `off_ipIkBa_ibIkBa` estimated         |     3.01 |      24.18 |     26.30 |
-| `tau_A20GFP` estimated                |    -1.45 |      28.65 |     26.30 |
 
-The core model lies 27.2 above the full model, against the threshold
-27.59 for 17 removed parameters, and is accepted. The two delay steps
-and the separate factor together lower the data term by 8.14 at one
-added parameter, more than 3.84; `reduced.R` takes both and sets the
-scale `s_ipNFkB_ibNFkB`, whose profile is open below, to 0.
+The data term of the core model exceeds that of the full model by 27.2.
+The threshold for 17 removed parameters is 27.59, and the core model is
+accepted. The two delay steps and the separate factor together reduce
+the data term by 8.14 with one additional parameter, which exceeds 3.84.
 
 ## Reduced model
 
-The core model with two delay steps, the separate factor and the scale
-`s_ipNFkB_ibNFkB` at 0:
+`reduced.R` defines the core model with the two delay steps and the
+separate factor. In the resting state all NFκB is bound in the complex
+with IκBα and all IKK is inactive. This state is a [steady
+state](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#def-steady-state)
+for every parameter value, so neither
+[`Pimpl()`](https://dmodverse.github.io/dMod2/reference/Pimpl.md) nor a
+[stability](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#stability)
+term is required. The prior of the full model is applied to the
+remaining parameters.
+
+Code
 
 ``` r
 
@@ -408,14 +279,6 @@ observablesReduced <- observables
 observablesReduced["ipNFkB_ibNFkB"] <- "log(off_ipNFkB_ibNFkB)"
 ```
 
-As in the publication, all NFκB rests in the complex with IκBα and all
-IKK is inactive, a [steady
-state](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#def-steady-state)
-for every parameter value, so neither
-[`Pimpl()`](https://dmodverse.github.io/dMod2/reference/Pimpl.md) nor a
-[stability](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#stability)
-term is needed:
-
 ``` r
 
 # at rest all NFκB is bound to IκBα and all IKK inactive, the other states are 0: without basal
@@ -453,8 +316,6 @@ compile(gReduced, xReduced, pReduced, eReduced, output = "oppelt_red",
 prdReduced <- gReduced * xReduced * pReduced
 ```
 
-The prior of the full model on the remaining parameters:
-
 ``` r
 
 # the prior of model.R on the parameters that remain
@@ -467,26 +328,9 @@ gaugeReduced <- gauge[intersect(names(gauge), outerReduced)]
 objReduced <- normL2(data, prdReduced, eReduced) + constraintL2(muReduced, sigma = sigmaReduced)
 ```
 
-`refit.R` fits from the full model and from 50 starts around that fit;
-the result is loaded from `results/reduced.rds`:
-
-``` r
-
-# from the full model refitted in profiles.R, the basal phosphorylation in the pNFκB complex at
-# the product of the two rates it replaces, then a multistart around that fit
-full <- readRDS("results/profiles.rds")$refit
-start <- c(full$argument, gauge, act_Ikb_complex = full$argument[["act_Ikb_Base"]] +
-             full$argument[["eta_act_Ikb_Base_c_pNfkIkb"]])[outerReduced]
-freeReduced <- setdiff(outerReduced, names(gaugeReduced))
-fit <- trust(objReduced, start[freeReduced], fixed = gaugeReduced, rinit = 0.1, rmax = 10,
-             iterlim = 1000, tolControl = tolerances)
-set.seed(1)
-fitsReduced <- mstrust(objReduced, fit$argument, fixed = gaugeReduced, sd = 1, fits = 50,
-                       startFromCenter = TRUE, iterlim = 1000, tolControl = tolerances,
-                       cores = getOption("dMod2.cores")) |>
-  as.parframe()
-bestReduced <- as.parvec(fitsReduced)
-```
+`refit.R` fits the reduced model starting from the estimates of the full
+model and from 50 starts around that fit, and compares the data terms.
+The results are loaded from `Results/reduced.rds`:
 
 ``` r
 
@@ -501,242 +345,98 @@ ratio <- c(full = dataFull, reduced = dataReduced, difference = dataReduced - da
 
 ``` r
 
-saved <- readRDS("results/reduced.rds")
-saved$ratio
+reduced <- readRDS("Results/reduced.rds")
+reduced$ratio
 #>       full    reduced difference    removed  threshold 
 #> -511.16897 -492.11682   19.05215   16.00000   26.29623
 ```
 
-With 16 fewer parameters the data term is higher by 19.05, below the
-threshold 26.3.
+The difference is below the threshold, so the reduced model is not
+rejected by the data.
 
 ## Profiles of the reduced model
 
-With the prior and settings of the profiles of the full model:
-
 ``` r
 
-# the prior of the profiles of profiles.R, standard deviation 20 at the best fit, and one fit from
-# there
-objReducedProfile <- normL2(data, prdReduced, eReduced) + constraintL2(bestReduced, sigma = 20)
-fitReducedProfile <- trust(objReducedProfile, bestReduced, fixed = gaugeReduced, rinit = 0.1,
-                           rmax = 10, iterlim = 1000, tolControl = tolerances)
-bestReducedProfile <- fitReducedProfile$argument
+intervalsReduced <- confint(reduced$profiles, level = 0.95, val.column = "data")
+table(lower = is.finite(intervalsReduced$lower), upper = is.finite(intervalsReduced$upper))
+#>       upper
+#> lower  FALSE TRUE
+#>   TRUE     1   46
 ```
 
-``` r
-
-# the settings of the full model
-profilesReduced <- profile(objReducedProfile, bestReducedProfile, names(bestReducedProfile),
-                           fixed = gaugeReduced, limits = c(lower = -7, upper = 7),
-                           stepControl = list(stop = "data"), algoControl = list(reoptimize = TRUE),
-                           optControl = list(iterlim = 100, tolControl = tolerances),
-                           cores = getOption("dMod2.cores"))
-```
-
-``` r
-
-intervalsReduced <- confint(saved$profiles, level = 0.95, val.column = "data")
-intervalsReduced$shape <- with(intervalsReduced, ifelse(is.finite(lower) & is.finite(upper), "finite",
-                              ifelse(is.finite(lower), "open above",
-                                     ifelse(is.finite(upper), "open below", "open on both sides"))))
-rownames(intervalsReduced) <- NULL
-table(intervalsReduced$shape)
-#> 
-#>     finite open above 
-#>         46          1
-intervalsReduced[intervalsReduced$shape != "finite", c("name", "value", "lower", "upper", "shape")]
-#>            name    value      lower upper      shape
-#> 16 form_complex 1.641204 0.03715742   Inf open above
-```
-
-All parameters are
+With the prior and settings of the full model, all parameters are
 [identifiable](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-identifiable)
-except `form_complex`, bounded below at 0.016 on the log10 scale and
-open above on a plateau 3.8 above the optimum; the publication reports
-(-0.21, 3.03). The profiles of `degrad_A20`, `degrad_RnaA20` and
-`shuttle_RnaA20` have a second minimum inside the interval. The rate
-constants:
+except `form_complex`. The profile of this parameter is bounded below at
+0.016 on the log10 scale and open above, with a plateau 3.8 above the
+optimum; the publication reports (-0.21, 3.03). Three profiles exhibit a
+second minimum within the interval:
 
 ``` r
 
-rates <- setdiff(intervalsReduced$name, grep("^(s|off|sigma|tau)_", intervalsReduced$name, value = TRUE))
-intervalsReduced[intervalsReduced$name %in% rates, c("name", "value", "lower", "upper")]
-#>                     name      value       lower       upper
-#> 1         act_Ikb_by_Ikk -0.5786251 -1.32277075  0.04888621
-#> 2        act_Ikb_complex -0.4439880 -1.52654336  0.73659710
-#> 3         act_Ikk_by_TNF -2.4055240 -2.89633535 -1.88812862
-#> 4         act_Nfk_by_Ikk -0.3114658 -1.07408487  0.34832350
-#> 5               act_pIkk -2.6424782 -2.87069116 -2.41229978
-#> 6              build_A20 -6.6943231 -7.73028658 -3.80715536
-#> 7            deact_ppIkk -2.6563380 -3.12809306 -1.92034115
-#> 8             degrad_A20 -5.6818610 -6.98062703 -0.94326105
-#> 9             degrad_Ikb -0.3414496 -0.73674978  0.75322162
-#> 10           degrad_mIkb -3.3668241 -3.60828178 -3.10788366
-#> 11         degrad_RnaA20 -3.2190873 -6.98090634 -0.69387744
-#> 12 eta_act_Nfk_c_NfkpIkb -0.8339846 -1.45858000 -0.05026957
-#> 13           eta_int_Ikb  2.8945555  2.63874332  3.23312801
-#> 14          eta_int_pNfk  2.9033150  2.60405334  3.30735511
-#> 15    eta_split_pNfkpIkb -0.6477235 -1.03038957  0.06290221
-#> 16          form_complex  1.6412041  0.03715742         Inf
-#> 28     prod_mIkb_by_nNfk -5.3862578 -5.49300289 -5.25943580
-#> 40        shuttle_RnaA20 -3.2215971 -4.90320558 -2.36789127
-#> 44         split_NfkpIkb -2.8945791 -3.76340512 -2.27032950
-#> 47          trigger_iIkk -5.8949051 -6.35858279 -5.45137436
+special <- c("form_complex", "degrad_A20", "degrad_RnaA20", "shuttle_RnaA20")
+plotProfile(reduced$profiles, mode == "data", name %in% special, ncol = 4) + readable
 ```
 
-``` r
+![](guide-profiles_files/figure-html/unnamed-chunk-17-1.png)
 
-plotProfile(saved$profiles, mode %in% c("data", "prior"), name %in% rates, ncol = 4) + readable
-```
-
-![](guide-profiles_files/figure-html/unnamed-chunk-23-1.png)
-
-Exchanging `degrad_A20` and `degrad_RnaA20` leaves every readout and the
-prior unchanged, a [discrete
+The exchange of `degrad_A20` and `degrad_RnaA20` leaves every readout
+and the prior invariant and is thus a [discrete
 symmetry](https://dmodverse.github.io/symident/method/global.html)
 ([Symmetries \> Discrete
 symmetries](https://dmodverse.github.io/dMod2/articles/guide-symmetries.html#discrete-symmetries)).
-Of the 34 best fits of the multistart, 33 lie on the side
-`degrad_A20 < degrad_RnaA20` and 1 at the mirror image. The profile of
-`degrad_RnaA20` passes through the mirror image of the optimum, within
-0.0005 of the data term at the optimum.
-
-The second minimum of `shuttle_RnaA20` is another local optimum, close
-to the fixed set of the swap: at `shuttle_RnaA20` = -4.68 the
-degradation rates are -2.8 and -2.79, the data term 1.62 above the
-optimum, reached by 1 fits of the multistart. The estimates of the
-publication, \\-4.72\\ and \\-4.46\\ [\[2\]](#ref-oppelt2018model),
-Table S7, also lie close to the fixed set.
+The profile of `degrad_RnaA20` passes through the mirror image of the
+optimum, within 0.0005 of the data term at the optimum. The second
+minimum of `shuttle_RnaA20`, 1.62 above the optimum, is a distinct local
+optimum with nearly equal degradation rates (-2.8 and -2.79). The
+estimates of the publication, \\-4.72\\ and \\-4.46\\
+[\[2\]](#ref-oppelt2018model), Table S7, are also similar.
 
 ## Profiles in the fundamental domain
 
 The [fundamental
 domain](https://dmodverse.github.io/symident/method/global.html)
-`degrad_A20 < degrad_RnaA20` holds the optimum and removes the swap.
-`fundamental.R` fits the reduced model in the
-[chart](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-chart)
-that `symmetryReduction(branch = "degrad_A20 < degrad_RnaA20")` returns,
-with `define("degrad_RnaA20 <- degrad_A20 + delta_RnaA20")` before
-`insert("x <- exp(x)")`; the fixed set lies at `delta_RnaA20` \\\to
--\infty\\. Only the parameter transformation is new:
+`degrad_A20 < degrad_RnaA20` contains the optimum and eliminates the
+exchange symmetry. `fundamental.R` uses the
+[reparametrization](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-reparametrization)
+that `symmetryReduction(branch = "degrad_A20 < degrad_RnaA20")` returns.
+It is implemented by one additional line in the parameter transformation
+before `insert("x <- exp(x)")`:
 
 ``` r
 
-# the parameters of reduced.R with degrad_RnaA20 above degrad_A20 by exp(delta_RnaA20), the chart
-# of symmetryReduction(branch = "degrad_A20 < degrad_RnaA20"); ODE, observables and errors of
-# reduced.R
-trafoFundamental <- eqnvec() |>
-  define("x <- x", x = setdiff(getParameters(xReduced, gReduced, eReduced),
-                               reactionsReduced$states)) |>
-  define("x <- y", x = names(fixedReduced), y = fixedReduced) |>
-  define("x <- y", x = names(resting), y = resting) |>
-  define("degrad_RnaA20 <- degrad_A20 + delta_RnaA20") |>
-  insert("x <- exp(x)", x = .currentSymbols) |>
-  define("TNF <- 0") |>
-  branch(covariates(data)) |>
-  define("dose_TNF <- 0", conditionMatch = "control") |>
-  define("dose_TNF <- 1", conditionMatch = "TNF")
-pFundamental <- P(trafoFundamental, modelname = "oppelt_fund_par", compile = FALSE)
-compile(pFundamental, output = "oppelt_fund", cores = getOption("dMod2.cores"))
-prdFundamental <- gReduced * xReduced * pFundamental
+define("degrad_RnaA20 <- degrad_A20 + delta_RnaA20")
 ```
 
-`delta_RnaA20` has the prior of `degrad_RnaA20`, mean \\\log(1/60)\\ and
-standard deviation 2:
+`delta_RnaA20` is assigned the prior of `degrad_RnaA20`; equal rates
+correspond to `delta_RnaA20` \\\to -\infty\\. The fit and the profiles,
+computed with the settings of the reduced model, are loaded from
+`Results/fundamental.rds`:
 
 ``` r
 
-# the prior of reduced.R; the difference of the two rates with the prior of degrad_RnaA20
-outerFundamental <- getParameters(prdFundamental)
-muFundamental <- c(muReduced, delta_RnaA20 = muReduced[["degrad_RnaA20"]])[outerFundamental]
-sigmaFundamental <- c(sigmaReduced,
-                      delta_RnaA20 = sigmaReduced[["degrad_RnaA20"]])[outerFundamental]
-objFundamental <- normL2(data, prdFundamental, eReduced) +
-  constraintL2(muFundamental, sigma = sigmaFundamental)
-```
-
-One fit from the best fit of `refit.R`, loaded with the profiles from
-`results/fundamental.rds`:
-
-``` r
-
-# the best fit of refit.R, on the side degrad_A20 < degrad_RnaA20, in the chart
-bestReduced <- as.parvec(readRDS("results/reduced.rds")$fits)
-ordered <- sort(exp(unclass(bestReduced)[c("degrad_A20", "degrad_RnaA20")]))
-start <- unclass(bestReduced)[setdiff(names(bestReduced), "degrad_RnaA20")]
-start[c("degrad_A20", "delta_RnaA20")] <- log(c(ordered[[1]], ordered[[2]] - ordered[[1]]))
-fitFundamental <- trust(objFundamental, start[setdiff(outerFundamental, names(gaugeReduced))],
-                        fixed = gaugeReduced, rinit = 0.1, rmax = 10, iterlim = 1000,
-                        tolControl = tolerances)
-# the data terms of the best fit of refit.R, of the same point in the chart, and of the fit
-dataFundamental <- normL2(data, prdFundamental, eReduced)
-dataTermReduced <- normL2(data, prdReduced, eReduced)
-dataTerms <- c(reduced = dataTermReduced(bestReduced, fixed = gaugeReduced)$value,
-               chart = dataFundamental(start, fixed = gaugeReduced)$value,
-               fit = dataFundamental(fitFundamental$argument, fixed = gaugeReduced)$value)
-```
-
-``` r
-
-fundamental <- readRDS("results/fundamental.rds")
-fundamental$dataTerms
-#>   reduced     chart       fit 
-#> -492.1168 -492.1168 -492.1082
-```
-
-Profiles with the prior and settings of the reduced model:
-
-``` r
-
-# the prior of the profiles of refit.R, standard deviation 20 at the fit, and one fit from there
-objFundamentalProfile <- normL2(data, prdFundamental, eReduced) +
-  constraintL2(fitFundamental$argument, sigma = 20)
-fitFundamentalProfile <- trust(objFundamentalProfile, fitFundamental$argument, fixed = gaugeReduced,
-                               rinit = 0.1, rmax = 10, iterlim = 1000, tolControl = tolerances)
-bestFundamentalProfile <- fitFundamentalProfile$argument
-```
-
-``` r
-
-# the settings of refit.R
-profilesFundamental <- profile(objFundamentalProfile, bestFundamentalProfile,
-                               names(bestFundamentalProfile), fixed = gaugeReduced,
-                               limits = c(lower = -7, upper = 7), stepControl = list(stop = "data"),
-                               algoControl = list(reoptimize = TRUE),
-                               optControl = list(iterlim = 100, tolControl = tolerances),
-                               cores = getOption("dMod2.cores"))
-```
-
-``` r
-
-c(reduced = saved$fitProfile$value, fundamental = fundamental$fitProfile$value)
+fundamental <- readRDS("Results/fundamental.rds")
+c(reduced = reduced$fitProfile$value, fundamental = fundamental$fitProfile$value)
 #>     reduced fundamental 
 #>   -492.4257   -492.4257
-intervalsFundamental <- confint(fundamental$profiles, level = 0.95, val.column = "data")
-rownames(intervalsFundamental) <- NULL
-swapped <- c("degrad_A20", "delta_RnaA20", "shuttle_RnaA20")
-intervalsFundamental[intervalsFundamental$name %in% swapped, c("name", "value", "lower", "upper")]
-#>              name     value     lower      upper
-#> 8      degrad_A20 -5.681904 -6.980624 -2.3702114
-#> 11   delta_RnaA20 -3.308272      -Inf -0.7057431
-#> 40 shuttle_RnaA20 -3.221512 -4.902937 -2.3687925
 ```
+
+The figure contains the profiles of the parameters affected by the
+exchange:
 
 ``` r
 
-ratesFundamental <- setdiff(intervalsFundamental$name,
-                            grep("^(s|off|sigma|tau)_", intervalsFundamental$name, value = TRUE))
-plotProfile(fundamental$profiles, mode %in% c("data", "prior"), name %in% ratesFundamental,
-            ncol = 4) + readable
+plotProfile(fundamental$profiles, mode == "data",
+            name %in% c("degrad_A20", "delta_RnaA20", "shuttle_RnaA20"), ncol = 3) + readable
 ```
 
-![](guide-profiles_files/figure-html/unnamed-chunk-29-1.png)
+![](guide-profiles_files/figure-html/unnamed-chunk-23-1.png)
 
-No profile crosses into the mirror image. The profile of `delta_RnaA20`
-is open below, leveling off 1.62 above the optimum at the fixed set. The
-upper bound of `degrad_A20` falls from -0.94 to -2.37; the other
-intervals change by at most 0.0006.
+No profile extends into the mirror image. The profile of `delta_RnaA20`
+is open below and approaches a plateau 1.62 above the optimum at equal
+rates. The upper bound of `degrad_A20` decreases from -0.94 to -2.37;
+the interval bounds of the parameters not affected by the exchange
+change by at most 0.0006.
 
 Reference:
 [`profile()`](https://dmodverse.github.io/dMod2/reference/profile.md),

@@ -16,7 +16,7 @@ attrs(x, which = NULL, keep = TRUE)
 
 - which:
 
-  Character vector of attribute names. `NULL` (default) stands for
+  Character vector of attribute names. `NULL` (default) denotes
   `"class"`, `"dim"`, `"dimnames"`, `"names"`, `"col.names"` and
   `"row.names"`.
 

@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -74,21 +73,6 @@
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -120,9 +104,9 @@
 
     
     
-<p>The derivatives of the objective come from the sensitivities of the
-ODE solution and the chain rule through every function object, without
-finite differences. Guide: <a href="guide-sensitivities.html">Sensitivities</a>; integrators: <a href="https://dmodverse.github.io/cppDE/" class="external-link">cppDE</a>.</p>
+<p>The derivatives of the objective are computed from the sensitivities
+of the ODE solution by the chain rule through every function object,
+without finite differences. Guide: <a href="guide-sensitivities.html">Sensitivities</a>; integrators: <a href="https://dmodverse.github.io/cppDE/" class="external-link">cppDE</a>.</p>
 <table class="table">
 <thead><tr class="header">
 <th>sweep</th>
@@ -151,33 +135,37 @@ finite differences. Guide: <a href="guide-sensitivities.html">Sensitivities</a>;
 <h2 id="forward-sensitivities">Forward sensitivities<a class="anchor" aria-label="anchor" href="#forward-sensitivities"></a>
 </h2>
 <p>The <span id="def-sensitivity">sensitivities</span> <span class="math inline">\(S = \partial x / \partial \theta\)</span> of <span class="math inline">\(\dot x = f(x, \theta)\)</span>, <span class="math inline">\(x(t_0) = x_0(\theta)\)</span>, the derivatives of
-the trajectory with respect to the parameters, solve</p>
+the trajectory with respect to the parameters, satisfy</p>
 <p><span class="math display">\[\dot S = \frac{\partial f}{\partial x}\,
 S + \frac{\partial f}{\partial \theta}, \qquad
   S(t_0) = \frac{\partial x_0}{\partial \theta}, \tag{1}\]</span></p>
-<p><span class="math inline">\(n_x n_\theta\)</span> further equations.
-cppDE evaluates <span class="math inline">\(f\)</span> on <span id="def-dual-number">dual numbers</span>, numbers with a value part and
-derivative parts whose arithmetic propagates first derivatives exactly
-by the chain rule, one <span id="def-tangent">tangent</span> (derivative
-part) per parameter. States and tangents step forward in time together,
-the <span id="def-forward-sweep">forward sweep</span> of <span id="def-forward-mode">forward mode</span> differentiation. The step-size
-control includes the tangents (<code>sensErrCon</code>), so the
-sensitivities are as accurate as the states (<a href="https://dmodverse.github.io/cppDE/articles/methods-forward.html" class="external-link">forward
-sensitivities</a>). An <span id="def-event">event</span>, a jump of the
-states at a time or on a condition, passes the tangents through the
-<span id="def-saltation-matrix">saltation matrix</span> of the jump,
-which maps the sensitivities before the jump to those after it (<a href="https://dmodverse.github.io/cppDE/articles/methods-events.html" class="external-link">events</a>).
-Every further function object of the <span id="def-chain-gxp">chain
-<code>g*x*p</code></span>, parameter transformation <code>p</code>,
-prediction <code>x</code> and observation <code>g</code> (<a href="guide-model.html">Setting up models</a>), multiplies by the
-Jacobian of that object, e.g. <span class="math inline">\(g_x S +
-g_\theta\)</span> for <span class="math inline">\(y = g(x,
-\theta)\)</span>.</p>
+<p>a system of <span class="math inline">\(n_x n_\theta\)</span>
+additional equations. cppDE evaluates <span class="math inline">\(f\)</span> on <span id="def-dual-number">dual
+numbers</span>, which consist of a value part and derivative parts and
+whose arithmetic propagates first derivatives exactly by the chain rule.
+One <span id="def-tangent">tangent</span> (derivative part) is
+propagated per parameter. States and tangents are integrated forward in
+time together, which is the <span id="def-forward-sweep">forward
+sweep</span> of <span id="def-forward-mode">forward mode</span>
+differentiation. The step-size control includes the tangents
+(<code>sensErrCon</code>), so that the sensitivities are as accurate as
+the states (<a href="https://dmodverse.github.io/cppDE/articles/methods-forward.html" class="external-link">forward
+sensitivities</a>). At an <span id="def-event">event</span>, a jump of
+the states at a given time or upon a condition, the tangents are
+transformed by the <span id="def-saltation-matrix">saltation
+matrix</span> of the jump, which maps the sensitivities before the jump
+to those after it (<a href="https://dmodverse.github.io/cppDE/articles/methods-events.html" class="external-link">events</a>).
+The <span id="def-chain-gxp">chain <code>g*x*p</code></span> consists of
+the parameter transformation <code>p</code>, the prediction
+<code>x</code> and the observation <code>g</code> (<a href="guide-model.html">Setting up models</a>). Every further function
+object of the chain multiplies the derivatives by the Jacobian of that
+object, e.g. <span class="math inline">\(g_x S + g_\theta\)</span> for
+<span class="math inline">\(y = g(x, \theta)\)</span>.</p>
 </div>
 <div class="section level2">
 <h2 id="gradient-and-hessian-of-the-objective">Gradient and Hessian of the objective<a class="anchor" aria-label="anchor" href="#gradient-and-hessian-of-the-objective"></a>
 </h2>
-<p>Each data point adds, up to a constant,</p>
+<p>Each data point contributes, up to a constant,</p>
 <p><span class="math display">\[\ell_j = r_j^2 + \log \sigma_j^2, \qquad
 r_j = \frac{g_j - y_j}{\sigma_j}, \tag{2}\]</span></p>
 <p>the summand of <a href="methods-objective.html#data-term">the data
@@ -188,8 +176,8 @@ Hessian</p>
 <p><span class="math display">\[\nabla^2 \sum_j r_j^2 = 2 J^\top J + 2
 \sum_j r_j\, \nabla^2 r_j . \tag{3}\]</span></p>
 <p>The Gauss-Newton term <span class="math inline">\(2 J^\top J\)</span>
-is positive semidefinite and needs first-order sensitivities; the second
-term matters for large residuals or strong nonlinearity.</p>
+is positive semidefinite and requires first-order sensitivities; the
+second term is relevant for large residuals or strong nonlinearity.</p>
 <div class="section level3">
 <h3 id="gauss-newton-with-an-error-model">Gauss-Newton with an error model<a class="anchor" aria-label="anchor" href="#gauss-newton-with-an-error-model"></a>
 </h3>
@@ -200,28 +188,31 @@ Hessian of <span class="math inline">\(\ell_j\)</span> in <span class="math inli
 \end{pmatrix},
   \qquad \det L_j = -\frac{4\,(1 + r_j^2)}{\sigma_j^4} &lt; 0.
 \tag{4}\]</span></p>
-<p>The Gauss-Newton Hessian of <code><a href="../reference/normL2.html">normL2()</a></code> is <span class="math inline">\(\sum_j J_j^\top L_j J_j\)</span>, <span class="math inline">\(J_j\)</span> the Jacobian of <span class="math inline">\((g_j, \sigma_j)\)</span>: exact curvature of <span class="math inline">\(\ell_j\)</span>, no second derivatives of <span class="math inline">\(g_j\)</span> and <span class="math inline">\(\sigma_j\)</span>. By (4) <span class="math inline">\(L_j\)</span> has one negative eigenvalue at every
+<p>The Gauss-Newton Hessian of <code><a href="../reference/normL2.html">normL2()</a></code> is <span class="math inline">\(\sum_j J_j^\top L_j J_j\)</span>, with <span class="math inline">\(J_j\)</span> the Jacobian of <span class="math inline">\((g_j, \sigma_j)\)</span>. It uses the exact
+curvature of <span class="math inline">\(\ell_j\)</span> and omits the
+second derivatives of <span class="math inline">\(g_j\)</span> and <span class="math inline">\(\sigma_j\)</span>. By (4), <span class="math inline">\(L_j\)</span> has one negative eigenvalue at every
 residual, and the <span class="math inline">\(\sigma\sigma\)</span>
 entry <span class="math inline">\(3 r_j^2 - 1\)</span> is negative where
-residuals are small, so the matrix is in general indefinite along
-directions that move a sigma. The exact Hessian adds the second
-derivatives of <span class="math inline">\(g_j\)</span> and <span class="math inline">\(\sigma_j\)</span>, weighted by <span class="math inline">\(2 r_j / \sigma_j\)</span> and <span class="math inline">\(2 (1 - r_j^2) / \sigma_j\)</span>.</p>
+residuals are small. The matrix is therefore in general indefinite along
+directions that change a standard deviation. The exact Hessian adds the
+second derivatives of <span class="math inline">\(g_j\)</span> and <span class="math inline">\(\sigma_j\)</span>, weighted by <span class="math inline">\(2 r_j / \sigma_j\)</span> and <span class="math inline">\(2 (1 - r_j^2) / \sigma_j\)</span>.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="forward-over-forward">Forward over forward<a class="anchor" aria-label="anchor" href="#forward-over-forward"></a>
 </h2>
 <p><span id="def-forward-over-forward">Forward over forward</span>
-applies forward tangents to the forward sensitivities. Differentiating
-(1) again gives <span class="math inline">\(n_x n_\theta (n_\theta + 1)
-/ 2\)</span> equations and the exact Hessian, for small models.</p>
+applies forward tangents to the forward sensitivities. A second
+differentiation of (1) yields <span class="math inline">\(n_x n_\theta
+(n_\theta + 1) / 2\)</span> equations and the exact Hessian. This
+approach is suited to small models.</p>
 </div>
 <div class="section level2">
 <h2 id="reverse-sweep">Reverse sweep<a class="anchor" aria-label="anchor" href="#reverse-sweep"></a>
 </h2>
 <p>The <span id="def-adjoint">adjoint</span> or <span id="def-multiplier">multiplier</span> <span class="math inline">\(\lambda(t)\)</span> is the sensitivity of the
-objective to a change of the state at time <span class="math inline">\(t\)</span>. The gradient of the objective alone
-follows from one <span id="def-reverse-sweep">reverse sweep</span>,
+objective to a change of the state at time <span class="math inline">\(t\)</span>. The gradient of the objective alone is
+obtained from one <span id="def-reverse-sweep">reverse sweep</span>,
 backward in time from the data to the start, with <span class="math inline">\(\lambda\)</span> zero after the last measurement
 and the terms <span class="math inline">\(\ell_j\)</span> of the data at
 the measurement times <span class="math inline">\(t_j\)</span>,</p>
@@ -236,14 +227,17 @@ x}\right)^{\!\top}, \\
 + \sum_j \frac{\partial \ell_j}{\partial \theta} .
 \end{aligned} \tag{5}\]</span></p>
 <p>cppDE uses the <span id="def-discrete-adjoint"><em>discrete
-adjoint</em></span> of the integrator steps, the <span id="def-reverse-mode">reverse mode</span> applied to the steps instead
-of to the ODE and the exact derivative of the computed objective. <span id="def-checkpoint">Checkpoints</span> store the start of every accepted
-forward step (state, time, step size, controller state), and the sweep
-applies the transposed steps from these, last to first (<a href="https://dmodverse.github.io/cppDE/articles/methods-reverse.html" class="external-link">reverse
-mode</a>). The cost is a few times the value, independent of <span class="math inline">\(n_\theta\)</span>. The <span id="def-value-pass">value pass</span>, the forward solve that computes
-the objective value, runs without sensitivities, and the sweep uses the
-step grid of that pass. <code><a href="../reference/Pimpl.html">Pimpl()</a></code> passes the sweep through
-the Jacobian of the root (<a href="methods-steady-states.html#derivatives-of-the-root">Steady
+adjoint</em></span>, the <span id="def-reverse-mode">reverse mode</span>
+applied to the integrator steps instead of the ODE. It yields the exact
+derivative of the computed objective. The <span id="def-value-pass">value pass</span>, the forward solve that computes
+the objective value, is performed without sensitivities and stores a
+<span id="def-checkpoint">checkpoint</span> at the start of every
+accepted step. From these checkpoints, the sweep applies the transposed
+steps in reverse order (<a href="https://dmodverse.github.io/cppDE/articles/methods-reverse.html" class="external-link">reverse
+mode</a>). The cost is a small multiple of the cost of the value pass
+and independent of <span class="math inline">\(n_\theta\)</span>. In
+<code><a href="../reference/Pimpl.html">Pimpl()</a></code>, the sweep is propagated through the Jacobian of
+the root (<a href="methods-steady-states.html#derivatives-of-the-root">Steady
 states</a>).</p>
 <div class="section level3">
 <h3 id="accuracy-of-a-reverse-gradient">Accuracy of a reverse gradient<a class="anchor" aria-label="anchor" href="#accuracy-of-a-reverse-gradient"></a>
@@ -263,13 +257,13 @@ error control.</p>
 <tbody>
 <tr class="odd">
 <td><code>refine = TRUE</code></td>
-<td>every step held to the CVODES backward error test under the solve
-tolerances; a failing step is swept again in substeps</td>
+<td>every step is subject to the CVODES backward error test under the
+solve tolerances; a failing step is repeated in substeps</td>
 </tr>
 <tr class="even">
 <td><code>gradtol</code></td>
-<td>the share of each step in the gradient added to that test as
-absolute tolerance</td>
+<td>absolute tolerance for the contribution of each step to the
+gradient, which is then included in that test</td>
 </tr>
 </tbody>
 </table>
@@ -277,20 +271,16 @@ absolute tolerance</td>
 relative to the gradient <span class="citation"><a href="#ref-carter1991global">[1]</a>, <a href="#ref-nocedal2006numerical">[2]</a></span>. <code>gradtol</code>
 bounds the error of every step in absolute terms, and the errors of the
 steps add up over the sweep; near the optimum, where the gradient
-vanishes, a fixed <code>gradtol</code> does not keep the relative error
-small (<a href="https://dmodverse.github.io/cppDE/articles/methods-reverse-checks.html" class="external-link">checking
+vanishes, a fixed <code>gradtol</code> does not ensure a small relative
+error (<a href="https://dmodverse.github.io/cppDE/articles/methods-reverse-checks.html" class="external-link">checking
 the sweep</a>).</p>
-<p>A refined sweep differentiates the trajectory with substeps, not the
-computed one. Under <code>refine</code> it therefore returns, per <span id="def-seed">seed</span>, the vector the sweep starts from in the
-observed values, the first-order change of the seeded functional between
-the two: over the steps, the adjoint at the step end times the
-difference of the end states, plus the seeds times the difference of the
-observed values (<a href="https://dmodverse.github.io/cppDE/articles/methods-reverse-checks.html#value-correction" class="external-link">value
-correction</a>). The <code><a href="../reference/normL2.html">normL2()</a></code> seed gives the change of the
-objective, a second seed the change of <code>chi2</code>. The reverse
-objective adds both, so value and gradient belong to one function, and a
-value-only call also sweeps. The corrected value is not necessarily
-closer to the exact one; accepted steps get no correction.</p>
+<p>A refined sweep differentiates the trajectory with substeps instead
+of the computed trajectory. In reverse mode, the first-order change
+between the two is therefore added to the objective value, so that value
+and gradient correspond to the same function; a value-only call also
+performs the sweep. The change is computed from the <span id="def-seed">seed</span>, the vector in the observed values from which
+the sweep starts (<a href="https://dmodverse.github.io/cppDE/articles/methods-reverse-checks.html#value-correction" class="external-link">value
+correction</a>).</p>
 </div>
 </div>
 <div class="section level2">
@@ -298,9 +288,9 @@ closer to the exact one; accepted steps get no correction.</p>
 </h2>
 <p><span id="def-forward-over-reverse">Forward over reverse</span>
 applies forward tangents, one per parameter, to the backward sweep,
-which returns one Hessian column per tangent. Cost grows like a forward
-solve; the <span class="math inline">\(n_\theta^2\)</span> Hessian
-entries are accumulated, but no <span class="math inline">\(n_x
+which returns one Hessian column per tangent. The cost scales as that of
+a forward solve; the <span class="math inline">\(n_\theta^2\)</span>
+Hessian entries are accumulated, but no <span class="math inline">\(n_x
 n_\theta^2\)</span> second-order sensitivities are integrated or stored
 (<a href="https://dmodverse.github.io/cppDE/articles/methods-forward-reverse.html" class="external-link">forward
 over reverse</a>).</p>
@@ -308,26 +298,26 @@ over reverse</a>).</p>
 <h3 id="second-derivatives-along-directions">Second derivatives along directions<a class="anchor" aria-label="anchor" href="#second-derivatives-along-directions"></a>
 </h3>
 <p>FOCEI (<a href="guide-nlme.html">Nonlinear mixed-effects models</a>)
-needs traces <span class="math inline">\(\operatorname{tr}(M\, \partial
-H_i / \partial \psi)\)</span> for the volume term and the joint Hessian
-along random-effect directions. Random effects of different groups never
-share a condition, so the <span class="math inline">\(k\)</span>-th
-random effect of all groups shares one tangent <span class="math inline">\(v_k\)</span>, and one forward pass along <span class="math inline">\(K\)</span> tangents serves all groups. A backward
-sweep with seed <span class="math inline">\(w\)</span> on the
-predictions and sigmas of the data rows, and <span class="math inline">\(\dot w_k\)</span> along tangent <span class="math inline">\(k\)</span>, returns <span class="math inline">\(J^\top w\)</span> and</p>
+requires second derivatives along the <span class="math inline">\(K\)</span> random-effect directions only. Random
+effects of different groups never share a condition. The <span class="math inline">\(k\)</span>-th random effects of all groups
+therefore share one tangent <span class="math inline">\(v_k\)</span>,
+and one forward pass along <span class="math inline">\(K\)</span>
+tangents is sufficient for all groups. A backward sweep with seed <span class="math inline">\(w\)</span> on the predictions and sigmas of the
+data rows, and <span class="math inline">\(\dot w_k\)</span> along
+tangent <span class="math inline">\(k\)</span>, returns <span class="math inline">\(J^\top w\)</span> and</p>
 <p><span class="math display">\[\sum_r w_r\, \nabla^2 z_r\, v_k + J^\top
 \dot w_k \tag{6}\]</span></p>
-<p>for every <span class="math inline">\(k\)</span>, <span class="math inline">\(z_r\)</span> prediction or sigma of row <span class="math inline">\(r\)</span>, <span class="math inline">\(J\)</span>
-their Jacobian. With the gradient of the row loss as seed and <span class="math inline">\(L_r J_r v_k\)</span> as tangent derivative, <span class="math inline">\(L_r\)</span> the Hessian (4), the sweep gives the
-second derivatives <span class="math inline">\(\Phi_i^{\eta\eta}\)</span> and <span class="math inline">\(\Phi_i^{\eta\psi}\)</span> of <span class="math inline">\(\Phi_i\)</span> in <span class="math inline">\(\eta\)</span> and in <span class="math inline">\(\eta\)</span>, <span class="math inline">\(\psi\)</span>, and the mode shift</p>
+<p>for every <span class="math inline">\(k\)</span>, where <span class="math inline">\(z_r\)</span> is the prediction or sigma of row
+<span class="math inline">\(r\)</span> and <span class="math inline">\(J\)</span> the Jacobian of these quantities. With
+the gradient of the row loss as seed and <span class="math inline">\(L_r
+J_r v_k\)</span> as tangent derivative, <span class="math inline">\(L_r\)</span> the Hessian (4), the sweep yields the
+second derivatives <span class="math inline">\(\Phi_i^{\eta\eta}\)</span> and <span class="math inline">\(\Phi_i^{\eta\psi}\)</span> of the group objective
+<span class="math inline">\(\Phi_i\)</span> in <span class="math inline">\(\eta\)</span> and in <span class="math inline">\(\eta\)</span>, <span class="math inline">\(\psi\)</span>, and the mode shift</p>
 <p><span class="math display">\[\frac{\mathrm{d}\hat\eta}{\mathrm{d}\psi} =
--(\Phi_i^{\eta\eta})^{-1} \Phi_i^{\eta\psi} .\]</span></p>
-<p>The trace gradients are linear in <span class="math inline">\(M\)</span>: seed <span class="math inline">\(j\)</span> is <span class="math inline">\(2 L_r
-J_{r,j}\)</span>, with tangent derivative the derivative of <span class="math inline">\(L_r\)</span> contracted with <span class="math inline">\(J_{r,j}\)</span> and <span class="math inline">\(J_{r,k}\)</span>. With <span class="math inline">\(U_{jk}\)</span> slice <span class="math inline">\(k\)</span> of the result for seed <span class="math inline">\(j\)</span>,</p>
-<p><span class="math display">\[\nabla \operatorname{tr}(M H_i) =
-\sum_{j,k} M_{jk}\, U_{jk} \tag{7}\]</span></p>
-<p>for every symmetric <span class="math inline">\(M\)</span>: <span class="math inline">\(K\)</span> seeds for any number of matrices.
-Hessian rows and trace seeds go back in one sweep. Every <span id="def-cotangent">cotangent</span>, the derivative of the output
+-(\Phi_i^{\eta\eta})^{-1} \Phi_i^{\eta\psi} . \tag{7}\]</span></p>
+<p>The gradients of the traces <span class="math inline">\(\operatorname{tr}(M\, H_i)\)</span> in the volume
+term require <span class="math inline">\(K\)</span> further seeds in the
+same sweep, for any number of matrices <span class="math inline">\(M\)</span>. Every <span id="def-cotangent">cotangent</span>, the derivative of the output
 propagated back to an intermediate quantity, has <span class="math inline">\(K + 1\)</span> blocks, the seed and the derivative
 of the seed along each tangent.</p>
 <p>Reference: <code><a href="../reference/odemodel.html">odemodel()</a></code>, <code><a href="../reference/Xs.html">Xs()</a></code>,

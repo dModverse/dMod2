@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -74,21 +73,6 @@
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -121,29 +105,32 @@
     
     
 <p>dMod2 <span class="citation"><a href="#ref-kaschek2019dmod">[1]</a></span> minimizes <span class="math inline">\(-2 \log L\)</span> (with a <a href="methods-objective.html#prior">prior</a>, <span class="math inline">\(-2 \log\)</span> of the posterior) by the <a href="methods-trust.html#trust-region-method">trust-region method</a>
-<code><a href="../reference/trust.html">trust()</a></code>, from many starts by <code><a href="../reference/mstrust.html">mstrust()</a></code>, here
-on the model of <a href="guide-model.html">Setting up models</a> with
-the <a href="methods-symmetries.html#def-gauge">gauge</a> of <a href="guide-symmetries.html">Symmetries</a>. Derivations: <a href="methods-trust.html">Methods &gt; Trust-region
+<code><a href="../reference/trust.html">trust()</a></code>. Multistart optimization is performed by
+<code><a href="../reference/mstrust.html">mstrust()</a></code>. This chapter applies both to the model of <a href="guide-model.html">Setting up models</a> with the <a href="methods-symmetries.html#def-gauge">gauge</a> of <a href="guide-symmetries.html">Symmetries</a>. The derivations are given
+in <a href="methods-trust.html">Methods &gt; Trust-region
 optimization</a>.</p>
 <div class="section level2">
 <h2 id="trust-region-method">Trust-region method<a class="anchor" aria-label="anchor" href="#trust-region-method"></a>
 </h2>
 <p>Each iteration minimizes a <a href="methods-trust.html#def-quadratic-model">quadratic model</a> inside
-a ball of <a href="methods-trust.html#def-radius">radius</a> <span class="math inline">\(r\)</span>, first <code>rinit</code>; the <a href="methods-trust.html#radius-update">ratio of actual to predicted
-decrease</a> decides on step and radius. A trial point where the
-objective fails counts as rejected. <code>stepControl$nonmonotone</code>
-in <span class="math inline">\((0, 1)\)</span> also accepts rising steps
-(<a href="methods-trust.html#nonmonotone-acceptance">nonmonotone
-acceptance</a>) and returns the best iterate.</p>
+a ball of <a href="methods-trust.html#def-radius">radius</a> <span class="math inline">\(r\)</span> with initial value <code>rinit</code>.
+The <a href="methods-trust.html#radius-update">ratio of actual to
+predicted decrease</a> determines the acceptance of the step and the
+update of the radius. A trial point at which the evaluation of the
+objective fails is rejected. With <code>stepControl$nonmonotone</code>
+in <span class="math inline">\((0, 1)\)</span>, steps that increase the
+objective can also be accepted (<a href="methods-trust.html#nonmonotone-acceptance">nonmonotone
+acceptance</a>), and the best iterate is returned.</p>
 <p><code>parlower</code> and <code>parupper</code> set <a href="methods-trust.html#bound-constraints">bounds</a>.
-<code>boundary = "reflective"</code> (default) keeps the iterates
-strictly inside and lists bound parameters in <code>atBound</code>;
-<code>boundary = "clip"</code> removes them from the <a href="methods-trust.html#def-subproblem">subproblem</a> and runs <a href="methods-trust.html#gauss-newton-approximation">Gauss-Newton</a>
-only, with <code>ftol</code> and <code>mtol</code>.</p>
+<code>boundary = "reflective"</code> (default) restricts the iterates to
+the interior and lists parameters at a bound in <code>atBound</code>;
+<code>boundary = "clip"</code> removes these parameters from the <a href="methods-trust.html#def-subproblem">subproblem</a> and uses <a href="methods-trust.html#gauss-newton-approximation">Gauss-Newton</a>
+only.</p>
 <div class="section level3">
 <h3 id="termination-criteria">Termination criteria<a class="anchor" aria-label="anchor" href="#termination-criteria"></a>
 </h3>
-<p><code>stopReason</code> names the test that ended the run:</p>
+<p><code>stopReason</code> reports the criterion that terminated the
+optimization:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -187,8 +174,8 @@ only, with <code>ftol</code> and <code>mtol</code>.</p>
 <code>ftol</code>
 </td>
 <td>
-<code>TRUE</code> where the full Newton step predicts at most
-<code>mtol</code>
+<code>TRUE</code> where the full Newton step, negative curvature
+included, predicts at most <code>mtol</code>
 </td>
 </tr>
 <tr class="even">
@@ -210,12 +197,12 @@ parameters</td>
 </tr>
 </tbody>
 </table>
-<p><code>"gradient"</code>, <code>"fvalue"</code> and
-<code>"preddiff"</code> stop only where the full Newton step also
-predicts at most <code>mtol</code> (<a href="methods-trust.html#termination-criteria">Methods &gt; Termination
-criteria</a>). <code>ftol</code> and <code>gtol</code> belong at or
-above the numerical error; <code>model.R</code> defines them as
-<code>tolerances</code>, passed as <code>tolControl</code>.</p>
+<p>The criteria <code>"gradient"</code>, <code>"fvalue"</code> and
+<code>"preddiff"</code> additionally require that the predicted decrease
+of the full Newton step is at most <code>mtol</code> (<a href="methods-trust.html#termination-criteria">Methods &gt; Termination
+criteria</a>). <code>ftol</code> and <code>gtol</code> should not be set
+below the numerical error; <code>model.R</code> defines them as
+<code>tolerances</code>, which is passed as <code>tolControl</code>.</p>
 </div>
 </div>
 <div class="section level2">
@@ -258,209 +245,62 @@ update</a>, possibly indefinite</td>
 </tr>
 </tbody>
 </table>
-<p>The default is the hybrid of Fides <span class="citation"><a href="#ref-froehlich2022fides">[2]</a></span>: Gauss-Newton until the
-radius stayed the same for 20 iterations, then BFGS (<a href="methods-trust.html#hessian-phases">Methods &gt; Hessian
-phases</a>). The <a href="methods-trust.html#sparse-hessians">sparse
-path</a>, <a href="methods-multiple-shooting.html#def-multiple-shooting">multiple
-shooting</a> and <code>boundary = "clip"</code> run Gauss-Newton. With
-an <a href="methods-objective.html#error-model">error model</a> the
-Gauss-Newton Hessian can be indefinite (<a href="methods-sensitivities.html#gauss-newton-with-an-error-model">Methods
-&gt; Gauss-Newton with an error model</a>). <code>"exact"</code> needs a
-chain built with <code>derivMode = "forward-forward"</code> or
-<code>"forward-reverse"</code> (<a href="guide-sensitivities.html">Sensitivities</a>). Quasi-Newton
-settings, entries of <code>qnControl</code>:</p>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th>entry</th>
-<th>default</th>
-<th>controls</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code>hessianInit</code></td>
-<td><code>"gn"</code></td>
-<td>
-<a href="methods-trust.html#seed-and-memory">seed</a>:
-<code>"gn"</code>, <code>"identity"</code>, <code>"exact"</code>, or
-<code>"tracked"</code> (later phases)</td>
-</tr>
-<tr class="even">
-<td><code>hessianReseed</code></td>
-<td><code>"never"</code></td>
-<td>
-<code>"stall"</code>: reseed instead of stopping on stagnation, up
-to 8 times</td>
-</tr>
-<tr class="odd">
-<td><code>qnMemory</code></td>
-<td><code>0</code></td>
-<td>
-<code>0</code> accumulates all updates; <span class="math inline">\(m &gt; 0\)</span> rebuilds from the last <span class="math inline">\(m\)</span> pairs</td>
-</tr>
-<tr class="even">
-<td><code>qnCautious</code></td>
-<td><code>1e-8</code></td>
-<td>
-<a href="methods-trust.html#def-cautious-test">cautious test</a> of
-BFGS; <code>0</code> turns it off</td>
-</tr>
-<tr class="odd">
-<td><code>qnRejected</code></td>
-<td>
-<code>TRUE</code> for <code>"sr1"</code>
-</td>
-<td>SR1 also updates from rejected trial points</td>
-</tr>
-</tbody>
-</table>
+<p>The default is the hybrid method of Fides <span class="citation"><a href="#ref-froehlich2022fides">[2]</a></span>: Gauss-Newton until the
+radius has remained unchanged for 20 iterations, followed by BFGS.
+<code>"exact"</code> requires a chain built with
+<code>derivMode = "forward-forward"</code> or
+<code>"forward-reverse"</code> (<a href="guide-sensitivities.html">Sensitivities</a>). The <a href="methods-trust.html#structured-secant-updates">structured secant
+updates</a> add a secant-based correction to the Gauss-Newton Hessian.
+<code>qnControl</code> specifies the settings of the quasi-Newton
+updates, such as the <a href="methods-trust.html#seed-and-memory">seed
+and memory</a>.</p>
+<p>On the Oppelt model, the exact Hessian yields the highest number of
+converged fits, whereas Gauss-Newton followed by BFGS on the reverse
+gradient requires the least computation time per fit that attains the
+best value (<a href="methods-trust.html#comparison-on-the-oppelt-model">Methods &gt;
+Comparison on the Oppelt model</a>).</p>
 <div class="section level3">
 <h3 id="hessian-phases-and-reverse-sweep">Hessian phases and reverse sweep<a class="anchor" aria-label="anchor" href="#hessian-phases-and-reverse-sweep"></a>
 </h3>
-<p><code>phases</code> runs several sources in turn (<a href="methods-trust.html#hessian-phases">Hessian phases</a>), each a
-list with <code>hessianMethod</code> and optionally
-<code>iterlim</code>, <code>radiusStall</code>, <code>sweep</code>,
-<code>keepRadius</code>, <code>onStop</code> and <code>qnControl</code>.
-A phase hands over on a stop other than <code>"gradient"</code>, on
-<code>iterlim</code> or after <code>radiusStall</code> iterations at one
-radius; <code>switches</code> bounds the handovers.</p>
+<p><code>phases</code> applies several Hessian sources in sequence (<a href="methods-trust.html#hessian-phases">Hessian phases</a>). The
+transition to the next phase occurs on termination by a criterion other
+than <code>"gradient"</code>, on <code>iterlim</code>, or after
+<code>radiusStall</code> iterations with unchanged radius.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trust.html">trust</a></span><span class="op">(</span><span class="va">obj</span>, <span class="va">best</span>, fixed <span class="op">=</span> <span class="va">gauge</span>, tolControl <span class="op">=</span> <span class="va">tolerances</span>,</span>
 <span>             phases <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>hessianMethod <span class="op">=</span> <span class="st">"gn"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>hessianMethod <span class="op">=</span> <span class="st">"sr1"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fit</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"phaseIterations"</span>, <span class="st">"evalBySource"</span>, <span class="st">"nSwitch"</span>, <span class="st">"stopReason"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <p><code>sweep = "reverse"</code> computes the gradient of a
 quasi-Newton phase by one <a href="methods-sensitivities.html#reverse-sweep">backward sweep</a>, for
-models built with <code>derivMode = c("forward", "reverse")</code>; a
-<code>"bfgs"</code> or <code>"sr1"</code> phase does so by default.</p>
+models built with <code>derivMode = c("forward", "reverse")</code>. This
+is the default for a <code>"bfgs"</code> or <code>"sr1"</code>
+phase.</p>
 </div>
 <div class="section level3">
 <h3 id="sparse-hessians">Sparse Hessians<a class="anchor" aria-label="anchor" href="#sparse-hessians"></a>
 </h3>
-<p><code>sparse = TRUE</code> uses sparse Cholesky factors, plus a <a href="methods-trust.html#def-low-rank-part">low-rank part</a>, for many
-parameters that each act on few conditions; it reaches the same fit as
-the dense path. <code>"auto"</code> (default) takes it from 100
-parameters on where it costs fewer flops
-(<code>options(dMod2.sparseAuto = )</code>).</p>
-</div>
-<div class="section level3">
-<h3 id="arguments-and-result">Arguments and result<a class="anchor" aria-label="anchor" href="#arguments-and-result"></a>
-</h3>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th>argument</th>
-<th>default</th>
-<th>controls</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td>
-<code>rinit</code>, <code>rmax</code>
-</td>
-<td>
-<code>0.1</code>, <code>10</code>
-</td>
-<td>first and largest radius</td>
-</tr>
-<tr class="even">
-<td><code>iterlim</code></td>
-<td><code>1000</code></td>
-<td>iterations over all phases</td>
-</tr>
-<tr class="odd">
-<td><code>hessianMethod</code></td>
-<td>Gauss-Newton, then BFGS</td>
-<td>source of the model Hessian</td>
-</tr>
-<tr class="even">
-<td>
-<code>phases</code>, <code>switches</code>
-</td>
-<td>none</td>
-<td>several sources in turn</td>
-</tr>
-<tr class="odd">
-<td>
-<code>parlower</code>, <code>parupper</code>,
-<code>boundary</code>
-</td>
-<td>none, <code>"reflective"</code>
-</td>
-<td>bounds</td>
-</tr>
-<tr class="even">
-<td><code>tolControl</code></td>
-<td>
-<code>ftol</code>, <code>mtol</code>, <code>gtol</code>
-<code>1e-6</code>; <code>xtol</code>, <code>rmin</code> <code>0</code>;
-<code>ctol</code> <code>1e-6</code>
-</td>
-<td>termination; <code>ctol</code> for multiple shooting</td>
-</tr>
-<tr class="odd">
-<td><code>qnControl</code></td>
-<td>see above</td>
-<td>quasi-Newton update</td>
-</tr>
-<tr class="even">
-<td><code>stepControl</code></td>
-<td>
-<code>thetaMax = 0.99995</code>, <code>nonmonotone = 0</code>
-</td>
-<td>step; further entries for multiple shooting</td>
-</tr>
-<tr class="odd">
-<td><code>minimize</code></td>
-<td><code>TRUE</code></td>
-<td>
-<code>FALSE</code> maximizes</td>
-</tr>
-<tr class="even">
-<td><code>sparse</code></td>
-<td><code>"auto"</code></td>
-<td>sparse path</td>
-</tr>
-<tr class="odd">
-<td>
-<code>blather</code>, <code>printIter</code>,
-<code>traceFile</code>
-</td>
-<td>
-<code>FALSE</code>, <code>FALSE</code>, none</td>
-<td>trace in the result, printed values, CSV log</td>
-</tr>
-</tbody>
-</table>
-<p>Other arguments go to the objective, such as <code>fixed</code>. The
-<code>trustfit</code> holds <code>argument</code>, <code>value</code>,
-<code>gradient</code>, <code>hessian</code>, <code>iterations</code>,
-<code>converged</code>, <code>atBound</code> and
-<code>stopReason</code>.</p>
+<p><code>sparse = TRUE</code> uses <a href="methods-trust.html#sparse-hessians">sparse Cholesky factors</a>.
+This setting is intended for problems with many parameters that each
+affect few conditions, and yields the same fit as the dense path. With
+<code>"auto"</code> (default), sparse factors are used from 100
+parameters on if they reduce the cost of a step.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="single-fit">Single fit<a class="anchor" aria-label="anchor" href="#single-fit"></a>
 </h2>
-<p><code>onefit.R</code> fits from one start drawn with standard
-deviation 0.5 around the best fit; the fit is loaded from
-<code>results/onefit.rds</code>:</p>
+<p><code>onefit.R</code> performs a single fit from a start drawn with
+standard deviation 0.5 around the best fit. The result is loaded from
+<code>Results/onefit.rds</code>:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the start drawn with standard deviation 0.5 around the best fit, and drawn again where the</span></span>
 <span><span class="co"># model cannot be evaluated</span></span>
-<span><span class="va">best</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/parvec.html">as.parvec</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/fits.rds"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">best</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/parvec.html">as.parvec</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"Results/fits.rds"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mstrust.html">mstrust</a></span><span class="op">(</span><span class="va">obj</span>, <span class="va">best</span>, fixed <span class="op">=</span> <span class="va">gauge</span>, sd <span class="op">=</span> <span class="fl">0.5</span>, fits <span class="op">=</span> <span class="fl">1</span>, rinit <span class="op">=</span> <span class="fl">0.1</span>, rmax <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>               iterlim <span class="op">=</span> <span class="fl">1000</span>, tolControl <span class="op">=</span> <span class="va">tolerances</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span></code></pre></div>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/onefit.rds"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"Results/onefit.rds"</span><span class="op">)</span></span>
 <span><span class="va">fit</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"value"</span>, <span class="st">"converged"</span>, <span class="st">"iterations"</span>, <span class="st">"stopReason"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt; $value</span></span>
 <span><span class="co">#&gt; [1] -488.6772</span></span>
@@ -477,9 +317,9 @@ deviation 0.5 around the best fit; the fit is loaded from
 <div class="section level2">
 <h2 id="multistart-fitting">Multistart fitting<a class="anchor" aria-label="anchor" href="#multistart-fitting"></a>
 </h2>
-<p><code><a href="../reference/mstrust.html">mstrust()</a></code> fits from many starts (multistart);
-<code><a href="../reference/as.parframe.html">as.parframe()</a></code> sorts the fits by value. <code>fit.R</code>
-draws 200 starts from the prior of <a href="guide-model.html#likelihood-and-prior">Setting up models</a>:</p>
+<p><code><a href="../reference/mstrust.html">mstrust()</a></code> performs fits from multiple starts
+(multistart); <code><a href="../reference/as.parframe.html">as.parframe()</a></code> sorts the fits by objective
+value. In <code>fit.R</code>, 200 starts are drawn from the prior of <a href="guide-model.html#likelihood-and-prior">Setting up models</a>:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># 200 fits from starts drawn from the prior; a start at which the model cannot be evaluated is</span></span>
 <span><span class="co"># replaced by the next draw. helix.R runs the same fits as 100 array tasks of 2 fits each.</span></span>
@@ -488,136 +328,46 @@ draws 200 starts from the prior of <a href="guide-model.html#likelihood-and-prio
 <span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mstrust.html">mstrust</a></span><span class="op">(</span><span class="va">obj</span>, <span class="va">mu</span><span class="op">[</span><span class="va">free</span><span class="op">]</span>, fixed <span class="op">=</span> <span class="va">gauge</span>, sd <span class="op">=</span> <span class="va">sigma</span><span class="op">[</span><span class="va">free</span><span class="op">]</span>, fits <span class="op">=</span> <span class="fl">200</span>, iterlim <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>                tolControl <span class="op">=</span> <span class="va">tolerances</span>, cores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"dMod2.cores"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/as.parframe.html">as.parframe</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>Arguments go by name to <code><a href="../reference/trust.html">trust()</a></code>, the sampler or the
-objective; <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> reproduces a run for any
-<code>cores</code>.</p>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th>argument</th>
-<th>default</th>
-<th>controls</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code>center</code></td>
-<td></td>
-<td>center of the starts, or a parframe of starts</td>
-</tr>
-<tr class="even">
-<td><code>fits</code></td>
-<td><code>20</code></td>
-<td>number of fits</td>
-</tr>
-<tr class="odd">
-<td><code>samplefun</code></td>
-<td><code>"rnorm"</code></td>
-<td>sampler of the offsets</td>
-</tr>
-<tr class="even">
-<td><code>startFromCenter</code></td>
-<td><code>FALSE</code></td>
-<td>first fit starts at <code>center</code>
-</td>
-</tr>
-<tr class="odd">
-<td>
-<code>retry</code>, <code>nTries</code>
-</td>
-<td>
-<code>TRUE</code>, <code>10</code>
-</td>
-<td>a failed fit restarts from the next draw</td>
-</tr>
-<tr class="even">
-<td><code>cores</code></td>
-<td><code>1</code></td>
-<td>parallel fits, or <code>c(fits = , conditions = )</code>
-</td>
-</tr>
-<tr class="odd">
-<td><code>optmethod</code></td>
-<td><code>"trust"</code></td>
-<td>optimizer, e.g. <code>"trustL1"</code>
-</td>
-</tr>
-<tr class="even">
-<td>
-<code>output</code>, <code>cautiousMode</code>
-</td>
-<td><code>FALSE</code></td>
-<td>write fits to <code>resultPath</code> during the run</td>
-</tr>
-</tbody>
-</table>
-<p><code><a href="../reference/msParframe.html">msParframe()</a></code> draws shareable starts;
-<code><a href="../reference/load.parlist.html">load.parlist()</a></code> reads the fits of a running or aborted run.
-The fits of <code>fit.R</code> (<a href="guide-remote-computing.html">Remote computing</a>) are loaded from
-<code>results/fits.rds</code>:</p>
+<p>Further arguments are passed by name to <code><a href="../reference/trust.html">trust()</a></code>, the
+sampler or the objective. With <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code>, a run is
+reproducible for any value of <code>cores</code>. <code>samplefun</code>
+specifies the distribution of the starts,
+<code>startFromCenter = TRUE</code> starts the first fit at
+<code>center</code>, and <code>output = TRUE</code> writes the fits to
+<code>resultPath</code> during the run. <code><a href="../reference/msParframe.html">msParframe()</a></code>
+generates shareable starts; <code><a href="../reference/load.parlist.html">load.parlist()</a></code> reads the fits
+of a running or aborted run. The fits of <code>fit.R</code> (<a href="guide-remote-computing.html">Remote computing</a>) are loaded from
+<code>Results/fits.rds</code>:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
-<span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/fits.rds"</span><span class="op">)</span></span>
+<span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"Results/fits.rds"</span><span class="op">)</span></span>
 <span><span class="va">best</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/parvec.html">as.parvec</a></span><span class="op">(</span><span class="va">fits</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>fits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">fits</span><span class="op">)</span>, converged <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">fits</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span>, best <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">fits</span><span class="op">$</span><span class="va">value</span><span class="op">)</span>,</span>
 <span>  withinOne <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">fits</span><span class="op">$</span><span class="va">value</span> <span class="op">&lt;</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">fits</span><span class="op">$</span><span class="va">value</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      fits converged      best withinOne </span></span>
 <span><span class="co">#&gt;  200.0000  187.0000 -488.6774   15.0000</span></span></code></pre></div>
-<p>Sorted values; each <a href="methods-trust.html#def-plateau">plateau</a> is a local
+<p>The values of all fits are plotted in ascending order, those more
+than 400 above the best at the upper edge. Each <a href="methods-trust.html#def-plateau">plateau</a> corresponds to a local
 optimum:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># every fit on a pseudo-log scale; each plateau is a local optimum</span></span>
-<span><span class="fu"><a href="../reference/plotValues.html">plotValues</a></span><span class="op">(</span><span class="va">fits</span>, pseudoLog <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-optimization_files/figure-html/waterfall-1.png" class="r-plt" alt="" width="768"></p>
-<p>Parameters that differ by more than 0.1 between the plateaus within 5
-of the best:</p>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotValues.html">plotValues</a></span><span class="op">(</span><span class="va">fits</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_continuous</a></span><span class="op">(</span>limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">fits</span><span class="op">$</span><span class="va">value</span><span class="op">)</span> <span class="op">+</span> <span class="fl">400</span><span class="op">)</span>, oob <span class="op">=</span> <span class="fu">scales</span><span class="fu">::</span><span class="va"><a href="https://scales.r-lib.org/reference/oob.html" class="external-link">oob_squish_any</a></span><span class="op">)</span></span></code></pre></div>
+<p><img src="guide-optimization_files/figure-html/unnamed-chunk-7-1.png" class="r-plt" alt="" width="768"></p>
+<p>Only parameters that differ by more than 0.5 between the plateaus
+within 5 of the best value are plotted:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plotPars.html">plotPars</a></span><span class="op">(</span><span class="va">fits</span>, <span class="va">value</span> <span class="op">&lt;</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span> <span class="op">+</span> <span class="fl">5</span><span class="op">)</span></span>
 <span><span class="va">med</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">pl</span><span class="op">$</span><span class="va">data</span>, <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">parvalue</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">name</span>, <span class="va">step</span><span class="op">)</span>, <span class="va">median</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">differ</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">med</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">med</span>, <span class="fl">1</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">m</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0.1</span><span class="op">]</span></span>
+<span><span class="va">differ</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">med</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/apply.html" class="external-link">apply</a></span><span class="op">(</span><span class="va">med</span>, <span class="fl">1</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">m</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0.5</span><span class="op">]</span></span>
 <span><span class="va">pl</span><span class="op">$</span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">pl</span><span class="op">$</span><span class="va">data</span>, <span class="va">name</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">differ</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pl</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_flip.html" class="external-link">coord_flip</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_discrete.html" class="external-link">scale_x_discrete</a></span><span class="op">(</span>limits <span class="op">=</span> <span class="va">rev</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guides.html" class="external-link">guides</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_axis.html" class="external-link">guide_axis</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"log value"</span>, color <span class="op">=</span> <span class="st">"plateau"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-optimization_files/figure-html/unnamed-chunk-8-1.png" class="r-plt" alt="" width="768"></p>
-</div>
-<div class="section level2">
-<h2 id="comparison-of-hessian-sources">Comparison of Hessian sources<a class="anchor" aria-label="anchor" href="#comparison-of-hessian-sources"></a>
-</h2>
-<p><code>optimizers.R</code> fits from the same 100 starts with several
-Hessian sources, loaded from <code>results/optimizers.rds</code>.
-<code>hits</code> counts the fits within 5 of the best value:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">opt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/optimizers.rds"</span><span class="op">)</span></span>
-<span><span class="va">top</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">opt</span><span class="op">$</span><span class="va">value</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">shown</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"default (Fides hybrid)"</span>, <span class="st">"Gauss-Newton"</span>, <span class="st">"BFGS"</span>, <span class="st">"exact"</span>, <span class="st">"GN, then BFGS"</span>, <span class="st">"GN, then BFGS at stall 50"</span>, <span class="st">"SSR1, scaled"</span>,</span>
-<span>           <span class="st">"GNSBFGS"</span><span class="op">)</span></span>
-<span><span class="va">opt</span> <span class="op">&lt;-</span> <span class="va">opt</span><span class="op">[</span><span class="va">opt</span><span class="op">$</span><span class="va">method</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">shown</span>, <span class="op">]</span></span>
-<span><span class="va">method</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">opt</span><span class="op">$</span><span class="va">method</span>, <span class="va">shown</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>converged <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">opt</span><span class="op">$</span><span class="va">converged</span>, <span class="va">method</span>, <span class="va">sum</span><span class="op">)</span>,</span>
-<span>        hits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">opt</span><span class="op">$</span><span class="va">value</span> <span class="op">&lt;</span> <span class="va">top</span> <span class="op">+</span> <span class="fl">5</span>, <span class="va">method</span>, <span class="va">sum</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
-<span>        secondsPerHit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">opt</span><span class="op">$</span><span class="va">elapsed</span>, <span class="va">method</span>, <span class="va">sum</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">/</span></span>
-<span>                              <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">opt</span><span class="op">$</span><span class="va">value</span> <span class="op">&lt;</span> <span class="va">top</span> <span class="op">+</span> <span class="fl">5</span>, <span class="va">method</span>, <span class="va">sum</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                           converged hits secondsPerHit</span></span>
-<span><span class="co">#&gt; default (Fides hybrid)           92   21           238</span></span>
-<span><span class="co">#&gt; Gauss-Newton                     84   21           222</span></span>
-<span><span class="co">#&gt; BFGS                             85   17            91</span></span>
-<span><span class="co">#&gt; exact                            97   15          1247</span></span>
-<span><span class="co">#&gt; GN, then BFGS                    91   21            64</span></span>
-<span><span class="co">#&gt; GN, then BFGS at stall 50        85   21           114</span></span>
-<span><span class="co">#&gt; SSR1, scaled                     95   25           161</span></span>
-<span><span class="co">#&gt; GNSBFGS                          88   20           154</span></span></code></pre></div>
-<p>The exact Hessian converges most often, scaled SR1 (<a href="methods-trust.html#structured-secant-updates">structured secant
-updates</a>) reaches the best plateaus most often, and Gauss-Newton
-followed by BFGS on the reverse gradient needs the least time per hit.
-Details: <a href="methods-trust.html#forward-and-reverse-derivatives-on-the-oppelt-fit">Methods
-&gt; Forward and reverse derivatives on the Oppelt fit</a>.</p>
+<p><img src="guide-optimization_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="" width="768"></p>
 </div>
 <div class="section level2">
 <h2 id="l1-penalties">L1 penalties<a class="anchor" aria-label="anchor" href="#l1-penalties"></a>
@@ -626,9 +376,10 @@ Details: <a href="methods-trust.html#forward-and-reverse-derivatives-on-the-oppe
 \rvert\)</span> for the parameters named in <code>mu</code>; a scan over
 <code>lambda</code> selects the parameters that differ from the
 reference. <code>one.sided</code>, <code>gate</code> and
-<code>fuse</code> vary the penalty (<a href="methods-trust.html#l1-penalties">Methods &gt; L1
+<code>fuse</code> modify the penalty (<a href="methods-trust.html#l1-penalties">Methods &gt; L1
 penalties</a>).</p>
-<p>Multiple shooting for oscillating or spiking systems: <a href="methods-multiple-shooting.html">Methods &gt; Multiple
+<p>Multiple shooting for oscillating or spiking systems is described in
+<a href="methods-multiple-shooting.html">Methods &gt; Multiple
 shooting</a>.</p>
 <p>Reference: <code><a href="../reference/trust.html">trust()</a></code>, <code><a href="../reference/mstrust.html">mstrust()</a></code>,
 <code><a href="../reference/trust.html">trustL1()</a></code>, <code><a href="../reference/msParframe.html">msParframe()</a></code>,

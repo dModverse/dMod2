@@ -1,7 +1,7 @@
 # Combine Data Frames or Matrices by Rows
 
-Binds data frames or matrices by rows after adding the columns each one
-lacks: `NA` for data frames, 0 for matrices.
+Binds data frames or matrices by rows. Missing columns are filled with
+`NA` for data frames and with 0 for matrices.
 
 ## Usage
 
@@ -14,7 +14,7 @@ combine(...)
 - ...:
 
   Data frames or matrices, with column names that need not overlap.
-  `NULL` entries are dropped.
+  `NULL` entries are ignored.
 
 ## Value
 

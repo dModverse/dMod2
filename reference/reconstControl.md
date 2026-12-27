@@ -1,8 +1,9 @@
 # Settings of the Observability Engine
 
 Saturation and closed-form reconstruction settings for
-`symmetryDetection(control = reconstControl())`. Raise the caps to
-reconstruct wide or high-degree directions, at the cost of more samples.
+`symmetryDetection(control = reconstControl())`. Higher caps allow the
+reconstruction of wide or high-degree directions and require more
+samples.
 
 ## Usage
 
@@ -29,7 +30,9 @@ reconstControl(
   degreeCapMax = NULL,
   exactProof = NULL,
   exactWorkCap = NULL,
-  seed = NULL
+  seed = NULL,
+  homotopyWork = NULL,
+  inputJetOrder = NULL
 )
 ```
 
@@ -87,7 +90,8 @@ reconstControl(
 
   Maximum order of the power series in the time between events. Curve
   samples of resting conditions start at this order and double it at
-  most twice where a kernel at eps = 1 needs more. Defaults to 8.
+  most twice where a kernel at eps = 1 requires a higher order. Defaults
+  to 8.
 
 - minSupportCandCap:
 
@@ -111,12 +115,12 @@ reconstControl(
 
 - homotopyDegree:
 
-  Total degree bound of the entries the homotopy route fits.
+  Total degree bound of the entries fitted by the homotopy route.
 
 - degreeCapMax:
 
-  Degree up to which an entry past `degreeCap` is probed again, the
-  bound doubled each time.
+  Degree up to which an entry that exceeds `degreeCap` is probed again,
+  with the bound doubled each time.
 
 - exactProof:
 
@@ -126,11 +130,23 @@ reconstControl(
 - exactWorkCap:
 
   Work bound of that proof: regimes times coordinates times tape
-  instructions; above it the proof is skipped and the limit noted.
+  instructions; above it the proof is skipped and the limit is recorded.
 
 - seed:
 
   Seed of the random choices.
+
+- homotopyWork:
+
+  Work bound of the homotopy route: order of the series times columns of
+  the kernel, summed over the lines; directions not fitted within it
+  remain open.
+
+- inputJetOrder:
+
+  Number of jets per known or unknown input, that is, the input and the
+  time derivatives of the input; `0` determines the number from the
+  model.
 
 ## Value
 
@@ -138,9 +154,9 @@ A list of class `reconstcontrol` with the settings.
 
 ## Details
 
-`homotopyDegree`, `degreeCapMax`, `exactProof`, `exactWorkCap` and
-`seed` default to `NULL`, which keeps the value of symident (4, 8,
-`TRUE`, 500000 and 0).
+`homotopyDegree`, `degreeCapMax`, `exactProof`, `exactWorkCap`, `seed`,
+`homotopyWork` and `inputJetOrder` default to `NULL`, which selects the
+value of symident (4, 8, `TRUE`, 1000000, 0, 30000 and 0).
 
 ## See also
 
@@ -214,6 +230,12 @@ reconstControl(degreeCap = 6L)
 #> NULL
 #> 
 #> $seed
+#> NULL
+#> 
+#> $homotopyWork
+#> NULL
+#> 
+#> $inputJetOrder
 #> NULL
 #> 
 #> attr(,"class")

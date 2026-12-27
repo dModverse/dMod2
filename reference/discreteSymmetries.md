@@ -1,8 +1,8 @@
 # Discrete Symmetries
 
-Searches the discrete symmetries of a
+Determines the discrete symmetries of a
 [`symmetryDetection()`](https://dmodverse.github.io/dMod2/reference/symmetryDetection.md)
-result: other points of the domain with the output of a given one. The
+result: maps to other points of the domain with identical output. The
 Taylor coefficients of the observables up to `order` are equated with
 their values at a point; msolve counts the solutions over the algebraic
 closure modulo a prime, and over the reals and in the declared domain at
@@ -13,10 +13,10 @@ the output at random points (`"checked"`) and, where every state has a
 free initial value, proven by a map of the states (`"exact"`). A model
 with directions is reduced by
 [`symmetryReduction()`](https://dmodverse.github.io/dMod2/reference/symmetryReduction.md)
-first and the reduced model is analyzed. The search stops on work
-limits, never on a clock, so the result is the same on every machine; a
-count or proof that reaches a limit ends without a result and names the
-limit in `limits` or in the certificate.
+first and the reduced model is analyzed. The search is bounded by work
+limits, not by computation time, so the result is independent of the
+machine; a count or proof that reaches a limit ends without a result,
+and the limit is recorded in `limits` or in the certificate.
 
 ## Usage
 
@@ -58,34 +58,36 @@ discreteSymmetries(
 
 - memory:
 
-  GiB of address space one call of msolve may take; past it the call
-  fails. `NULL` (default) keeps the value of symident (8).
+  Maximum address space in GiB of one call of msolve; a call that
+  exceeds it fails. `NULL` (default) uses the value of symident (8).
 
 - experiments:
 
   Count on several experiments with shared parameters and free starts,
   which bounds the fiber of a model with free starts and no rational
-  first integral: `NULL` (default) where a short count of one experiment
-  finds none, `TRUE` first with the number of experiments from the rank
-  criterion, a number `K` with `K` experiments, `FALSE` never.
+  first integral: `NULL` (default) if a short count of one experiment
+  detects none, `TRUE` first, with the number of experiments from the
+  rank criterion, a number `K` with `K` experiments, `FALSE` never.
 
 - msolveWork:
 
-  Work of the F4 rounds one call of msolve may do, read from the output
-  of msolve; the calls of one count share twice this cap.
+  Maximum work of the F4 rounds of one call of msolve, read from the
+  output of msolve; all calls of one count together are limited to twice
+  this cap.
 
 - msolveTerms:
 
-  Terms of the largest system given to msolve.
+  Maximum number of terms of a system passed to msolve.
 
 - searchEntries:
 
-  Entries of the matrices over finite fields the exact count may reduce.
+  Maximum number of entries of the matrices over finite fields reduced
+  in the exact count.
 
 - eliminationTerms:
 
-  Terms of the largest polynomial of the elimination of the states in
-  the exact count.
+  Maximum number of terms of a polynomial in the elimination of the
+  states in the exact count.
 
 ## Value
 
@@ -97,28 +99,28 @@ the `domainConditions` under which \\\sigma(\theta)\\ lies in the
 domain) and `fixedSet`, the factors on which \\\sigma\\ fixes
 \\\theta\\; and `info$discrete` with `order`, `count` (the solutions
 over the algebraic closure at a random point modulo a prime),
-`countBound` (the probability that a generic point has more, `NULL`
-where the count is exact or has no bound), `countDomain` (the points of
-the fiber of a generic point inside the domain, where that number is
-final), `counts` per point (`complex`, `real`, `inDomain`, `undecided`),
-`closedForms`, `countFinal` (every solution is the image of a proven
-\\\sigma\\), `fundamentalDomain` (inequalities that keep one point of
-each orbit), `certificate` (what the result rests on, with `complete`:
-`"exact"`, `"verified"`, `"checked"`, `"no"` or `"open"`, and
-`premises`, the properties of the model the count rests on),
-`experiments` (the count on several experiments, or why it does not
-apply), `limits` and, where they apply, `reduced` (for a model with
-directions), `eliminated` (under `reduceCQ`, the species solved through
-the totals), `relaxed` (the model with non-rational terms of the states
-as new states) and `unsupported`.
+`countBound` (the probability that a generic point has more solutions,
+`NULL` where the count is exact or has no bound), `countDomain` (the
+points of the fiber of a generic point inside the domain, where that
+number is final), `counts` per point (`complex`, `real`, `inDomain`,
+`undecided`), `closedForms`, `countFinal` (every solution is the image
+of a proven \\\sigma\\), `fundamentalDomain` (inequalities that select
+one point of each orbit), `certificate` (the basis of the result, with
+`level`: `"exact"`, `"verified"`, `"checked"`, `"excess"` (more
+solutions than the images of the \\\sigma\\ found) or `"open"`, and
+`premises`, the properties of the model assumed in the count),
+`experiments` (the count on several experiments, or the reason why it
+does not apply), `limits` and, where they apply, `reduced` (for a model
+with directions), `eliminated` (under `reduceCQ`, the species solved
+through the totals), `relaxed` (the model with non-rational terms of the
+states as new states) and `unsupported`.
 
 ## Details
 
-The search needs msolve;
-[`symmetryDetection()`](https://dmodverse.github.io/dMod2/reference/symmetryDetection.md)
-says where it is searched. The defaults of `msolveWork`, `msolveTerms`,
-`searchEntries` and `eliminationTerms` (`NULL`) keep the values of
-symident.
+The search requires msolve; the search path is described in
+[`symmetryDetection()`](https://dmodverse.github.io/dMod2/reference/symmetryDetection.md).
+With `NULL`, the default, `msolveWork`, `msolveTerms`, `searchEntries`
+and `eliminationTerms` have the values of symident.
 
 ## References
 

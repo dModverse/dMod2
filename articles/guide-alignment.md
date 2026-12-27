@@ -1,13 +1,13 @@
 # 9. Alignment of relative data measurements
 
-Western blots, plate readers and similar assays read on
+Western blots, plate readers and similar assays yield measurements on
 experiment-specific scales.
 [`alignmentModel()`](https://dmodverse.github.io/dMod2/reference/alignmentModel.md)
 and [`align()`](https://dmodverse.github.io/dMod2/reference/align.md)
-bring all experiments onto one common scale by [maximum
+transform all experiments to one common scale by [maximum
 likelihood](https://dmodverse.github.io/dMod2/articles/methods-objective.html#def-maximum-likelihood),
-with the reading model written as an expression, as in the R package
-[blotIt](https://github.com/JetiLab/blotIt).
+with the model of a reading specified as an expression, as in the R
+package [blotIt](https://github.com/JetiLab/blotIt).
 
 ``` r
 
@@ -19,10 +19,10 @@ dir.create(getOption("dMod2.outdir"), showWarnings = FALSE)
 
 ## Simulated blot data
 
-A phosphorylation at five time points, six biological replicates on six
-gels, every sample in three lanes. Simulated: 20 % biological
-variability per sample, exposure and background per gel, 15 % technical
-noise per lane.
+The example is a phosphorylation at five time points with six biological
+replicates on six gels, where every sample is loaded in three lanes. The
+simulation includes 20 % biological variability per sample, exposure and
+background per gel, and 15 % technical noise per lane.
 
 ``` r
 
@@ -49,8 +49,8 @@ head(d)
 
 ## Alignment model
 
-A reading is value `yi` times gel scale `sj` plus background `bj`, with
-[relative
+A reading is modeled as the product of value `yi` and gel scale `sj`
+plus the background `bj`, with [relative
 error](https://dmodverse.github.io/dMod2/articles/methods-objective.html#def-relative-error).
 Each symbol is a linear predictor over the data columns, on log scale.
 `technical = "lane"` averages the lanes of a sample, see [technical and
@@ -72,16 +72,17 @@ m
 #>   mean of yi normalized in 1 block of experiments
 ```
 
-The geometric mean of the values is held at 1 within each block of
-experiments sharing values.
+The geometric mean of the values is fixed to 1 within each block of
+experiments that share values.
 
 ## Fit by restricted likelihood
 
-[`align()`](https://dmodverse.github.io/dMod2/reference/align.md) fits
-from several perturbed starts and keeps the best; [error
+[`align()`](https://dmodverse.github.io/dMod2/reference/align.md)
+performs fits from several perturbed starts and returns the best. The
+[error
 parameters](https://dmodverse.github.io/dMod2/articles/methods-objective.html#def-error-parameters)
-by restricted maximum likelihood. The fits of this chapter are loaded
-from `results/guide-alignment.rds`, computed by
+are estimated by restricted maximum likelihood. The fits of this chapter
+are loaded from `results/guide-alignment.rds`, which is computed by
 `results/guide-alignment.R`.
 
 ``` r
@@ -94,23 +95,12 @@ fit
     #>   restricted likelihood (REML, 2 rounds): -2 log L 443.68, AIC 467.68
     #>   maximum likelihood fits, REML from the best: -2 log L 402.98 402.98 402.98 402.98
 
-Aligned values with standard errors:
-
-``` r
-
-fit$aligned
-#>   time symbol    estimate         se     value      sigma
-#> 1    0     yi -1.30707047 0.20234907 0.2706117 0.05475802
-#> 2   10     yi  0.05228793 0.08559828 1.0536791 0.09019312
-#> 3   30     yi  1.32520196 0.12659089 3.7629452 0.47635457
-#> 4   60     yi  0.57316985 0.10333915 1.7738811 0.18331136
-#> 5  120     yi -0.64358926 0.08604543 0.5254032 0.04520855
-```
+`fit$aligned` contains the aligned values with standard errors.
 
 ## Comparison with the simulation
 
-Error (log ratio of aligned to simulated course) against the standard
-error `se`:
+The error, defined as the log ratio of aligned to simulated course, is
+compared with the standard error `se`:
 
 ``` r
 
@@ -139,18 +129,18 @@ ggplot(fit$aligned, aes(time, value)) +
   labs(x = "time [min]", y = "value") + theme_dMod2()
 ```
 
-![](guide-alignment_files/figure-html/unnamed-chunk-6-1.png)
+![](guide-alignment_files/figure-html/unnamed-chunk-5-1.png)
 
 ## Technical and biological replicates
 
-Technical replicates (lanes, wells) measure the same sample and share
-the biological deviation of that sample. `technical = "lane"` averages
-them before the alignment; readings agreeing in all columns but `value`,
-`lloq` and the technical columns form one sample. The mean is geometric
-for a relative [error
-model](https://dmodverse.github.io/dMod2/articles/methods-objective.html#def-error-model),
-arithmetic for an absolute one. The same data with every lane as a
-reading:
+Technical replicates (lanes, wells) are measurements of the same sample
+and share the biological deviation of that sample. `technical = "lane"`
+averages them before the alignment; readings that agree in all columns
+except `value`, `lloq` and the technical columns form one sample. The
+mean is geometric for a relative [error
+model](https://dmodverse.github.io/dMod2/articles/methods-objective.html#def-error-model)
+and arithmetic for an absolute one. For comparison, the same data are
+fitted with every lane as a separate reading:
 
 ``` r
 
@@ -176,21 +166,22 @@ signif(errors(fitLanes), 2)
 #> 5  120      0.48    0.53  0.089 0.050
 ```
 
-The lane fit reports standard errors smaller by about \\\sqrt{3}\\; the
-errors reach 1.8 standard errors, those of the fit of means stay within
-two.
+The standard errors of the lane fit are smaller by a factor of about
+\\\sqrt{3}\\. The errors of the lane fit amount to up to 1.8 standard
+errors, whereas those of the fit of means remain within two.
 
 ## Random background per gel
 
-A [random
+The background is modeled by a [random
 effect](https://dmodverse.github.io/dMod2/articles/methods-nlme.html#def-random-effect)
-per gel around a common background, integrated by
+per gel around a common background. The random effects are integrated
+out by
 [FOCEI](https://dmodverse.github.io/dMod2/articles/methods-nlme.html#def-focei)
 as in [Nonlinear mixed-effects
-models](https://dmodverse.github.io/dMod2/articles/guide-nlme.md). A
+models](https://dmodverse.github.io/dMod2/articles/guide-nlme.md). The
 [prior](https://dmodverse.github.io/dMod2/articles/methods-objective.html#def-prior)
-on `omega_bj_bj`, the log standard deviation, normal around \\\log 0.3\\
-with standard deviation 0.3:
+on `omega_bj_bj`, the log standard deviation, is normal with mean \\\log
+0.3\\ and standard deviation 0.3:
 
 ``` r
 
@@ -218,7 +209,7 @@ signif(errors(fit2), 2)
 #> 5  120      0.48    0.53  0.100 0.084
 ```
 
-Background per gel against the simulation:
+The estimated background per gel is compared with the simulation:
 
 ``` r
 
@@ -234,9 +225,10 @@ data.frame(gel = gels, simulated = round(background), common = round(exp(fit$par
 #> G6  G6        93    113     62
 ```
 
-Values change by less than their standard errors. Bands far above the
-background leave it unresolved; gels with weak lanes resolve it, see
-[Western blots](#western-blot-and-targeted-mass-spectrometry).
+The aligned values change by less than their standard errors. The
+background is not resolved by bands far above it, but it is resolved by
+gels with weak lanes, see [Western
+blots](#western-blot-and-targeted-mass-spectrometry).
 
 ## Fit options
 
@@ -248,22 +240,22 @@ background leave it unresolved; gels with weak lanes resolve it, see
 | `method` | `"focei"` | with random terms, `"focei"` or `"quadrature"` |
 | `cores` | `1` | fits in parallel |
 
-Fits stop at tolerances of about \\10^{-8}\\. Absolute readings, such as
-mass spectrometry concentrations, are marked in a column `absolute` and
-fix the scale of their block.
+The fits terminate at tolerances of about \\10^{-8}\\. Absolute
+readings, such as mass spectrometry concentrations, are marked in a
+column `absolute` and determine the scale of their block.
 
 ## qPCR with censored wells
 
-Target mRNA at seven time points in four experiments, each on a subset
-of time points, every sample in two wells. 36 - Ct is the log2
-concentration in arbitrary units; a well without Ct after 40 cycles lies
-below -4.
+The target mRNA is measured at seven time points in four experiments,
+each of which covers a subset of the time points, with every sample in
+two wells. The log2 concentration in arbitrary units is 36 - Ct; a well
+without Ct after 40 cycles is below -4.
 
 ### qPCR data
 
-Column `lloq` holds the limit of each reading; an `NA` reading is
-censored there, known only to lie below the limit. Standard deviation
-0.5 cycles between samples, 0.25 between wells.
+The column `lloq` contains the limit of each reading. An `NA` reading is
+censored at this limit: it is known only to be below the limit. The
+standard deviation is 0.5 cycles between samples and 0.25 between wells.
 
 ``` r
 
@@ -294,10 +286,10 @@ sum(is.na(qpcr$value))
 
 ### qPCR model
 
-A reading is `yi + sj`, log2 concentration plus experiment offset, with
-absolute error. `technical = "well"` averages the wells; a sample with
-one well below the limit is censored at the mean of the other well and
-the limit.
+A reading is modeled as `yi + sj`, the log2 concentration plus an
+experiment offset, with absolute error. `technical = "well"` averages
+the wells; a sample with one well below the limit is censored at the
+mean of the other well and the limit.
 
 ``` r
 
@@ -318,8 +310,8 @@ m
 
 ### qPCR fit
 
-The mean of the values is held at 0; `log2fc` is relative to the
-untreated value.
+The mean of the values is fixed to 0; `log2fc` is the change relative to
+the untreated value.
 
 ``` r
 
@@ -346,7 +338,8 @@ cbind(a[c("time", "estimate", "se", "log2fc")], simulated = log2fold[match(a$tim
 #> 7 24.0  1.5480179 0.2072289 4.5798935       4.4
 ```
 
-Sample means before and after alignment, censored samples not drawn:
+Sample means are plotted before and after alignment; censored samples
+are omitted:
 
 ``` r
 
@@ -361,24 +354,17 @@ both$stage <- factor(both$stage, c("before", "after"))
 ggplot(both, aes(factor(time), value, color = experiment)) +
   geom_point() + facet_wrap(~ stage) +
   labs(x = "time [h]", y = "log2(conc.) [a.u.]", color = "experiment") +
-  scale_color_dMod2() + theme_dMod2()
+  scale_color_dMod2() + theme_dMod2() + theme(aspect.ratio = 1)
 ```
 
-![](guide-alignment_files/figure-html/unnamed-chunk-16-1.png)
+![](guide-alignment_files/figure-html/unnamed-chunk-15-1.png)
 
 ``` r
 
 plotAligned(fit) + scale_x_sqrt(breaks = times) + labs(x = "time [h]", y = "log2(conc.) [a.u.]")
 ```
 
-![](guide-alignment_files/figure-html/unnamed-chunk-17-1.png)
-
-``` r
-
-plotResiduals(fit)
-```
-
-![](guide-alignment_files/figure-html/unnamed-chunk-18-1.png)
+![](guide-alignment_files/figure-html/unnamed-chunk-16-1.png)
 
 ### Aligned values as data
 
@@ -398,18 +384,20 @@ as.datalist(fit)
 
 ## Western blot and targeted mass spectrometry
 
-A phosphoprotein on ten gels, five with a short course up to 4 h and
-five with a long one up to 48 h, sharing the untreated lane and 4 h, and
-by targeted mass spectrometry in nM at four time points. The background
-per gel is a normal random effect. Mass spectrometry readings are marked
-in column `absolute`, predicted by the expression `absolute` (by default
-the first biological symbol) and have gel `NA`; the block comes out in
-nM.
+A phosphoprotein is measured on ten gels and by targeted mass
+spectrometry in nM at four time points. Five gels cover a short course
+up to 4 h and five a long course up to 48 h; the untreated lane and 4 h
+are common to both. The background per gel is a normal random effect.
+Mass spectrometry readings are marked in the column `absolute`,
+predicted by the expression `absolute` (by default the first biological
+symbol) and have gel `NA`. The aligned values of the block are therefore
+in nM.
 
 ### Blot and mass spectrometry data
 
-Log2 band in arbitrary units or log2 concentration in nM; gels S1 to S5
-short, L1 to L5 long.
+The values are log2 band intensities in arbitrary units or log2
+concentrations in nM. Gels S1 to S5 contain the short course, gels L1 to
+L5 the long course.
 
 ``` r
 
@@ -441,10 +429,10 @@ head(wbms)
 
 ### Blot and mass spectrometry model
 
-A band reads `log2(2^yi + 2^(b + bj)) + sj`, a mass spectrometry reading
-`yi`, with absolute error per method. Priors: `omega_bj_bj` normal
-around \\\log 0.3\\ with standard deviation 0.3, `b` normal around 0
-with standard deviation 2.
+A band is modeled as `log2(2^yi + 2^(b + bj)) + sj` and a mass
+spectrometry reading as `yi`, with an absolute error per method. The
+priors are normal, with mean \\\log 0.3\\ and standard deviation 0.3 for
+`omega_bj_bj`, and with mean 0 and standard deviation 2 for `b`.
 
 ``` r
 
@@ -468,7 +456,8 @@ m
 
 ### Blot and mass spectrometry fit
 
-Values in log2 nM, also at time points without mass spectrometry:
+The aligned values are obtained in log2 nM, also at time points without
+mass spectrometry:
 
 ``` r
 
@@ -496,7 +485,8 @@ cbind(a[c("time", "estimate", "se")], nM = round(2^a$estimate, 1), simulated = c
 #> 8 2880 0.9797516 0.9334751  2.0         2
 ```
 
-Background in nM and standard deviations of both methods on log2 scale:
+The background in nM and the standard deviations of both methods on log2
+scale are:
 
 ``` r
 
@@ -508,7 +498,8 @@ c(MS = exp(p[["sigma"]]), WB = exp(p[["sigma"]] + p[["sigma_methodWB"]]))
 #> 0.5679049 0.7157826
 ```
 
-Readings before and after alignment; absolute readings stay unchanged:
+Readings are plotted before and after alignment; absolute readings
+remain unchanged:
 
 ``` r
 
@@ -527,10 +518,10 @@ ggplot(both[is.finite(both$reading), ], aes(factor(time), reading, color = gel, 
   geom_point() + facet_wrap(~ panel, scales = "free_y") +
   guides(x = guide_axis(angle = 45)) +
   labs(x = "time [min]", y = "log2(conc.)", color = "gel", shape = "method") +
-  scale_color_dMod2(palette = "dMod") + theme_dMod2() + theme(legend.position = "bottom")
+  scale_color_dMod2(palette = "dMod") + theme_dMod2() + theme(legend.position = "bottom", aspect.ratio = 1)
 ```
 
-![](guide-alignment_files/figure-html/unnamed-chunk-24-1.png)
+![](guide-alignment_files/figure-html/unnamed-chunk-22-1.png)
 
 ``` r
 
@@ -538,18 +529,20 @@ plotAligned(fit) + scale_x_sqrt(breaks = times) + guides(x = guide_axis(angle = 
   labs(x = "time [min]", y = "log2(conc.) [nM]")
 ```
 
-![](guide-alignment_files/figure-html/unnamed-chunk-25-1.png)
+![](guide-alignment_files/figure-html/unnamed-chunk-23-1.png) The
+standardized residuals are plotted against the prediction:
 
 ``` r
 
 plotResiduals(fit)
 ```
 
-![](guide-alignment_files/figure-html/unnamed-chunk-26-1.png)
+![](guide-alignment_files/figure-html/unnamed-chunk-24-1.png)
 
 ### Random background
 
-Standard deviation of the log2 background between gels, and per gel the
+The fit contains the standard deviation of the log2 background between
+gels and, per gel, the
 [mode](https://dmodverse.github.io/dMod2/articles/methods-sparsity-priors.html#def-mode)
 with [conditional standard
 error](https://dmodverse.github.io/dMod2/articles/methods-nlme.html#def-conditional-standard-error):
@@ -573,8 +566,9 @@ fit$random
 #> 10    L5  bj eta_bj_L5 -0.039047130 0.2856489
 ```
 
-Shrinkage \\1 - \operatorname{SD}(\text{modes}) / \omega\\; aligned
-values, `b` and \\\omega\\ do not depend on the modes.
+The shrinkage is defined as \\1 - \operatorname{SD}(\text{modes}) /
+\omega\\. The aligned values, `b` and \\\omega\\ do not depend on the
+modes.
 
 ``` r
 
@@ -583,26 +577,11 @@ fit$fit$shrinkage
 #> 0.8728
 ```
 
-Conditional draws from the
-[posterior](https://dmodverse.github.io/dMod2/articles/methods-nlme.html#def-posterior)
-against the estimated normal:
-
-``` r
-
-plotRandomEffects(fit$fit)
-```
-
-![](guide-alignment_files/figure-html/unnamed-chunk-29-1.png)
-
-Individual (IPRED) and population prediction (PRED), as in [Model
-diagnostics](https://dmodverse.github.io/dMod2/articles/guide-nlme.html#model-diagnostics):
-
-``` r
-
-plot(fit$fit) + theme(legend.position = "right") + labs(color = "gel")
-```
-
-![](guide-alignment_files/figure-html/unnamed-chunk-30-1.png)
+`fit$fit` is the
+[`em()`](https://dmodverse.github.io/dMod2/reference/em.md) fit, to
+which the plots of [Model
+diagnostics](https://dmodverse.github.io/dMod2/articles/guide-nlme.html#model-diagnostics)
+can be applied.
 
 Reference:
 [`alignmentModel()`](https://dmodverse.github.io/dMod2/reference/alignmentModel.md),

@@ -17,16 +17,16 @@ plot(x, path = FALSE, ...)
 
   object of class `parlist` from
   [`mstrust()`](https://dmodverse.github.io/dMod2/reference/mstrust.md).
-  Both plots need the starting point `parinit` that
+  Both plots require the starting point `parinit` that
   [`mstrust()`](https://dmodverse.github.io/dMod2/reference/mstrust.md)
-  adds to each fit; a list of
+  adds to each fit; it is missing in a list of
   [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md)
-  results has none.
+  results.
 
 - path:
 
   logical, plot the path of the parameters from the initial values to
-  convergence. Default `FALSE`. `path = TRUE` needs fits run with
+  convergence. Default `FALSE`. `path = TRUE` requires fits run with
   `mstrust(..., blather = TRUE)`.
 
 - ...:

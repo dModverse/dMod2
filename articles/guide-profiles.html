@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -74,21 +73,6 @@
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -121,108 +105,83 @@
     
     
 <p>The <a href="methods-profiles.html#def-profile-likelihood">profile
-likelihood</a> <span class="citation"><a href="#ref-raue2009structural">[1]</a></span> shows how well the data
-constrain each parameter. This chapter profiles the full model at the
-best fit of <a href="guide-optimization.html">Optimization</a>, tests
-the core model of the publication and fits a <a href="methods-profiles.html#def-reduced-model">reduced model</a>.</p>
+likelihood</a> <span class="citation"><a href="#ref-raue2009structural">[1]</a></span> quantifies how well the
+data constrain each parameter. This chapter computes the profiles of the
+full model at the best fit of <a href="guide-optimization.html">Optimization</a>, tests the core model of
+the publication and computes the profiles of a <a href="methods-profiles.html#def-reduced-model">reduced model</a>.</p>
 <div class="section level2">
 <h2 id="profile-likelihood-and-confidence-intervals">Profile likelihood and confidence intervals<a class="anchor" aria-label="anchor" href="#profile-likelihood-and-confidence-intervals"></a>
 </h2>
-<p>The profile of a parameter is the <a href="methods-profiles.html#def-data-term">data term</a> along the path
-on which the other parameters minimize the <a href="methods-profiles.html#def-objective">objective</a> with that
-parameter fixed. Here the objective has a <a href="methods-objective.html#prior">prior</a> of standard deviation 20
-on the log scale at the best fit, so that the data term shapes the
-profiles. Data terms within 3.84, the 95 % quantile of <span class="math inline">\(\chi^2_1\)</span>, of the minimum form the 95 % <a href="methods-profiles.html#def-confidence-interval">confidence
-interval</a> (<a href="methods-profiles.html">Methods &gt; Profile
-likelihood</a>). <code>stepControl = list(stop = "data")</code> ends a
-profile there, <code>confint(val.column = "data")</code> reads the
-interval, <code><a href="../reference/profileThreshold.html">profileThreshold()</a></code> gives other levels. A profile
-open towards <span class="math inline">\(-\infty\)</span> means the
-process can be switched off, towards <span class="math inline">\(+\infty\)</span> that it can be instantaneous (<a href="methods-profiles.html#shapes">Methods &gt; Shapes</a>).</p>
-<p><code>method = "integrate"</code> (default) follows the <a href="methods-profiles.html#def-constrained-optimum">constrained
-optimum</a> as a curve and corrects each step by a short fit with
-<code><a href="../reference/trust.html">trust()</a></code>; <code>method = "optimize"</code> refits at every
-step.</p>
+<p>The profile of a parameter is the <a href="methods-profiles.html#def-objective">objective</a> minimized over
+the other parameters as a function of the fixed one. The 95 % <a href="methods-profiles.html#def-confidence-interval">confidence
+interval</a> consists of the values for which the <a href="methods-profiles.html#def-data-term">data term</a> exceeds the
+minimum by at most 3.84, the 95 % quantile of <span class="math inline">\(\chi^2_1\)</span>. A profile open towards <span class="math inline">\(-\infty\)</span> indicates that the process can be
+switched off, a profile open towards <span class="math inline">\(+\infty\)</span> that the process can be
+instantaneous (<a href="methods-profiles.html#shapes">Methods &gt;
+Shapes</a>).</p>
 <table class="table">
 <colgroup>
-<col width="25%">
-<col width="25%">
-<col width="25%">
-<col width="25%">
+<col width="50%">
+<col width="50%">
 </colgroup>
 <thead><tr class="header">
-<th>entry of <code>stepControl</code>
+<th>argument of <code><a href="../reference/profile.html">profile()</a></code>
 </th>
-<th><code>"integrate"</code></th>
-<th><code>"optimize"</code></th>
-<th>controls</th>
+<th>use</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td><code>stepsize</code></td>
-<td><code>1e-4</code></td>
-<td><code>1e-2</code></td>
-<td>first step</td>
+<td>
+<code>method = "integrate"</code> (default)</td>
+<td>follows the <a href="methods-profiles.html#def-constrained-optimum">constrained
+optimum</a> as a curve, each step corrected by a short fit</td>
 </tr>
 <tr class="even">
-<td>
-<code>min</code>, <code>max</code>
-</td>
-<td>
-<code>1e-4</code>, <code>Inf</code>
-</td>
-<td>
-<code>1e-4</code>, <code>Inf</code>
-</td>
-<td>bounds of the step</td>
+<td><code>method = "optimize"</code></td>
+<td>refits at every step</td>
+</tr>
+<tr class="odd">
+<td><code>stepControl = list(stop = "data")</code></td>
+<td>ends a profile at the threshold of the data term, not of the
+objective; <code>confint(val.column = "data")</code> reads the
+interval</td>
+</tr>
+<tr class="even">
+<td><code>delta = profileThreshold()</code></td>
+<td>other thresholds</td>
 </tr>
 <tr class="odd">
 <td>
-<code>atol</code>, <code>rtol</code>
+<code>limits</code>, <code>side</code>
 </td>
-<td><code>1e-2</code></td>
-<td><code>1e-1</code></td>
-<td>mismatch of predicted and actual change</td>
+<td>range of the profiled parameter, one side only</td>
 </tr>
 <tr class="even">
-<td><code>limit</code></td>
-<td><code>500</code></td>
-<td><code>100</code></td>
-<td>steps per side</td>
-</tr>
-<tr class="odd">
-<td><code>stop</code></td>
-<td><code>"value"</code></td>
-<td><code>"value"</code></td>
-<td>part of the objective compared with the threshold</td>
+<td><code>cores</code></td>
+<td>profiles in parallel (<a href="guide-remote-computing.html#threads-and-processes">Remote
+computing</a>)</td>
 </tr>
 </tbody>
 </table>
-<p><code>limits</code> bounds the profiled parameter, <code>side</code>
-profiles one side, <code>cores</code> profiles in parallel (<a href="guide-remote-computing.html#threads-and-processes">Remote
-computing</a>).</p>
 </div>
 <div class="section level2">
 <h2 id="profiles-of-the-full-model">Profiles of the full model<a class="anchor" aria-label="anchor" href="#profiles-of-the-full-model"></a>
 </h2>
-<p><code>profiles.R</code> refits the best fit of the multistart to the
-tolerances of the profiles,</p>
+<p><code>profiles.R</code> refits the best fit of the multistart as
+<code>refit</code> and replaces the <a href="methods-objective.html#prior">prior</a> by one of standard
+deviation 20 centered at this fit, so that the data term determines the
+shape of the profiles. The model is then fitted once more:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># the best fit of the multistart, refitted to the tolerances of the profiles</span></span>
-<span><span class="va">refit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trust.html">trust</a></span><span class="op">(</span><span class="va">obj</span>, <span class="fu"><a href="../reference/parvec.html">as.parvec</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/fits.rds"</span><span class="op">)</span><span class="op">)</span>, fixed <span class="op">=</span> <span class="va">gauge</span>, rinit <span class="op">=</span> <span class="fl">0.1</span>, rmax <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>               iterlim <span class="op">=</span> <span class="fl">1000</span>, tolControl <span class="op">=</span> <span class="va">tolerances</span><span class="op">)</span></span></code></pre></div>
-<p>fits the objective of the profiles once,</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the profiles replace the prior of model.R by one of standard deviation 20 at the refit, so that</span></span>
 <span><span class="co"># the data term shapes them; they start at the optimum of that objective, one fit from the refit</span></span>
 <span><span class="va">objProfile</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/normL2.html">normL2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">prd</span>, <span class="va">e</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="../reference/constraintL2.html">constraintL2</a></span><span class="op">(</span><span class="va">refit</span><span class="op">$</span><span class="va">argument</span>, sigma <span class="op">=</span> <span class="fl">20</span><span class="op">)</span> <span class="op">+</span> <span class="va">stability</span></span>
 <span><span class="va">fitProfile</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trust.html">trust</a></span><span class="op">(</span><span class="va">objProfile</span>, <span class="va">refit</span><span class="op">$</span><span class="va">argument</span>, fixed <span class="op">=</span> <span class="va">gauge</span>, rinit <span class="op">=</span> <span class="fl">0.1</span>, rmax <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>                    iterlim <span class="op">=</span> <span class="fl">1000</span>, tolControl <span class="op">=</span> <span class="va">tolerances</span><span class="op">)</span></span>
 <span><span class="va">best</span> <span class="op">&lt;-</span> <span class="va">fitProfile</span><span class="op">$</span><span class="va">argument</span></span></code></pre></div>
-<p>and profiles each side until the data term has risen by the <a href="methods-profiles.html#def-threshold">threshold</a> or the
-parameter has moved by 7. The profiles are loaded from
-<code>results/profiles.rds</code>:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<p>Each side of a profile terminates when the data term has increased by
+the <a href="methods-profiles.html#def-threshold">threshold</a> or the
+parameter has changed by 7:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the profiles integrated, every step re-optimized, each side until the data term has risen by the</span></span>
 <span><span class="co"># threshold or the parameter has moved by 7 on the natural log scale, the settings of refit.R.</span></span>
 <span><span class="co"># helix.R runs one profile per array task.</span></span>
@@ -231,284 +190,210 @@ parameter has moved by 7. The profiles are loaded from
 <span>                    stepControl <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>stop <span class="op">=</span> <span class="st">"data"</span><span class="op">)</span>, algoControl <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>reoptimize <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
 <span>                    optControl <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>iterlim <span class="op">=</span> <span class="fl">100</span>, tolControl <span class="op">=</span> <span class="va">tolerances</span><span class="op">)</span>,</span>
 <span>                    cores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"dMod2.cores"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">saved</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/profiles.rds"</span><span class="op">)</span></span>
-<span><span class="va">refit</span> <span class="op">&lt;-</span> <span class="va">saved</span><span class="op">$</span><span class="va">refit</span></span>
-<span><span class="va">fitProfile</span> <span class="op">&lt;-</span> <span class="va">saved</span><span class="op">$</span><span class="va">fitProfile</span></span>
-<span><span class="va">profiles</span> <span class="op">&lt;-</span> <span class="va">saved</span><span class="op">$</span><span class="va">profiles</span></span></code></pre></div>
-<p>The data term at the refit and at the optimum of the profiles:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">dataTerm</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">p</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu">obj</span><span class="op">(</span><span class="va">p</span>, fixed <span class="op">=</span> <span class="va">gauge</span><span class="op">)</span>, <span class="st">"data"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>refit <span class="op">=</span> <span class="fu">dataTerm</span><span class="op">(</span><span class="va">refit</span><span class="op">$</span><span class="va">argument</span><span class="op">)</span>, profiles <span class="op">=</span> <span class="fu">dataTerm</span><span class="op">(</span><span class="va">fitProfile</span><span class="op">$</span><span class="va">argument</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;     refit  profiles </span></span>
-<span><span class="co">#&gt; -511.1690 -516.6701</span></span></code></pre></div>
-<p>Without the prior of <code>model.R</code> the data term falls by 5.5.
-No profile lies below the fit:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>fit <span class="op">=</span> <span class="va">fitProfile</span><span class="op">$</span><span class="va">value</span>, lowest <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">profiles</span><span class="op">$</span><span class="va">value</span><span class="op">)</span><span class="op">)</span></span>
+<p>The results are loaded from <code>Results/profiles.rds</code>. A
+profile value clearly below the fit would indicate a better optimum.
+Here the difference is within the noise of the fits:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">saved</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"Results/profiles.rds"</span><span class="op">)</span></span>
+<span><span class="va">profiles</span> <span class="op">&lt;-</span> <span class="va">saved</span><span class="op">$</span><span class="va">profiles</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>fit <span class="op">=</span> <span class="va">saved</span><span class="op">$</span><span class="va">fitProfile</span><span class="op">$</span><span class="va">value</span>, lowest <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">profiles</span><span class="op">$</span><span class="va">value</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       fit    lowest </span></span>
 <span><span class="co">#&gt; -516.4301 -516.4321</span></span></code></pre></div>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">intervals</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">profiles</span>, level <span class="op">=</span> <span class="fl">0.95</span>, val.column <span class="op">=</span> <span class="st">"data"</span><span class="op">)</span></span>
-<span><span class="va">intervals</span><span class="op">$</span><span class="va">shape</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">intervals</span>, <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="va">lower</span><span class="op">)</span> <span class="op">&amp;</span> <span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="va">upper</span><span class="op">)</span>, <span class="st">"finite"</span>,</span>
-<span>                       <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="va">lower</span><span class="op">)</span>, <span class="st">"open above"</span>,</span>
-<span>                              <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="va">upper</span><span class="op">)</span>, <span class="st">"open below"</span>, <span class="st">"open on both sides"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">intervals</span><span class="op">$</span><span class="va">shape</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;             finite         open above         open below open on both sides </span></span>
-<span><span class="co">#&gt;                 43                  5                 13                  2</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">intervals</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
-<span><span class="va">intervals</span><span class="op">[</span><span class="va">intervals</span><span class="op">$</span><span class="va">shape</span> <span class="op">!=</span> <span class="st">"finite"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"value"</span>, <span class="st">"lower"</span>, <span class="st">"upper"</span>, <span class="st">"shape"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt;                          name       value      lower       upper</span></span>
-<span><span class="co">#&gt; 1                act_Ikb_Base  -5.7919000       -Inf  -5.2235302</span></span>
-<span><span class="co">#&gt; 3                act_Ikk_Base -12.4290599       -Inf  -7.7809870</span></span>
-<span><span class="co">#&gt; 4              act_Ikk_by_TNF  -2.2158982 -3.0482695         Inf</span></span>
-<span><span class="co">#&gt; 5                act_Nfk_Base -10.7053150       -Inf  -5.6748730</span></span>
-<span><span class="co">#&gt; 11                 deact_TNFR  -6.4916921       -Inf  -1.2841902</span></span>
-<span><span class="co">#&gt; 13                 degrad_Ikb   0.6960847 -0.2419782         Inf</span></span>
-<span><span class="co">#&gt; 16 eta_act_Ikb_Base_c_pNfkIkb   4.9730426  3.7242550         Inf</span></span>
-<span><span class="co">#&gt; 17      eta_act_Ikb_c_pNfkIkb   0.8955969       -Inf   2.5506495</span></span>
-<span><span class="co">#&gt; 18 eta_act_Nfk_Base_c_NfkpIkb  -0.6876100       -Inf         Inf</span></span>
-<span><span class="co">#&gt; 21                eta_int_Ikb   2.9003857  1.0610826         Inf</span></span>
-<span><span class="co">#&gt; 22               eta_int_pNfk   2.8593583  1.2383545         Inf</span></span>
-<span><span class="co">#&gt; 23                eta_s_ppIkk  -4.3338331       -Inf  -0.5029478</span></span>
-<span><span class="co">#&gt; 27                    inh_Ikk  -0.4859866       -Inf         Inf</span></span>
-<span><span class="co">#&gt; 28                    int_Nfk  -4.3108096       -Inf  -2.7384181</span></span>
-<span><span class="co">#&gt; 31                   off_IkBa  -7.5714193       -Inf  -3.2170736</span></span>
-<span><span class="co">#&gt; 32          off_ipIkBa_ibIkBa  -2.5303205       -Inf  -1.6106014</span></span>
-<span><span class="co">#&gt; 36         off_ipNFkB_ibpIkBa  -7.1843412       -Inf  -2.4733675</span></span>
-<span><span class="co">#&gt; 39                  off_pIkBa  -7.2101743       -Inf  -2.3816122</span></span>
-<span><span class="co">#&gt; 48            s_ipNFkB_ibNFkB  -2.2371895       -Inf  -0.4943420</span></span>
-<span><span class="co">#&gt; 60                 tau_A20GFP -15.3359687       -Inf -10.1752749</span></span>
-<span><span class="co">#&gt;                 shape</span></span>
-<span><span class="co">#&gt; 1          open below</span></span>
-<span><span class="co">#&gt; 3          open below</span></span>
-<span><span class="co">#&gt; 4          open above</span></span>
-<span><span class="co">#&gt; 5          open below</span></span>
-<span><span class="co">#&gt; 11         open below</span></span>
-<span><span class="co">#&gt; 13         open above</span></span>
-<span><span class="co">#&gt; 16         open above</span></span>
-<span><span class="co">#&gt; 17         open below</span></span>
-<span><span class="co">#&gt; 18 open on both sides</span></span>
-<span><span class="co">#&gt; 21         open above</span></span>
-<span><span class="co">#&gt; 22         open above</span></span>
-<span><span class="co">#&gt; 23         open below</span></span>
-<span><span class="co">#&gt; 27 open on both sides</span></span>
-<span><span class="co">#&gt; 28         open below</span></span>
-<span><span class="co">#&gt; 31         open below</span></span>
-<span><span class="co">#&gt; 32         open below</span></span>
-<span><span class="co">#&gt; 36         open below</span></span>
-<span><span class="co">#&gt; 39         open below</span></span>
-<span><span class="co">#&gt; 48         open below</span></span>
-<span><span class="co">#&gt; 60         open below</span></span></code></pre></div>
-<p>The open profiles; on an open side the prior rises by up to 0.5:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># panels wide enough for the parameter names, few ticks and the legend below</span></span>
-<span><span class="va">readable</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu">scales</span><span class="fu">::</span><span class="fu"><a href="https://scales.r-lib.org/reference/breaks_pretty.html" class="external-link">breaks_pretty</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">3</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                 <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guides.html" class="external-link">guides</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_axis.html" class="external-link">guide_axis</a></span><span class="op">(</span>check.overlap <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                 <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>strip.text <span class="op">=</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">9</span><span class="op">)</span>,</span>
-<span>                                panel.spacing.x <span class="op">=</span> <span class="fu">grid</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/grid/unit.html" class="external-link">unit</a></span><span class="op">(</span><span class="fl">1.5</span>, <span class="st">"lines"</span><span class="op">)</span>, legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span>,</span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="va">intervals</span><span class="op">$</span><span class="va">lower</span><span class="op">)</span>, upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="va">intervals</span><span class="op">$</span><span class="va">upper</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;        upper</span></span>
+<span><span class="co">#&gt; lower   FALSE TRUE</span></span>
+<span><span class="co">#&gt;   FALSE     2   13</span></span>
+<span><span class="co">#&gt;   TRUE      5   43</span></span></code></pre></div>
+<p>Both bounds are finite for 43 of 63 parameters. The following figure
+contains the open profiles except those of scales, offsets and bleaching
+rates:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">readable</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu">scales</span><span class="fu">::</span><span class="fu"><a href="https://scales.r-lib.org/reference/breaks_pretty.html" class="external-link">breaks_pretty</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">3</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                 <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>aspect.ratio <span class="op">=</span> <span class="fl">1</span>, strip.text <span class="op">=</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">8</span><span class="op">)</span>,</span>
+<span>                                strip.clip <span class="op">=</span> <span class="st">"off"</span>, legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span>,</span>
 <span>                 <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"log value"</span>, color <span class="op">=</span> <span class="cn">NULL</span>, linetype <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">open</span> <span class="op">&lt;-</span> <span class="va">intervals</span><span class="op">$</span><span class="va">name</span><span class="op">[</span><span class="va">intervals</span><span class="op">$</span><span class="va">shape</span> <span class="op">!=</span> <span class="st">"finite"</span><span class="op">]</span></span>
-<span><span class="fu"><a href="../reference/plotProfile.html">plotProfile</a></span><span class="op">(</span><span class="va">profiles</span>, <span class="va">mode</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data"</span>, <span class="st">"prior"</span><span class="op">)</span>, <span class="va">name</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">open</span>, ncol <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span> <span class="va">readable</span></span></code></pre></div>
-<p><img src="guide-profiles_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="" width="768"></p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">open</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">intervals</span>, <span class="va">name</span><span class="op">[</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="va">lower</span><span class="op">)</span> <span class="op">|</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="va">upper</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/plotProfile.html">plotProfile</a></span><span class="op">(</span><span class="va">profiles</span>, <span class="va">mode</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data"</span>, <span class="st">"prior"</span><span class="op">)</span>, <span class="va">name</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">open</span>,</span>
+<span>            <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">"^(s|off|tau)_"</span>, <span class="va">name</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span> <span class="va">readable</span></span></code></pre></div>
+<p><img src="guide-profiles_files/figure-html/unnamed-chunk-7-1.png" class="r-plt" alt="" width="768"></p>
+<p><code>act_Ikk_by_TNF</code> and the factors of nuclear import are
+bounded only from below, the basal rates only from above. The profiles
+of <code>inh_Ikk</code> and <code>eta_act_Nfk_Base_c_NfkpIkb</code> are
+flat: the data do not constrain these parameters.</p>
 </div>
 <div class="section level2">
 <h2 id="parameter-paths">Parameter paths<a class="anchor" aria-label="anchor" href="#parameter-paths"></a>
 </h2>
-<p><code><a href="../reference/plotPaths.html">plotPaths()</a></code> shows how the other parameters compensate
-along a profile (<a href="methods-profiles.html#def-parameter-path">parameter path</a>).
-Along <code>act_Ikb_Base</code>, <code>eta_act_Ikb_Base_c_pNfkIkb</code>
-rises by the same amount: the data determine the product. Shown are the
-parameters that move by more than 1:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># the parameters that move along the profile of `par` by more than `by` on the log scale</span></span>
-<span><span class="va">movers</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">par</span>, <span class="va">by</span> <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">profiles</span><span class="op">)</span><span class="op">[</span><span class="va">profiles</span><span class="op">$</span><span class="va">whichPar</span> <span class="op">==</span> <span class="va">par</span>, <span class="op">]</span></span>
-<span>  <span class="va">others</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">fitProfile</span><span class="op">$</span><span class="va">argument</span><span class="op">)</span>, <span class="va">par</span><span class="op">)</span></span>
-<span>  <span class="va">others</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">d</span><span class="op">[</span><span class="va">others</span><span class="op">]</span>, <span class="kw">function</span><span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">v</span><span class="op">)</span><span class="op">)</span> <span class="op">&gt;</span> <span class="va">by</span>, <span class="cn">NA</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="op">}</span></span>
-<span><span class="kw">for</span> <span class="op">(</span><span class="va">par</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"act_Ikb_Base"</span>, <span class="st">"int_Nfk"</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="../reference/plotPaths.html">plotPaths</a></span><span class="op">(</span><span class="va">profiles</span>, <span class="va">partner</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu">movers</span><span class="op">(</span><span class="va">par</span><span class="op">)</span>, whichPar <span class="op">=</span> <span class="va">par</span><span class="op">)</span> <span class="op">+</span></span>
-<span>          <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/vars.html" class="external-link">vars</a></span><span class="op">(</span><span class="va">partner</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span></span>
-<span>          <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu">scales</span><span class="fu">::</span><span class="fu"><a href="https://scales.r-lib.org/reference/breaks_pretty.html" class="external-link">breaks_pretty</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">3</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>          <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>strip.text <span class="op">=</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">9</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>          <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"change of"</span>, <span class="va">par</span><span class="op">)</span>, y <span class="op">=</span> <span class="st">"change of the parameter"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-profiles_files/figure-html/unnamed-chunk-10-1.png" class="r-plt" alt="" width="768"><img src="guide-profiles_files/figure-html/unnamed-chunk-10-2.png" class="r-plt" alt="" width="768"></p>
+<p><code><a href="../reference/plotPaths.html">plotPaths()</a></code> displays the compensation by the other
+parameters along a profile (<a href="methods-profiles.html#def-parameter-path">parameter path</a>). The
+following parameters change by more than 3 along the profile of
+<code>int_Nfk</code>:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">profiles</span><span class="op">)</span><span class="op">[</span><span class="va">profiles</span><span class="op">$</span><span class="va">whichPar</span> <span class="op">==</span> <span class="st">"int_Nfk"</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">saved</span><span class="op">$</span><span class="va">fitProfile</span><span class="op">$</span><span class="va">argument</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">moving</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">path</span>, <span class="kw">function</span><span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">v</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/plotPaths.html">plotPaths</a></span><span class="op">(</span><span class="va">profiles</span>, <span class="va">partner</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">moving</span>, <span class="st">"int_Nfk"</span><span class="op">)</span>, whichPar <span class="op">=</span> <span class="st">"int_Nfk"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">partner</span><span class="op">)</span> <span class="op">+</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>aspect.ratio <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"change of int_Nfk"</span>, y <span class="op">=</span> <span class="st">"change of the parameter"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="guide-profiles_files/figure-html/unnamed-chunk-8-1.png" class="r-plt" alt="" width="768"></p>
+<p><code>eta_int_Ikb</code> and <code>eta_int_pNfk</code> increase by
+the amount by which <code>int_Nfk</code> decreases. The data determine
+the products, the import rates of IκBα and pNFκB, and are compatible
+with a vanishing import of unphosphorylated NFκB.</p>
 </div>
 <div class="section level2">
 <h2 id="predictions-along-a-profile">Predictions along a profile<a class="anchor" aria-label="anchor" href="#predictions-along-a-profile"></a>
 </h2>
-<p><code><a href="../reference/plotArray.html">plotArray()</a></code> predicts along one side of a profile,
-colored by the profiled parameter; <code>fixed</code> adds the <a href="methods-symmetries.html#gauge-and-reduction">gauge</a>. Along the
-upper side of <code>degrad_RnaA20</code>, <code>RnaA20</code> falls by
-two orders of magnitude while A20 stays nearly the same:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">states</span> <span class="op">&lt;-</span> <span class="va">x</span> <span class="op">*</span> <span class="va">pSS</span> <span class="op">*</span> <span class="va">p</span></span>
-<span><span class="va">minutes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">360</span>, <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="va">chain</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RnaA20_1"</span>, <span class="st">"RnaA20_2"</span>, <span class="st">"RnaA20"</span>, <span class="st">"A20"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/plotArray.html">plotArray</a></span><span class="op">(</span><span class="st">"degrad_RnaA20"</span>, <span class="va">profiles</span>, <span class="va">states</span>, <span class="va">minutes</span>, <span class="va">name</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">chain</span>, <span class="va">condition</span> <span class="op">==</span> <span class="st">"TNF"</span>,</span>
-<span>          direction <span class="op">=</span> <span class="st">"up"</span>, nSim <span class="op">=</span> <span class="fl">5</span>, fixed <span class="op">=</span> <span class="va">gauge</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-profiles_files/figure-html/unnamed-chunk-11-1.png" class="r-plt" alt="" width="768"></p>
-<p>Along the lower side of <code>ext_nNfkIkb</code> the nuclear complex
-builds up at the expense of free and phosphorylated nuclear NFκB; their
-sum, read out by nucNFkB, stays the same:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotArray.html">plotArray</a></span><span class="op">(</span><span class="st">"ext_nNfkIkb"</span>, <span class="va">profiles</span>, <span class="va">states</span>, <span class="va">minutes</span>, <span class="va">name</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nNfk"</span>, <span class="st">"pnNfk"</span>, <span class="st">"nNfkIkb"</span><span class="op">)</span>,</span>
-<span>          <span class="va">condition</span> <span class="op">==</span> <span class="st">"TNF"</span>, direction <span class="op">=</span> <span class="st">"down"</span>, nSim <span class="op">=</span> <span class="fl">5</span>, fixed <span class="op">=</span> <span class="va">gauge</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-profiles_files/figure-html/unnamed-chunk-12-1.png" class="r-plt" alt="" width="768"></p>
+<p><code><a href="../reference/plotArray.html">plotArray()</a></code> computes predictions along one side of a
+profile, colored by the profiled parameter; <code>fixed</code> adds the
+<a href="methods-symmetries.html#gauge-and-reduction">gauge</a>. Along
+the upper side of <code>degrad_RnaA20</code> the transcript
+<code>RnaA20</code> decreases by more than a factor of ten, while the
+protein A20 remains nearly unchanged:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotArray.html">plotArray</a></span><span class="op">(</span><span class="st">"degrad_RnaA20"</span>, <span class="va">profiles</span>, <span class="va">x</span> <span class="op">*</span> <span class="va">pSS</span> <span class="op">*</span> <span class="va">p</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">360</span>, <span class="fl">2</span><span class="op">)</span>, <span class="va">condition</span> <span class="op">==</span> <span class="st">"TNF"</span>,</span>
+<span>          <span class="va">name</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"RnaA20_2"</span>, <span class="st">"RnaA20"</span>, <span class="st">"A20"</span><span class="op">)</span>, direction <span class="op">=</span> <span class="st">"up"</span>, nSim <span class="op">=</span> <span class="fl">5</span>, fixed <span class="op">=</span> <span class="va">gauge</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">name</span>, scales <span class="op">=</span> <span class="st">"free_y"</span><span class="op">)</span> <span class="op">+</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>aspect.ratio <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"time [min]"</span>, y <span class="op">=</span> <span class="st">"concentration [a.u.]"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="guide-profiles_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="" width="768"></p>
 </div>
 <div class="section level2">
 <h2 id="core-model-of-the-publication">Core model of the publication<a class="anchor" aria-label="anchor" href="#core-model-of-the-publication"></a>
 </h2>
 <p>The core model of the publication has 29 reactions <span class="citation"><a href="#ref-oppelt2018model">[2]</a>, Table S5</span>
-and fixed values (Tables S8 and S9), on the log scale:</p>
+and fixed values (Tables S8 and S9). The table compares these values on
+the log scale with the intervals of the full model:</p>
 <table class="table">
 <colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
+<col width="59%">
+<col width="17%">
+<col width="7%">
+<col width="15%">
 </colgroup>
 <thead><tr class="header">
-<th>setting of the core model</th>
-<th>parameter of the full model</th>
-<th>value</th>
+<th align="left">setting</th>
+<th align="left">parameter</th>
+<th align="left">value</th>
+<th align="left">interval</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td>IKK activated by the receptors only: no basal activation</td>
-<td><code>act_Ikk_Base</code></td>
-<td><span class="math inline">\(-\infty\)</span></td>
+<td align="left">no basal activation of IKK</td>
+<td align="left"><code>act_Ikk_Base</code></td>
+<td align="left"><span class="math inline">\(-\infty\)</span></td>
+<td align="left">(<span class="math inline">\(-\infty\)</span>,
+-7.8)</td>
 </tr>
 <tr class="even">
-<td>no inhibition of IKK by A20</td>
-<td><code>inh_Ikk</code></td>
-<td><span class="math inline">\(\infty\)</span></td>
+<td align="left">no inhibition of IKK by A20</td>
+<td align="left"><code>inh_Ikk</code></td>
+<td align="left"><span class="math inline">\(\infty\)</span></td>
+<td align="left">(<span class="math inline">\(-\infty\)</span>, <span class="math inline">\(\infty\)</span>)</td>
 </tr>
 <tr class="odd">
-<td>basal phosphorylation of IκBα only in the complex with pNFκB, at a
-rate <code>act_Ikb_complex</code>
-</td>
-<td><code>act_Ikb_Base</code></td>
-<td><span class="math inline">\(-\infty\)</span></td>
+<td align="left">basal phosphorylation of IκBα only in the complex with
+pNFκB</td>
+<td align="left"><code>act_Ikb_Base</code></td>
+<td align="left"><span class="math inline">\(-\infty\)</span></td>
+<td align="left">(<span class="math inline">\(-\infty\)</span>,
+-5.2)</td>
 </tr>
 <tr class="even">
-<td>IκBα phosphorylated by pIKK in the complexes with NFκB and pNFκB at
-the same rate</td>
-<td><code>eta_act_Ikb_c_pNfkIkb</code></td>
-<td>0</td>
+<td align="left">IκBα phosphorylated by pIKK at the same rate in the
+complexes with NFκB and pNFκB</td>
+<td align="left"><code>eta_act_Ikb_c_pNfkIkb</code></td>
+<td align="left">0.0</td>
+<td align="left">(<span class="math inline">\(-\infty\)</span>,
+2.6)</td>
 </tr>
 <tr class="odd">
-<td>NFκB phosphorylated by pIKK only</td>
-<td><code>act_Nfk_Base</code></td>
-<td><span class="math inline">\(-\infty\)</span></td>
+<td align="left">NFκB phosphorylated by pIKK only</td>
+<td align="left"><code>act_Nfk_Base</code></td>
+<td align="left"><span class="math inline">\(-\infty\)</span></td>
+<td align="left">(<span class="math inline">\(-\infty\)</span>,
+-5.7)</td>
 </tr>
 <tr class="even">
-<td>ppIKK phosphorylates neither IκBα nor NFκB</td>
-<td><code>eta_s_ppIkk</code></td>
-<td><span class="math inline">\(-\infty\)</span></td>
+<td align="left">ppIKK phosphorylates neither IκBα nor NFκB</td>
+<td align="left"><code>eta_s_ppIkk</code></td>
+<td align="left"><span class="math inline">\(-\infty\)</span></td>
+<td align="left">(<span class="math inline">\(-\infty\)</span>,
+-0.5)</td>
 </tr>
 <tr class="odd">
-<td>pNFκB released without a separate factor, at
-<code>split_NfkIkb</code>
-</td>
-<td><code>eta_split_pNfkpIkb</code></td>
-<td>0</td>
+<td align="left">NFκB and pNFκB released at the same rate</td>
+<td align="left"><code>eta_split_pNfkpIkb</code></td>
+<td align="left">0.0</td>
+<td align="left">(-0.8, 1.5)</td>
 </tr>
 <tr class="even">
-<td>slow receptor deactivation, 0.001 per minute</td>
-<td><code>deact_TNFR</code></td>
-<td><span class="math inline">\(\ln 10^{-3}\)</span></td>
+<td align="left">slow receptor deactivation, 0.001 per minute</td>
+<td align="left"><code>deact_TNFR</code></td>
+<td align="left">-6.9</td>
+<td align="left">(<span class="math inline">\(-\infty\)</span>,
+-1.3)</td>
 </tr>
 <tr class="odd">
-<td>slow import of NFκB, 0.01 per minute</td>
-<td><code>int_Nfk</code></td>
-<td><span class="math inline">\(\ln 10^{-2}\)</span></td>
+<td align="left">slow import of NFκB, 0.01 per minute</td>
+<td align="left"><code>int_Nfk</code></td>
+<td align="left">-4.6</td>
+<td align="left">(<span class="math inline">\(-\infty\)</span>,
+-2.7)</td>
 </tr>
 <tr class="even">
-<td>fast dephosphorylation of nuclear pNFκB, 1000 per minute</td>
-<td><code>deact_pnNfk</code></td>
-<td><span class="math inline">\(\ln 10^{3}\)</span></td>
+<td align="left">fast dephosphorylation of nuclear pNFκB, 1000 per
+minute</td>
+<td align="left"><code>deact_pnNfk</code></td>
+<td align="left">6.9</td>
+<td align="left">(-1.3, 0.4)</td>
 </tr>
 <tr class="odd">
-<td>fast formation of the nuclear complex, 1000 per minute</td>
-<td><code>eta_form_complex_nuc</code></td>
-<td>
-<span class="math inline">\(\ln 10^{3}\)</span> minus
-<code>form_complex</code>
-</td>
+<td align="left">fast formation of the nuclear complex, 1000 per
+minute</td>
+<td align="left"><code>eta_form_complex_nuc</code></td>
+<td align="left">5.0</td>
+<td align="left">(0.2, 11.6)</td>
 </tr>
 <tr class="even">
-<td>fast export of the complex, 1000 per minute</td>
-<td><code>ext_nNfkIkb</code></td>
-<td><span class="math inline">\(\ln 10^{3}\)</span></td>
+<td align="left">fast export of the complex, 1000 per minute</td>
+<td align="left"><code>ext_nNfkIkb</code></td>
+<td align="left">6.9</td>
+<td align="left">(0.2, 8.6)</td>
 </tr>
 <tr class="odd">
-<td>no offset of the IκBα blots, no bleaching of A20-GFP</td>
-<td>
-<code>off_IkBa</code>, <code>off_ipIkBa_ibIkBa</code>,
-<code>tau_A20GFP</code>
-</td>
-<td><span class="math inline">\(-\infty\)</span></td>
+<td align="left">no offset</td>
+<td align="left"><code>off_IkBa</code></td>
+<td align="left"><span class="math inline">\(-\infty\)</span></td>
+<td align="left">(<span class="math inline">\(-\infty\)</span>,
+-3.2)</td>
 </tr>
 <tr class="even">
-<td>one delay step of the A20 transcript instead of two</td>
-<td>none</td>
-<td></td>
+<td align="left">no offset</td>
+<td align="left"><code>off_ipIkBa_ibIkBa</code></td>
+<td align="left"><span class="math inline">\(-\infty\)</span></td>
+<td align="left">(<span class="math inline">\(-\infty\)</span>,
+-1.6)</td>
+</tr>
+<tr class="odd">
+<td align="left">no bleaching</td>
+<td align="left"><code>tau_A20GFP</code></td>
+<td align="left"><span class="math inline">\(-\infty\)</span></td>
+<td align="left">(<span class="math inline">\(-\infty\)</span>,
+-10.2)</td>
 </tr>
 </tbody>
 </table>
-<p>Against the intervals of the full model:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">core</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>act_Ikk_Base <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span>, inh_Ikk <span class="op">=</span> <span class="cn">Inf</span>, act_Ikb_Base <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span>, eta_act_Ikb_c_pNfkIkb <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>          act_Nfk_Base <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span>, eta_s_ppIkk <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span>, eta_split_pNfkpIkb <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>          deact_TNFR <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">1e-3</span><span class="op">)</span>, int_Nfk <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">1e-2</span><span class="op">)</span>, deact_pnNfk <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span>,</span>
-<span>          eta_form_complex_nuc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span> <span class="op">-</span> <span class="va">fitProfile</span><span class="op">$</span><span class="va">argument</span><span class="op">[[</span><span class="st">"form_complex"</span><span class="op">]</span><span class="op">]</span>,</span>
-<span>          ext_nNfkIkb <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span>, off_IkBa <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span>, off_ipIkBa_ibIkBa <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span>, tau_A20GFP <span class="op">=</span> <span class="op">-</span><span class="cn">Inf</span><span class="op">)</span></span>
-<span><span class="va">settings</span> <span class="op">&lt;-</span> <span class="va">intervals</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">core</span><span class="op">)</span>, <span class="va">intervals</span><span class="op">$</span><span class="va">name</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"lower"</span>, <span class="st">"upper"</span>, <span class="st">"shape"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="va">settings</span><span class="op">$</span><span class="va">core</span> <span class="op">&lt;-</span> <span class="va">core</span></span>
-<span><span class="va">settings</span><span class="op">$</span><span class="va">inside</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">settings</span>, <span class="va">core</span> <span class="op">&gt;=</span> <span class="va">lower</span> <span class="op">&amp;</span> <span class="va">core</span> <span class="op">&lt;=</span> <span class="va">upper</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">settings</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
-<span><span class="va">settings</span></span>
-<span><span class="co">#&gt;                     name      lower       upper              shape      core</span></span>
-<span><span class="co">#&gt; 1           act_Ikk_Base       -Inf  -7.7809870         open below      -Inf</span></span>
-<span><span class="co">#&gt; 2                inh_Ikk       -Inf         Inf open on both sides       Inf</span></span>
-<span><span class="co">#&gt; 3           act_Ikb_Base       -Inf  -5.2235302         open below      -Inf</span></span>
-<span><span class="co">#&gt; 4  eta_act_Ikb_c_pNfkIkb       -Inf   2.5506495         open below  0.000000</span></span>
-<span><span class="co">#&gt; 5           act_Nfk_Base       -Inf  -5.6748730         open below      -Inf</span></span>
-<span><span class="co">#&gt; 6            eta_s_ppIkk       -Inf  -0.5029478         open below      -Inf</span></span>
-<span><span class="co">#&gt; 7     eta_split_pNfkpIkb -0.8470426   1.4910851             finite  0.000000</span></span>
-<span><span class="co">#&gt; 8             deact_TNFR       -Inf  -1.2841902         open below -6.907755</span></span>
-<span><span class="co">#&gt; 9                int_Nfk       -Inf  -2.7384181         open below -4.605170</span></span>
-<span><span class="co">#&gt; 10           deact_pnNfk -1.3227174   0.4162159             finite  6.907755</span></span>
-<span><span class="co">#&gt; 11  eta_form_complex_nuc  0.2494872  11.5817034             finite  4.966203</span></span>
-<span><span class="co">#&gt; 12           ext_nNfkIkb  0.1601604   8.5930735             finite  6.907755</span></span>
-<span><span class="co">#&gt; 13              off_IkBa       -Inf  -3.2170736         open below      -Inf</span></span>
-<span><span class="co">#&gt; 14     off_ipIkBa_ibIkBa       -Inf  -1.6106014         open below      -Inf</span></span>
-<span><span class="co">#&gt; 15            tau_A20GFP       -Inf -10.1752749         open below      -Inf</span></span>
-<span><span class="co">#&gt;    inside</span></span>
-<span><span class="co">#&gt; 1    TRUE</span></span>
-<span><span class="co">#&gt; 2    TRUE</span></span>
-<span><span class="co">#&gt; 3    TRUE</span></span>
-<span><span class="co">#&gt; 4    TRUE</span></span>
-<span><span class="co">#&gt; 5    TRUE</span></span>
-<span><span class="co">#&gt; 6    TRUE</span></span>
-<span><span class="co">#&gt; 7    TRUE</span></span>
-<span><span class="co">#&gt; 8    TRUE</span></span>
-<span><span class="co">#&gt; 9    TRUE</span></span>
-<span><span class="co">#&gt; 10  FALSE</span></span>
-<span><span class="co">#&gt; 11   TRUE</span></span>
-<span><span class="co">#&gt; 12   TRUE</span></span>
-<span><span class="co">#&gt; 13   TRUE</span></span>
-<span><span class="co">#&gt; 14   TRUE</span></span>
-<span><span class="co">#&gt; 15   TRUE</span></span></code></pre></div>
-<p>Every setting but one lies in the 95 % interval; the data bound
+<p>All values except one lie within the interval. The data constrain
 <code>deact_pnNfk</code> to 0.27 to 1.5 per minute, below the fixed
-1000. No profile tests the single delay step, and the publication gives
-no reason for it. The likelihood ratio test takes all settings together:
-<code>variants.R</code> fits the core model and the variants that
-release one setting, loaded from <code>results/variants.rds</code>:</p>
+1000. The core model also contains one delay step of the A20 transcript
+instead of two, a difference that is not tested by any profile.</p>
+<p>The likelihood ratio test assesses all settings jointly.
+<code>variants.R</code> fits the core model and variants that release
+one setting. The scale <code>s_ipNFkB_ibNFkB</code>, whose profile is
+open below, is set to 0 in all of them. The following variants reduce
+the data term by more than 1:</p>
 <table class="table">
 <colgroup>
 <col width="55%">
@@ -538,20 +423,6 @@ release one setting, loaded from <code>results/variants.rds</code>:</p>
 </tr>
 <tr class="odd">
 <td align="left">
-<code>deact_TNFR</code> estimated</td>
-<td align="right">-0.40</td>
-<td align="right">27.60</td>
-<td align="right">26.30</td>
-</tr>
-<tr class="even">
-<td align="left">
-<code>int_Nfk</code> estimated</td>
-<td align="right">0.15</td>
-<td align="right">27.05</td>
-<td align="right">26.30</td>
-</tr>
-<tr class="odd">
-<td align="left">
 <code>deact_pnNfk</code> estimated</td>
 <td align="right">1.21</td>
 <td align="right">25.98</td>
@@ -559,54 +430,31 @@ release one setting, loaded from <code>results/variants.rds</code>:</p>
 </tr>
 <tr class="even">
 <td align="left">
-<code>form_complex_nuc</code> estimated</td>
-<td align="right">0.00</td>
-<td align="right">27.19</td>
-<td align="right">26.30</td>
-</tr>
-<tr class="odd">
-<td align="left">
-<code>ext_nNfkIkb</code> estimated</td>
-<td align="right">-0.08</td>
-<td align="right">27.28</td>
-<td align="right">26.30</td>
-</tr>
-<tr class="even">
-<td align="left">
-<code>off_IkBa</code> estimated</td>
-<td align="right">-0.45</td>
-<td align="right">27.65</td>
-<td align="right">26.30</td>
-</tr>
-<tr class="odd">
-<td align="left">
 <code>off_ipIkBa_ibIkBa</code> estimated</td>
 <td align="right">3.01</td>
 <td align="right">24.18</td>
 <td align="right">26.30</td>
 </tr>
-<tr class="even">
-<td align="left">
-<code>tau_A20GFP</code> estimated</td>
-<td align="right">-1.45</td>
-<td align="right">28.65</td>
-<td align="right">26.30</td>
-</tr>
 </tbody>
 </table>
-<p>The core model lies 27.2 above the full model, against the threshold
-27.59 for 17 removed parameters, and is accepted. The two delay steps
-and the separate factor together lower the data term by 8.14 at one
-added parameter, more than 3.84; <code>reduced.R</code> takes both and
-sets the scale <code>s_ipNFkB_ibNFkB</code>, whose profile is open
-below, to 0.</p>
+<p>The data term of the core model exceeds that of the full model by
+27.2. The threshold for 17 removed parameters is 27.59, and the core
+model is accepted. The two delay steps and the separate factor together
+reduce the data term by 8.14 with one additional parameter, which
+exceeds 3.84.</p>
 </div>
 <div class="section level2">
 <h2 id="reduced-model">Reduced model<a class="anchor" aria-label="anchor" href="#reduced-model"></a>
 </h2>
-<p>The core model with two delay steps, the separate factor and the
-scale <code>s_ipNFkB_ibNFkB</code> at 0:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<p><code>reduced.R</code> defines the core model with the two delay
+steps and the separate factor. In the resting state all NFκB is bound in
+the complex with IκBα and all IKK is inactive. This state is a <a href="methods-steady-states.html#def-steady-state">steady state</a> for
+every parameter value, so neither <code><a href="../reference/Pimpl.html">Pimpl()</a></code> nor a <a href="methods-steady-states.html#stability">stability</a> term is
+required. The prior of the full model is applied to the remaining
+parameters.</p>
+<details><summary>
+Code
+</summary><div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the core model of the publication (Table S5 of the supplement), with the two delay steps of the</span></span>
 <span><span class="co"># A20 transcript of the full model and a separate factor for the release of pNFκB</span></span>
 <span><span class="va">reactionsReduced</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/eqnlist.html">eqnlist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -650,15 +498,11 @@ scale <code>s_ipNFkB_ibNFkB</code> at 0:</p>
 <span>  <span class="fu"><a href="../reference/addReaction.html">addReaction</a></span><span class="op">(</span><span class="st">"RnaA20"</span>, <span class="st">""</span>, <span class="st">"degrad_RnaA20 * RnaA20"</span>, <span class="st">"A20 transcript degradation"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/addReaction.html">addReaction</a></span><span class="op">(</span><span class="st">""</span>, <span class="st">"A20"</span>, <span class="st">"build_A20 * RnaA20"</span>, <span class="st">"A20 translation"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/addReaction.html">addReaction</a></span><span class="op">(</span><span class="st">"A20"</span>, <span class="st">""</span>, <span class="st">"degrad_A20 * A20"</span>, <span class="st">"A20 degradation"</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the readout whose scale goes to 0 is the offset</span></span>
 <span><span class="va">observablesReduced</span> <span class="op">&lt;-</span> <span class="va">observables</span></span>
 <span><span class="va">observablesReduced</span><span class="op">[</span><span class="st">"ipNFkB_ibNFkB"</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="st">"log(off_ipNFkB_ibNFkB)"</span></span></code></pre></div>
-<p>As in the publication, all NFκB rests in the complex with IκBα and
-all IKK is inactive, a <a href="methods-steady-states.html#def-steady-state">steady state</a> for
-every parameter value, so neither <code><a href="../reference/Pimpl.html">Pimpl()</a></code> nor a <a href="methods-steady-states.html#stability">stability</a> term is
-needed:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># at rest all NFκB is bound to IκBα and all IKK inactive, the other states are 0: without basal</span></span>
 <span><span class="co"># activation this is a steady state for every parameter value, as in the publication; TNFα added</span></span>
 <span><span class="co"># at time 0 as in model.R</span></span>
@@ -685,12 +529,11 @@ needed:</p>
 <span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="st">"dose_TNF &lt;- 0"</span>, conditionMatch <span class="op">=</span> <span class="st">"control"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="st">"dose_TNF &lt;- 1"</span>, conditionMatch <span class="op">=</span> <span class="st">"TNF"</span><span class="op">)</span></span>
 <span><span class="va">pReduced</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/P.html">P</a></span><span class="op">(</span><span class="va">trafoReduced</span>, modelname <span class="op">=</span> <span class="st">"oppelt_red_par"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/compile.html">compile</a></span><span class="op">(</span><span class="va">gReduced</span>, <span class="va">xReduced</span>, <span class="va">pReduced</span>, <span class="va">eReduced</span>, output <span class="op">=</span> <span class="st">"oppelt_red"</span>,</span>
 <span>        cores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"dMod2.cores"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">prdReduced</span> <span class="op">&lt;-</span> <span class="va">gReduced</span> <span class="op">*</span> <span class="va">xReduced</span> <span class="op">*</span> <span class="va">pReduced</span></span></code></pre></div>
-<p>The prior of the full model on the remaining parameters:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the prior of model.R on the parameters that remain</span></span>
 <span><span class="va">outerReduced</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getParameters.html">getParameters</a></span><span class="op">(</span><span class="va">prdReduced</span><span class="op">)</span></span>
 <span><span class="co"># the basal phosphorylation in the pNFκB complex at the product of the two rates it replaces</span></span>
@@ -699,25 +542,11 @@ needed:</p>
 <span>                                                  <span class="va">sigma</span><span class="op">[[</span><span class="st">"eta_act_Ikb_Base_c_pNfkIkb"</span><span class="op">]</span><span class="op">]</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="va">outerReduced</span><span class="op">]</span></span>
 <span><span class="va">gaugeReduced</span> <span class="op">&lt;-</span> <span class="va">gauge</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">intersect</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">gauge</span><span class="op">)</span>, <span class="va">outerReduced</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">objReduced</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/normL2.html">normL2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">prdReduced</span>, <span class="va">eReduced</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="../reference/constraintL2.html">constraintL2</a></span><span class="op">(</span><span class="va">muReduced</span>, sigma <span class="op">=</span> <span class="va">sigmaReduced</span><span class="op">)</span></span></code></pre></div>
-<p><code>refit.R</code> fits from the full model and from 50 starts
-around that fit; the result is loaded from
-<code>results/reduced.rds</code>:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># from the full model refitted in profiles.R, the basal phosphorylation in the pNFκB complex at</span></span>
-<span><span class="co"># the product of the two rates it replaces, then a multistart around that fit</span></span>
-<span><span class="va">full</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/profiles.rds"</span><span class="op">)</span><span class="op">$</span><span class="va">refit</span></span>
-<span><span class="va">start</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">full</span><span class="op">$</span><span class="va">argument</span>, <span class="va">gauge</span>, act_Ikb_complex <span class="op">=</span> <span class="va">full</span><span class="op">$</span><span class="va">argument</span><span class="op">[[</span><span class="st">"act_Ikb_Base"</span><span class="op">]</span><span class="op">]</span> <span class="op">+</span></span>
-<span>             <span class="va">full</span><span class="op">$</span><span class="va">argument</span><span class="op">[[</span><span class="st">"eta_act_Ikb_Base_c_pNfkIkb"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">[</span><span class="va">outerReduced</span><span class="op">]</span></span>
-<span><span class="va">freeReduced</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">outerReduced</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">gaugeReduced</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trust.html">trust</a></span><span class="op">(</span><span class="va">objReduced</span>, <span class="va">start</span><span class="op">[</span><span class="va">freeReduced</span><span class="op">]</span>, fixed <span class="op">=</span> <span class="va">gaugeReduced</span>, rinit <span class="op">=</span> <span class="fl">0.1</span>, rmax <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>             iterlim <span class="op">=</span> <span class="fl">1000</span>, tolControl <span class="op">=</span> <span class="va">tolerances</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">fitsReduced</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mstrust.html">mstrust</a></span><span class="op">(</span><span class="va">objReduced</span>, <span class="va">fit</span><span class="op">$</span><span class="va">argument</span>, fixed <span class="op">=</span> <span class="va">gaugeReduced</span>, sd <span class="op">=</span> <span class="fl">1</span>, fits <span class="op">=</span> <span class="fl">50</span>,</span>
-<span>                       startFromCenter <span class="op">=</span> <span class="cn">TRUE</span>, iterlim <span class="op">=</span> <span class="fl">1000</span>, tolControl <span class="op">=</span> <span class="va">tolerances</span>,</span>
-<span>                       cores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"dMod2.cores"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/as.parframe.html">as.parframe</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="va">bestReduced</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/parvec.html">as.parvec</a></span><span class="op">(</span><span class="va">fitsReduced</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+</details><p><code>refit.R</code> fits the reduced model starting from the
+estimates of the full model and from 50 starts around that fit, and
+compares the data terms. The results are loaded from
+<code>Results/reduced.rds</code>:</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the data terms of the two models, the difference against the 95% quantile of chi-square with</span></span>
 <span><span class="co"># the number of parameters the reduction removed</span></span>
 <span><span class="va">dataFull</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/normL2.html">normL2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">prd</span>, <span class="va">e</span><span class="op">)</span><span class="op">(</span><span class="va">full</span><span class="op">$</span><span class="va">argument</span>, fixed <span class="op">=</span> <span class="va">gauge</span><span class="op">)</span><span class="op">$</span><span class="va">value</span></span>
@@ -725,194 +554,80 @@ around that fit; the result is loaded from
 <span><span class="va">removed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">full</span><span class="op">$</span><span class="va">argument</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">bestReduced</span><span class="op">)</span></span>
 <span><span class="va">ratio</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>full <span class="op">=</span> <span class="va">dataFull</span>, reduced <span class="op">=</span> <span class="va">dataReduced</span>, difference <span class="op">=</span> <span class="va">dataReduced</span> <span class="op">-</span> <span class="va">dataFull</span>,</span>
 <span>           removed <span class="op">=</span> <span class="va">removed</span>, threshold <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Chisquare.html" class="external-link">qchisq</a></span><span class="op">(</span><span class="fl">0.95</span>, <span class="va">removed</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">saved</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/reduced.rds"</span><span class="op">)</span></span>
-<span><span class="va">saved</span><span class="op">$</span><span class="va">ratio</span></span>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">reduced</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"Results/reduced.rds"</span><span class="op">)</span></span>
+<span><span class="va">reduced</span><span class="op">$</span><span class="va">ratio</span></span>
 <span><span class="co">#&gt;       full    reduced difference    removed  threshold </span></span>
 <span><span class="co">#&gt; -511.16897 -492.11682   19.05215   16.00000   26.29623</span></span></code></pre></div>
-<p>With 16 fewer parameters the data term is higher by 19.05, below the
-threshold 26.3.</p>
+<p>The difference is below the threshold, so the reduced model is not
+rejected by the data.</p>
 </div>
 <div class="section level2">
 <h2 id="profiles-of-the-reduced-model">Profiles of the reduced model<a class="anchor" aria-label="anchor" href="#profiles-of-the-reduced-model"></a>
 </h2>
-<p>With the prior and settings of the profiles of the full model:</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># the prior of the profiles of profiles.R, standard deviation 20 at the best fit, and one fit from</span></span>
-<span><span class="co"># there</span></span>
-<span><span class="va">objReducedProfile</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/normL2.html">normL2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">prdReduced</span>, <span class="va">eReduced</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="../reference/constraintL2.html">constraintL2</a></span><span class="op">(</span><span class="va">bestReduced</span>, sigma <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
-<span><span class="va">fitReducedProfile</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trust.html">trust</a></span><span class="op">(</span><span class="va">objReducedProfile</span>, <span class="va">bestReduced</span>, fixed <span class="op">=</span> <span class="va">gaugeReduced</span>, rinit <span class="op">=</span> <span class="fl">0.1</span>,</span>
-<span>                           rmax <span class="op">=</span> <span class="fl">10</span>, iterlim <span class="op">=</span> <span class="fl">1000</span>, tolControl <span class="op">=</span> <span class="va">tolerances</span><span class="op">)</span></span>
-<span><span class="va">bestReducedProfile</span> <span class="op">&lt;-</span> <span class="va">fitReducedProfile</span><span class="op">$</span><span class="va">argument</span></span></code></pre></div>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># the settings of the full model</span></span>
-<span><span class="va">profilesReduced</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/profile.html">profile</a></span><span class="op">(</span><span class="va">objReducedProfile</span>, <span class="va">bestReducedProfile</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">bestReducedProfile</span><span class="op">)</span>,</span>
-<span>                           fixed <span class="op">=</span> <span class="va">gaugeReduced</span>, limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="op">-</span><span class="fl">7</span>, upper <span class="op">=</span> <span class="fl">7</span><span class="op">)</span>,</span>
-<span>                           stepControl <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>stop <span class="op">=</span> <span class="st">"data"</span><span class="op">)</span>, algoControl <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>reoptimize <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
-<span>                           optControl <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>iterlim <span class="op">=</span> <span class="fl">100</span>, tolControl <span class="op">=</span> <span class="va">tolerances</span><span class="op">)</span>,</span>
-<span>                           cores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"dMod2.cores"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">intervalsReduced</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">saved</span><span class="op">$</span><span class="va">profiles</span>, level <span class="op">=</span> <span class="fl">0.95</span>, val.column <span class="op">=</span> <span class="st">"data"</span><span class="op">)</span></span>
-<span><span class="va">intervalsReduced</span><span class="op">$</span><span class="va">shape</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">intervalsReduced</span>, <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="va">lower</span><span class="op">)</span> <span class="op">&amp;</span> <span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="va">upper</span><span class="op">)</span>, <span class="st">"finite"</span>,</span>
-<span>                              <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="va">lower</span><span class="op">)</span>, <span class="st">"open above"</span>,</span>
-<span>                                     <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="va">upper</span><span class="op">)</span>, <span class="st">"open below"</span>, <span class="st">"open on both sides"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">intervalsReduced</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">intervalsReduced</span><span class="op">$</span><span class="va">shape</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;     finite open above </span></span>
-<span><span class="co">#&gt;         46          1</span></span>
-<span><span class="va">intervalsReduced</span><span class="op">[</span><span class="va">intervalsReduced</span><span class="op">$</span><span class="va">shape</span> <span class="op">!=</span> <span class="st">"finite"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"value"</span>, <span class="st">"lower"</span>, <span class="st">"upper"</span>, <span class="st">"shape"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt;            name    value      lower upper      shape</span></span>
-<span><span class="co">#&gt; 16 form_complex 1.641204 0.03715742   Inf open above</span></span></code></pre></div>
-<p>All parameters are <a href="methods-profiles.html#def-identifiable">identifiable</a> except
-<code>form_complex</code>, bounded below at 0.016 on the log10 scale and
-open above on a plateau 3.8 above the optimum; the publication reports
-(-0.21, 3.03). The profiles of <code>degrad_A20</code>,
-<code>degrad_RnaA20</code> and <code>shuttle_RnaA20</code> have a second
-minimum inside the interval. The rate constants:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">rates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">intervalsReduced</span><span class="op">$</span><span class="va">name</span>, <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"^(s|off|sigma|tau)_"</span>, <span class="va">intervalsReduced</span><span class="op">$</span><span class="va">name</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">intervalsReduced</span><span class="op">[</span><span class="va">intervalsReduced</span><span class="op">$</span><span class="va">name</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">rates</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"value"</span>, <span class="st">"lower"</span>, <span class="st">"upper"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt;                     name      value       lower       upper</span></span>
-<span><span class="co">#&gt; 1         act_Ikb_by_Ikk -0.5786251 -1.32277075  0.04888621</span></span>
-<span><span class="co">#&gt; 2        act_Ikb_complex -0.4439880 -1.52654336  0.73659710</span></span>
-<span><span class="co">#&gt; 3         act_Ikk_by_TNF -2.4055240 -2.89633535 -1.88812862</span></span>
-<span><span class="co">#&gt; 4         act_Nfk_by_Ikk -0.3114658 -1.07408487  0.34832350</span></span>
-<span><span class="co">#&gt; 5               act_pIkk -2.6424782 -2.87069116 -2.41229978</span></span>
-<span><span class="co">#&gt; 6              build_A20 -6.6943231 -7.73028658 -3.80715536</span></span>
-<span><span class="co">#&gt; 7            deact_ppIkk -2.6563380 -3.12809306 -1.92034115</span></span>
-<span><span class="co">#&gt; 8             degrad_A20 -5.6818610 -6.98062703 -0.94326105</span></span>
-<span><span class="co">#&gt; 9             degrad_Ikb -0.3414496 -0.73674978  0.75322162</span></span>
-<span><span class="co">#&gt; 10           degrad_mIkb -3.3668241 -3.60828178 -3.10788366</span></span>
-<span><span class="co">#&gt; 11         degrad_RnaA20 -3.2190873 -6.98090634 -0.69387744</span></span>
-<span><span class="co">#&gt; 12 eta_act_Nfk_c_NfkpIkb -0.8339846 -1.45858000 -0.05026957</span></span>
-<span><span class="co">#&gt; 13           eta_int_Ikb  2.8945555  2.63874332  3.23312801</span></span>
-<span><span class="co">#&gt; 14          eta_int_pNfk  2.9033150  2.60405334  3.30735511</span></span>
-<span><span class="co">#&gt; 15    eta_split_pNfkpIkb -0.6477235 -1.03038957  0.06290221</span></span>
-<span><span class="co">#&gt; 16          form_complex  1.6412041  0.03715742         Inf</span></span>
-<span><span class="co">#&gt; 28     prod_mIkb_by_nNfk -5.3862578 -5.49300289 -5.25943580</span></span>
-<span><span class="co">#&gt; 40        shuttle_RnaA20 -3.2215971 -4.90320558 -2.36789127</span></span>
-<span><span class="co">#&gt; 44         split_NfkpIkb -2.8945791 -3.76340512 -2.27032950</span></span>
-<span><span class="co">#&gt; 47          trigger_iIkk -5.8949051 -6.35858279 -5.45137436</span></span></code></pre></div>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotProfile.html">plotProfile</a></span><span class="op">(</span><span class="va">saved</span><span class="op">$</span><span class="va">profiles</span>, <span class="va">mode</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data"</span>, <span class="st">"prior"</span><span class="op">)</span>, <span class="va">name</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">rates</span>, ncol <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span> <span class="va">readable</span></span></code></pre></div>
-<p><img src="guide-profiles_files/figure-html/unnamed-chunk-23-1.png" class="r-plt" alt="" width="768"></p>
-<p>Exchanging <code>degrad_A20</code> and <code>degrad_RnaA20</code>
-leaves every readout and the prior unchanged, a <a href="https://dmodverse.github.io/symident/method/global.html" class="external-link">discrete
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">intervalsReduced</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">reduced</span><span class="op">$</span><span class="va">profiles</span>, level <span class="op">=</span> <span class="fl">0.95</span>, val.column <span class="op">=</span> <span class="st">"data"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="va">intervalsReduced</span><span class="op">$</span><span class="va">lower</span><span class="op">)</span>, upper <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="va">intervalsReduced</span><span class="op">$</span><span class="va">upper</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       upper</span></span>
+<span><span class="co">#&gt; lower  FALSE TRUE</span></span>
+<span><span class="co">#&gt;   TRUE     1   46</span></span></code></pre></div>
+<p>With the prior and settings of the full model, all parameters are <a href="methods-profiles.html#def-identifiable">identifiable</a> except
+<code>form_complex</code>. The profile of this parameter is bounded
+below at 0.016 on the log10 scale and open above, with a plateau 3.8
+above the optimum; the publication reports (-0.21, 3.03). Three profiles
+exhibit a second minimum within the interval:</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">special</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"form_complex"</span>, <span class="st">"degrad_A20"</span>, <span class="st">"degrad_RnaA20"</span>, <span class="st">"shuttle_RnaA20"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/plotProfile.html">plotProfile</a></span><span class="op">(</span><span class="va">reduced</span><span class="op">$</span><span class="va">profiles</span>, <span class="va">mode</span> <span class="op">==</span> <span class="st">"data"</span>, <span class="va">name</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">special</span>, ncol <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span> <span class="va">readable</span></span></code></pre></div>
+<p><img src="guide-profiles_files/figure-html/unnamed-chunk-17-1.png" class="r-plt" alt="" width="768"></p>
+<p>The exchange of <code>degrad_A20</code> and
+<code>degrad_RnaA20</code> leaves every readout and the prior invariant
+and is thus a <a href="https://dmodverse.github.io/symident/method/global.html" class="external-link">discrete
 symmetry</a> (<a href="guide-symmetries.html#discrete-symmetries">Symmetries &gt;
-Discrete symmetries</a>). Of the 34 best fits of the multistart, 33 lie
-on the side <code>degrad_A20 &lt; degrad_RnaA20</code> and 1 at the
-mirror image. The profile of <code>degrad_RnaA20</code> passes through
-the mirror image of the optimum, within 0.0005 of the data term at the
-optimum.</p>
-<p>The second minimum of <code>shuttle_RnaA20</code> is another local
-optimum, close to the fixed set of the swap: at
-<code>shuttle_RnaA20</code> = -4.68 the degradation rates are -2.8 and
--2.79, the data term 1.62 above the optimum, reached by 1 fits of the
-multistart. The estimates of the publication, <span class="math inline">\(-4.72\)</span> and <span class="math inline">\(-4.46\)</span> <span class="citation"><a href="#ref-oppelt2018model">[2]</a>, Table S7</span>, also lie close to
-the fixed set.</p>
+Discrete symmetries</a>). The profile of <code>degrad_RnaA20</code>
+passes through the mirror image of the optimum, within 0.0005 of the
+data term at the optimum. The second minimum of
+<code>shuttle_RnaA20</code>, 1.62 above the optimum, is a distinct local
+optimum with nearly equal degradation rates (-2.8 and -2.79). The
+estimates of the publication, <span class="math inline">\(-4.72\)</span>
+and <span class="math inline">\(-4.46\)</span> <span class="citation"><a href="#ref-oppelt2018model">[2]</a>, Table S7</span>, are also
+similar.</p>
 </div>
 <div class="section level2">
 <h2 id="profiles-in-the-fundamental-domain">Profiles in the fundamental domain<a class="anchor" aria-label="anchor" href="#profiles-in-the-fundamental-domain"></a>
 </h2>
 <p>The <a href="https://dmodverse.github.io/symident/method/global.html" class="external-link">fundamental
-domain</a> <code>degrad_A20 &lt; degrad_RnaA20</code> holds the optimum
-and removes the swap. <code>fundamental.R</code> fits the reduced model
-in the <a href="methods-symmetries.html#def-chart">chart</a> that
+domain</a> <code>degrad_A20 &lt; degrad_RnaA20</code> contains the
+optimum and eliminates the exchange symmetry. <code>fundamental.R</code>
+uses the <a href="methods-symmetries.html#def-reparametrization">reparametrization</a>
+that
 <code>symmetryReduction(branch = "degrad_A20 &lt; degrad_RnaA20")</code>
-returns, with
-<code>define("degrad_RnaA20 &lt;- degrad_A20 + delta_RnaA20")</code>
-before <code>insert("x &lt;- exp(x)")</code>; the fixed set lies at
+returns. It is implemented by one additional line in the parameter
+transformation before <code>insert("x &lt;- exp(x)")</code>:</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="st">"degrad_RnaA20 &lt;- degrad_A20 + delta_RnaA20"</span><span class="op">)</span></span></code></pre></div>
+<p><code>delta_RnaA20</code> is assigned the prior of
+<code>degrad_RnaA20</code>; equal rates correspond to
 <code>delta_RnaA20</code> <span class="math inline">\(\to
--\infty\)</span>. Only the parameter transformation is new:</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># the parameters of reduced.R with degrad_RnaA20 above degrad_A20 by exp(delta_RnaA20), the chart</span></span>
-<span><span class="co"># of symmetryReduction(branch = "degrad_A20 &lt; degrad_RnaA20"); ODE, observables and errors of</span></span>
-<span><span class="co"># reduced.R</span></span>
-<span><span class="va">trafoFundamental</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/eqnvec.html">eqnvec</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="st">"x &lt;- x"</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="../reference/getParameters.html">getParameters</a></span><span class="op">(</span><span class="va">xReduced</span>, <span class="va">gReduced</span>, <span class="va">eReduced</span><span class="op">)</span>,</span>
-<span>                               <span class="va">reactionsReduced</span><span class="op">$</span><span class="va">states</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="st">"x &lt;- y"</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">fixedReduced</span><span class="op">)</span>, y <span class="op">=</span> <span class="va">fixedReduced</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="st">"x &lt;- y"</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">resting</span><span class="op">)</span>, y <span class="op">=</span> <span class="va">resting</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="st">"degrad_RnaA20 &lt;- degrad_A20 + delta_RnaA20"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/define.html">insert</a></span><span class="op">(</span><span class="st">"x &lt;- exp(x)"</span>, x <span class="op">=</span> <span class="va">.currentSymbols</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="st">"TNF &lt;- 0"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/define.html">branch</a></span><span class="op">(</span><span class="fu"><a href="../reference/covariates.html">covariates</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="st">"dose_TNF &lt;- 0"</span>, conditionMatch <span class="op">=</span> <span class="st">"control"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="st">"dose_TNF &lt;- 1"</span>, conditionMatch <span class="op">=</span> <span class="st">"TNF"</span><span class="op">)</span></span>
-<span><span class="va">pFundamental</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/P.html">P</a></span><span class="op">(</span><span class="va">trafoFundamental</span>, modelname <span class="op">=</span> <span class="st">"oppelt_fund_par"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/compile.html">compile</a></span><span class="op">(</span><span class="va">pFundamental</span>, output <span class="op">=</span> <span class="st">"oppelt_fund"</span>, cores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"dMod2.cores"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">prdFundamental</span> <span class="op">&lt;-</span> <span class="va">gReduced</span> <span class="op">*</span> <span class="va">xReduced</span> <span class="op">*</span> <span class="va">pFundamental</span></span></code></pre></div>
-<p><code>delta_RnaA20</code> has the prior of
-<code>degrad_RnaA20</code>, mean <span class="math inline">\(\log(1/60)\)</span> and standard deviation 2:</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># the prior of reduced.R; the difference of the two rates with the prior of degrad_RnaA20</span></span>
-<span><span class="va">outerFundamental</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getParameters.html">getParameters</a></span><span class="op">(</span><span class="va">prdFundamental</span><span class="op">)</span></span>
-<span><span class="va">muFundamental</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">muReduced</span>, delta_RnaA20 <span class="op">=</span> <span class="va">muReduced</span><span class="op">[[</span><span class="st">"degrad_RnaA20"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">[</span><span class="va">outerFundamental</span><span class="op">]</span></span>
-<span><span class="va">sigmaFundamental</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">sigmaReduced</span>,</span>
-<span>                      delta_RnaA20 <span class="op">=</span> <span class="va">sigmaReduced</span><span class="op">[[</span><span class="st">"degrad_RnaA20"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">[</span><span class="va">outerFundamental</span><span class="op">]</span></span>
-<span><span class="va">objFundamental</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/normL2.html">normL2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">prdFundamental</span>, <span class="va">eReduced</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/constraintL2.html">constraintL2</a></span><span class="op">(</span><span class="va">muFundamental</span>, sigma <span class="op">=</span> <span class="va">sigmaFundamental</span><span class="op">)</span></span></code></pre></div>
-<p>One fit from the best fit of <code>refit.R</code>, loaded with the
-profiles from <code>results/fundamental.rds</code>:</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># the best fit of refit.R, on the side degrad_A20 &lt; degrad_RnaA20, in the chart</span></span>
-<span><span class="va">bestReduced</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/parvec.html">as.parvec</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/reduced.rds"</span><span class="op">)</span><span class="op">$</span><span class="va">fits</span><span class="op">)</span></span>
-<span><span class="va">ordered</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">unclass</a></span><span class="op">(</span><span class="va">bestReduced</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"degrad_A20"</span>, <span class="st">"degrad_RnaA20"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">start</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">unclass</a></span><span class="op">(</span><span class="va">bestReduced</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">bestReduced</span><span class="op">)</span>, <span class="st">"degrad_RnaA20"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="va">start</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"degrad_A20"</span>, <span class="st">"delta_RnaA20"</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">ordered</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span>, <span class="va">ordered</span><span class="op">[[</span><span class="fl">2</span><span class="op">]</span><span class="op">]</span> <span class="op">-</span> <span class="va">ordered</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">fitFundamental</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trust.html">trust</a></span><span class="op">(</span><span class="va">objFundamental</span>, <span class="va">start</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">outerFundamental</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">gaugeReduced</span><span class="op">)</span><span class="op">)</span><span class="op">]</span>,</span>
-<span>                        fixed <span class="op">=</span> <span class="va">gaugeReduced</span>, rinit <span class="op">=</span> <span class="fl">0.1</span>, rmax <span class="op">=</span> <span class="fl">10</span>, iterlim <span class="op">=</span> <span class="fl">1000</span>,</span>
-<span>                        tolControl <span class="op">=</span> <span class="va">tolerances</span><span class="op">)</span></span>
-<span><span class="co"># the data terms of the best fit of refit.R, of the same point in the chart, and of the fit</span></span>
-<span><span class="va">dataFundamental</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/normL2.html">normL2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">prdFundamental</span>, <span class="va">eReduced</span><span class="op">)</span></span>
-<span><span class="va">dataTermReduced</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/normL2.html">normL2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">prdReduced</span>, <span class="va">eReduced</span><span class="op">)</span></span>
-<span><span class="va">dataTerms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>reduced <span class="op">=</span> <span class="fu">dataTermReduced</span><span class="op">(</span><span class="va">bestReduced</span>, fixed <span class="op">=</span> <span class="va">gaugeReduced</span><span class="op">)</span><span class="op">$</span><span class="va">value</span>,</span>
-<span>               chart <span class="op">=</span> <span class="fu">dataFundamental</span><span class="op">(</span><span class="va">start</span>, fixed <span class="op">=</span> <span class="va">gaugeReduced</span><span class="op">)</span><span class="op">$</span><span class="va">value</span>,</span>
-<span>               fit <span class="op">=</span> <span class="fu">dataFundamental</span><span class="op">(</span><span class="va">fitFundamental</span><span class="op">$</span><span class="va">argument</span>, fixed <span class="op">=</span> <span class="va">gaugeReduced</span><span class="op">)</span><span class="op">$</span><span class="va">value</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fundamental</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/fundamental.rds"</span><span class="op">)</span></span>
-<span><span class="va">fundamental</span><span class="op">$</span><span class="va">dataTerms</span></span>
-<span><span class="co">#&gt;   reduced     chart       fit </span></span>
-<span><span class="co">#&gt; -492.1168 -492.1168 -492.1082</span></span></code></pre></div>
-<p>Profiles with the prior and settings of the reduced model:</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># the prior of the profiles of refit.R, standard deviation 20 at the fit, and one fit from there</span></span>
-<span><span class="va">objFundamentalProfile</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/normL2.html">normL2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">prdFundamental</span>, <span class="va">eReduced</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/constraintL2.html">constraintL2</a></span><span class="op">(</span><span class="va">fitFundamental</span><span class="op">$</span><span class="va">argument</span>, sigma <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
-<span><span class="va">fitFundamentalProfile</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/trust.html">trust</a></span><span class="op">(</span><span class="va">objFundamentalProfile</span>, <span class="va">fitFundamental</span><span class="op">$</span><span class="va">argument</span>, fixed <span class="op">=</span> <span class="va">gaugeReduced</span>,</span>
-<span>                               rinit <span class="op">=</span> <span class="fl">0.1</span>, rmax <span class="op">=</span> <span class="fl">10</span>, iterlim <span class="op">=</span> <span class="fl">1000</span>, tolControl <span class="op">=</span> <span class="va">tolerances</span><span class="op">)</span></span>
-<span><span class="va">bestFundamentalProfile</span> <span class="op">&lt;-</span> <span class="va">fitFundamentalProfile</span><span class="op">$</span><span class="va">argument</span></span></code></pre></div>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># the settings of refit.R</span></span>
-<span><span class="va">profilesFundamental</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/profile.html">profile</a></span><span class="op">(</span><span class="va">objFundamentalProfile</span>, <span class="va">bestFundamentalProfile</span>,</span>
-<span>                               <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">bestFundamentalProfile</span><span class="op">)</span>, fixed <span class="op">=</span> <span class="va">gaugeReduced</span>,</span>
-<span>                               limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="op">-</span><span class="fl">7</span>, upper <span class="op">=</span> <span class="fl">7</span><span class="op">)</span>, stepControl <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>stop <span class="op">=</span> <span class="st">"data"</span><span class="op">)</span>,</span>
-<span>                               algoControl <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>reoptimize <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
-<span>                               optControl <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>iterlim <span class="op">=</span> <span class="fl">100</span>, tolControl <span class="op">=</span> <span class="va">tolerances</span><span class="op">)</span>,</span>
-<span>                               cores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"dMod2.cores"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>reduced <span class="op">=</span> <span class="va">saved</span><span class="op">$</span><span class="va">fitProfile</span><span class="op">$</span><span class="va">value</span>, fundamental <span class="op">=</span> <span class="va">fundamental</span><span class="op">$</span><span class="va">fitProfile</span><span class="op">$</span><span class="va">value</span><span class="op">)</span></span>
+-\infty\)</span>. The fit and the profiles, computed with the settings
+of the reduced model, are loaded from
+<code>Results/fundamental.rds</code>:</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fundamental</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"Results/fundamental.rds"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>reduced <span class="op">=</span> <span class="va">reduced</span><span class="op">$</span><span class="va">fitProfile</span><span class="op">$</span><span class="va">value</span>, fundamental <span class="op">=</span> <span class="va">fundamental</span><span class="op">$</span><span class="va">fitProfile</span><span class="op">$</span><span class="va">value</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     reduced fundamental </span></span>
-<span><span class="co">#&gt;   -492.4257   -492.4257</span></span>
-<span><span class="va">intervalsFundamental</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fundamental</span><span class="op">$</span><span class="va">profiles</span>, level <span class="op">=</span> <span class="fl">0.95</span>, val.column <span class="op">=</span> <span class="st">"data"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">intervalsFundamental</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
-<span><span class="va">swapped</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"degrad_A20"</span>, <span class="st">"delta_RnaA20"</span>, <span class="st">"shuttle_RnaA20"</span><span class="op">)</span></span>
-<span><span class="va">intervalsFundamental</span><span class="op">[</span><span class="va">intervalsFundamental</span><span class="op">$</span><span class="va">name</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">swapped</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"value"</span>, <span class="st">"lower"</span>, <span class="st">"upper"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt;              name     value     lower      upper</span></span>
-<span><span class="co">#&gt; 8      degrad_A20 -5.681904 -6.980624 -2.3702114</span></span>
-<span><span class="co">#&gt; 11   delta_RnaA20 -3.308272      -Inf -0.7057431</span></span>
-<span><span class="co">#&gt; 40 shuttle_RnaA20 -3.221512 -4.902937 -2.3687925</span></span></code></pre></div>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">ratesFundamental</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">intervalsFundamental</span><span class="op">$</span><span class="va">name</span>,</span>
-<span>                            <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"^(s|off|sigma|tau)_"</span>, <span class="va">intervalsFundamental</span><span class="op">$</span><span class="va">name</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/plotProfile.html">plotProfile</a></span><span class="op">(</span><span class="va">fundamental</span><span class="op">$</span><span class="va">profiles</span>, <span class="va">mode</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"data"</span>, <span class="st">"prior"</span><span class="op">)</span>, <span class="va">name</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">ratesFundamental</span>,</span>
-<span>            ncol <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span> <span class="va">readable</span></span></code></pre></div>
-<p><img src="guide-profiles_files/figure-html/unnamed-chunk-29-1.png" class="r-plt" alt="" width="768"></p>
-<p>No profile crosses into the mirror image. The profile of
-<code>delta_RnaA20</code> is open below, leveling off 1.62 above the
-optimum at the fixed set. The upper bound of <code>degrad_A20</code>
-falls from -0.94 to -2.37; the other intervals change by at most
+<span><span class="co">#&gt;   -492.4257   -492.4257</span></span></code></pre></div>
+<p>The figure contains the profiles of the parameters affected by the
+exchange:</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotProfile.html">plotProfile</a></span><span class="op">(</span><span class="va">fundamental</span><span class="op">$</span><span class="va">profiles</span>, <span class="va">mode</span> <span class="op">==</span> <span class="st">"data"</span>,</span>
+<span>            <span class="va">name</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"degrad_A20"</span>, <span class="st">"delta_RnaA20"</span>, <span class="st">"shuttle_RnaA20"</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span> <span class="va">readable</span></span></code></pre></div>
+<p><img src="guide-profiles_files/figure-html/unnamed-chunk-23-1.png" class="r-plt" alt="" width="768"></p>
+<p>No profile extends into the mirror image. The profile of
+<code>delta_RnaA20</code> is open below and approaches a plateau 1.62
+above the optimum at equal rates. The upper bound of
+<code>degrad_A20</code> decreases from -0.94 to -2.37; the interval
+bounds of the parameters not affected by the exchange change by at most
 0.0006.</p>
 <p>Reference: <code><a href="../reference/profile.html">profile()</a></code>, <code><a href="../reference/profileThreshold.html">profileThreshold()</a></code>,
 <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="../reference/plotProfile.html">plotProfile()</a></code>,

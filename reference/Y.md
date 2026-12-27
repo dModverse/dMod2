@@ -31,20 +31,21 @@ Y(
   Named character vector or
   [eqnvec](https://dmodverse.github.io/dMod2/reference/eqnvec.md)
   defining the observation function, or a list of those named by
-  condition, which builds one observation function per condition in a
-  single call. Expressions follow
+  condition, which yields one observation function per condition.
+  Expressions follow
   [cppDE::expressions](https://dmodverse.github.io/cppDE/reference/expressions.html).
 
 - f:
 
   Equations, anything
   [`as.eqnvec()`](https://dmodverse.github.io/dMod2/reference/as.eqnvec.md)
-  accepts, or a prediction function. The states and parameters are read
-  off `f`; for a prediction function the forcings count as states.
+  accepts, or a prediction function. The states and parameters are
+  extracted from `f`; for a prediction function the forcings are treated
+  as states.
 
 - states:
 
-  Character vector of states, added to those read off `f`.
+  Character vector of states, added to those of `f`.
 
 - parameters:
 
@@ -54,20 +55,20 @@ Y(
 - condition:
 
   `NULL` for an observation function valid in every condition, or the
-  name of the condition it belongs to.
+  name of the condition.
 
 - attachInput:
 
-  Logical, append the incoming states to the output. Default `FALSE`;
-  set `TRUE` to plot states alongside observables. Can be changed with
+  Logical, append the input states to the output, e.g. for plotting
+  states alongside observables. Default `FALSE`. Can be changed with
   [`controls()`](https://dmodverse.github.io/dMod2/reference/controls.md).
 
 - compile:
 
-  Logical. `TRUE` compiles the generated code now, `FALSE` (default)
-  leaves it to
+  Logical. `TRUE` compiles the generated code immediately, `FALSE`
+  (default) defers the compilation to
   [`compile()`](https://dmodverse.github.io/dMod2/reference/compile.md).
-  The function is evaluable only compiled.
+  The function can only be evaluated after compilation.
 
 - modelname:
 
@@ -82,8 +83,8 @@ Y(
 
   Number of parallel jobs used to generate and compile the sources when
   `g` is a list, on Windows only to compile them; `NULL` auto-detects.
-  Ignored for a single observation function, which is one source either
-  way.
+  Ignored for a single observation function, which consists of one
+  source.
 
 - derivMode:
 
@@ -106,7 +107,7 @@ Y(
   - `"none"`: values only.
 
   The second-order directions build `"forward"` as well. A call that
-  asks for a derivative not built is an error.
+  requests a derivative not built is an error.
 
 - outdir:
 
@@ -145,9 +146,9 @@ by name:
 
 `pars` is a named numeric vector. If it has a `deriv` attribute, as the
 output of a parameter transformation does, the derivatives are taken
-with respect to the parameters behind it. A composition is called
-according to the resulting class: `g * x * p` is a prediction function,
-`(g * x * p)(times, pars)`.
+with respect to the parameters of that attribute. A composition is
+called according to the resulting class: `g * x * p` is a prediction
+function, `(g * x * p)(times, pars)`.
 
 The other arguments are named:
 
@@ -170,11 +171,11 @@ The other arguments are named:
 - `sweep`: objective functions only. `"forward"` (default) propagates
   the sensitivities through the chain; `"reverse"` computes the gradient
   in one backward pass, whose cost does not grow with the number of
-  parameters. `"reverse"` needs every function of the chain built with
-  `derivMode = "reverse"`, and with `"forward-reverse"` for
+  parameters. `"reverse"` requires every function of the chain to be
+  built with `derivMode = "reverse"`, and with `"forward-reverse"` for
   `deriv2 = TRUE`.
 
-- `conditions`: character vector, the conditions to evaluate. Default
+- `conditions`: character vector, the conditions to evaluate. Default:
   all conditions of the function.
 
 - `env`: environment for intermediate results. Default `NULL`, a new
@@ -185,8 +186,8 @@ The other arguments are named:
   Default `getOption("dMod2.cores", 1L)`.
 
 Prediction, observation and parameter functions accept `hessian` and
-`sweep` and ignore them. With `deriv = TRUE` an objective function
-returns this Hessian:
+`sweep` without effect. With `deriv = TRUE`, the Hessian returned by an
+objective function is:
 
 |             |                |                      |                      |
 |-------------|----------------|----------------------|----------------------|
@@ -200,7 +201,7 @@ returns this Hessian:
 `hessian = "sparse"` returns the Gauss-Newton Hessian of the forward
 sweep as a sparse `Matrix`, assembled from the blocks of the conditions;
 [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md)
-factorizes it where the argument `sparse` takes the sparse path, and
+factorizes it where the argument `sparse` selects the sparse path, and
 [`vcov()`](https://dmodverse.github.io/dMod2/reference/vcov.objlist.md)
 solves it for the columns of `which`.
 
@@ -208,11 +209,11 @@ solves it for the columns of `which`.
 the forward sweep, the expected (Fisher) information of the likelihood:
 `2 / sigma^2` in the prediction and `4 / sigma^2` in sigma per data
 point, positive semidefinite also where an error model depends on the
-parameters. The Gauss-Newton Hessian keeps the exact curvature of the
-loss in the prediction and sigma, which is indefinite there and shows
-the optimizer a saddle.
+parameters. The Gauss-Newton Hessian contains the exact curvature of the
+loss in the prediction and sigma, which is indefinite in this case and
+exposes saddle points to the optimizer.
 
-With `deriv = FALSE` it returns the value alone.
+With `deriv = FALSE`, an objective function returns the value only.
 
 ## See also
 

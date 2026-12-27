@@ -24,15 +24,16 @@ vcov(object, ...)
 ## Value
 
 The inverse of half the Hessian of the marginal -2 log L. A fit with
-spike-and-slab random effects has no Hessian; there it is the inverse of
-the empirical information `information` of the group scores, see
-[`em()`](https://dmodverse.github.io/dMod2/reference/em.md), which needs
-more groups than parameters. Fits with Dirichlet-process random effects,
-whose groups are not independent, and fits by the sum over subsets
+spike-and-slab random effects has no Hessian; the result is then the
+inverse of the empirical information `information` of the group scores,
+see [`em()`](https://dmodverse.github.io/dMod2/reference/em.md), which
+requires more groups than parameters. Fits with Dirichlet-process random
+effects, whose groups are not independent, and fits by the sum over
+subsets
 ([`spikeSlab()`](https://dmodverse.github.io/dMod2/reference/normal.md)
 with `mean` or `spike` other than 0, or `method = "quadrature"` with
-spike-and-slab random effects) have neither: an error, as where the
-scores do not span every direction.
+spike-and-slab random effects) provide neither, which results in an
+error, as do scores that do not span every direction.
 
 ## Examples
 
@@ -51,10 +52,10 @@ x <- Xt()
 g <- Y(c(y = "amt * Ka / (V * Ka - Cl) * (exp(-Cl / V * time) - exp(-Ka * time))"),
        states = "time", modelname = "theoph_obs", compile = FALSE, derivMode = dm,
        outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/theoph_obs.cpp
+#> Overwriting: /tmp/RtmplzC3eK/theoph_obs.cpp
 err <- Y(c(y = "sigma_add"), g, attachInput = FALSE, modelname = "theoph_err", compile = FALSE,
          derivMode = dm, outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/theoph_err.cpp
+#> Overwriting: /tmp/RtmplzC3eK/theoph_err.cpp
 ## one condition per subject with the subject dose; the effect formula replaces each log parameter
 ## by an intercept plus a random effect per subject
 doses <- tapply(th$Dose * th$Wt, th$Subject, `[`, 1)[subjects]

@@ -1,8 +1,9 @@
 # Convergence Trace of an Iterative Fit
 
-Generic for plotting the quantities an iterative fitting method records,
-one panel each, with a method for
-[`em()`](https://dmodverse.github.io/dMod2/reference/em.md) fits.
+Generic for plotting the quantities recorded by an iterative fitting
+method, one panel each. A method for
+[`em()`](https://dmodverse.github.io/dMod2/reference/em.md) fits is
+provided.
 
 ## Usage
 
@@ -51,10 +52,10 @@ x <- Xt()
 g <- Y(c(y = "amt * Ka / (V * Ka - Cl) * (exp(-Cl / V * time) - exp(-Ka * time))"),
        states = "time", modelname = "theoph_obs", compile = FALSE, derivMode = dm,
        outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/theoph_obs.cpp
+#> Overwriting: /tmp/RtmplzC3eK/theoph_obs.cpp
 err <- Y(c(y = "sigma_add"), g, attachInput = FALSE, modelname = "theoph_err", compile = FALSE,
          derivMode = dm, outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/theoph_err.cpp
+#> Overwriting: /tmp/RtmplzC3eK/theoph_err.cpp
 ## one condition per subject with the subject dose; the effect formula replaces each log parameter
 ## by an intercept plus a random effect per subject
 doses <- tapply(th$Dose * th$Wt, th$Subject, `[`, 1)[subjects]

@@ -2,59 +2,64 @@
 
 A model in dMod2 is a [chain of function
 objects](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#def-chain-gxp),
-each returning output and derivatives:
+each of which returns the output together with the derivatives:
 
 | class | constructors | mapping |
 |----|----|----|
-| `parfn` | [`P()`](https://dmodverse.github.io/dMod2/reference/P.md), [`Pexpl()`](https://dmodverse.github.io/dMod2/reference/Pexpl.md), [`Pimpl()`](https://dmodverse.github.io/dMod2/reference/Pimpl.md) | outer to inner parameters, or to a [steady state](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#def-steady-state) |
-| `prdfn` | [`Xs()`](https://dmodverse.github.io/dMod2/reference/Xs.md), [`Xf()`](https://dmodverse.github.io/dMod2/reference/Xf.md) | parameters to trajectories, with ([`Xs()`](https://dmodverse.github.io/dMod2/reference/Xs.md)) or without [sensitivities](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#def-sensitivity) |
-| `obsfn` | [`Y()`](https://dmodverse.github.io/dMod2/reference/Y.md) | states to observables, observables to standard deviations ([error model](https://dmodverse.github.io/dMod2/articles/methods-objective.html#def-error-model)) |
-| `objfn` | [`normL2()`](https://dmodverse.github.io/dMod2/reference/normL2.md), [`constraintL2()`](https://dmodverse.github.io/dMod2/reference/constraintL2.md), [`datapointL2()`](https://dmodverse.github.io/dMod2/reference/datapointL2.md), [`constraintStability()`](https://dmodverse.github.io/dMod2/reference/constraintStability.md) | [\\-2 \log L\\](https://dmodverse.github.io/dMod2/articles/methods-objective.html#def-minus-2-log-l) |
+| parameter transformation `parfn` | [`P()`](https://dmodverse.github.io/dMod2/reference/P.md), [`Pexpl()`](https://dmodverse.github.io/dMod2/reference/Pexpl.md), [`Pimpl()`](https://dmodverse.github.io/dMod2/reference/Pimpl.md) | outer to inner parameters, or to a [steady state](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#def-steady-state) |
+| prediction function `prdfn` | [`Xs()`](https://dmodverse.github.io/dMod2/reference/Xs.md), [`Xf()`](https://dmodverse.github.io/dMod2/reference/Xf.md) | parameters to trajectories, with ([`Xs()`](https://dmodverse.github.io/dMod2/reference/Xs.md)) or without [sensitivities](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#def-sensitivity) |
+| observation function `obsfn` | [`Y()`](https://dmodverse.github.io/dMod2/reference/Y.md) | states to observables, observables to standard deviations ([error model](https://dmodverse.github.io/dMod2/articles/methods-objective.html#def-error-model)) |
+| objective function `objfn` | [`normL2()`](https://dmodverse.github.io/dMod2/reference/normL2.md), [`constraintL2()`](https://dmodverse.github.io/dMod2/reference/constraintL2.md), [`datapointL2()`](https://dmodverse.github.io/dMod2/reference/datapointL2.md), [`constraintStability()`](https://dmodverse.github.io/dMod2/reference/constraintStability.md) | [\\-2 \log L\\](https://dmodverse.github.io/dMod2/articles/methods-objective.html#def-minus-2-log-l) |
 
-`*` concatenates by the chain rule,
+The operator `*` concatenates two functions by the chain rule,
 
 \\\frac{\partial y}{\partial \theta} = \frac{\partial g}{\partial
 x}\\\frac{\partial x}{\partial p}\\ \frac{\partial p}{\partial
 \theta},\\
 
-each factor exact, the middle one from the [sensitivity
-equations](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#forward-sensitivities);
-`+` adds
+where each factor is exact and the middle one is obtained from the
+[sensitivity
+equations](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#forward-sensitivities).
+The operator `+` adds
 [objectives](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-objective).
-`normL2(data, g*x*pSS*p, e)` is the objective. Inner parameters are the
-symbols of the equations, per condition; outer parameters are those of
-the fit.
+The objective is `normL2(data, g*x*pSS*p, e)`. A condition is one
+experimental setting with separate data and parameter values. Inner
+parameters are the symbols of the equations and are defined per
+condition; outer parameters are the parameters of the fit.
 
-The guide uses the model of Oppelt et al. [\[1\]](#ref-oppelt2018model),
-NFκB signaling in HepG2 cells after TNFα, from the project
+The guide is based on the model of Oppelt et al.
+[\[1\]](#ref-oppelt2018model), which describes NFκB signaling in HepG2
+cells after TNFα stimulation. The model is taken from the project
 [`examples/oppeltNPJSystBiolAppl2018`](https://github.com/dModverse/dMod2/tree/master/examples/oppeltNPJSystBiolAppl2018).
 This chapter follows `model.R`. Multistarts,
 [profiles](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-profile)
 and other expensive results were computed once by the scripts of the
-project and are stored in `results/*.rds`; the chapters load them with
-`stored()`, which warns if a source script changed since.
+project and are stored in `Results/*.rds`; the chapters load them with
+`stored()`, which issues a warning if a source script has been modified
+since.
 
 ``` r
 
 library(dMod2)
 
-# generated sources and shared objects in build/, reused when nothing changed
-dir.create("build", showWarnings = FALSE)
-options(dMod2.outdir = "build", dMod2.cores = detectFreeCores())
+# generated sources and shared objects in wd/, reused when nothing changed
+dir.create("wd", showWarnings = FALSE)
+options(dMod2.outdir = "wd", dMod2.cores = detectFreeCores())
 ```
 
 ## Reaction network
 
-TNFα activates the receptor, the receptor IKK, and IKK phosphorylates
-IκBα and NFκB in their complex. Free NFκB enters the nucleus and induces
-IκBα and A20, the two negative feedbacks.
+TNFα activates the receptor, the receptor activates IKK, and IKK
+phosphorylates IκBα and NFκB in their complex. Free NFκB translocates to
+the nucleus and induces IκBα and A20, which constitute the two negative
+feedbacks.
 
 [`addReaction()`](https://dmodverse.github.io/dMod2/reference/addReaction.md)
 adds a reaction to an `eqnlist`;
 [`assignCompartment()`](https://dmodverse.github.io/dMod2/reference/assignCompartment.md)
-places the nuclear species in the nucleus of relative volume `Vnuc`.
-Rates are concentration rates in the compartment of the educts (of the
-products without net educts):
+assigns the nuclear species to the nucleus of relative volume `Vnuc`.
+Rates are concentration rates in the compartment of the educts, or of
+the products if a reaction has no net educts:
 
 \\\dot x_i = \frac{1}{V_i} \sum_r S\_{ri}\\ V\_{c(r)}\\ v_r(x, p),\\
 
@@ -171,7 +176,7 @@ reactions <- eqnlist() |>
 
 Expressions follow the [expression language of
 cppDE](https://dmodverse.github.io/cppDE/reference/expressions.html);
-factors `eta_` relate two rates.
+the factors `eta_` relate two rates.
 
 ``` r
 
@@ -187,9 +192,9 @@ as.eqnvec(reactions)[c("NfkIkb", "nNfk", "TNF", "TNFR")]
 
 ## Observation functions
 
-Readouts (live-cell imaging, immunoblots) are sums of species with scale
-`s_`, offset `off_` and, for imaging, bleaching rate `tau_`, on the
-natural log scale:
+The readouts (live-cell imaging, immunoblots) are sums of species with a
+scale `s_`, an offset `off_` and, for imaging, a bleaching rate `tau_`.
+They are defined on the natural log scale:
 
 \\y = \log(s\\ x + o) - \tau t .\\
 
@@ -223,9 +228,9 @@ observables <- eqnvec(
 
 ## Error model
 
-Blots have a standard deviation per point in the column `sigma`; imaging
-readouts get an estimated one. Rows with a value in `sigma` ignore the
-error model.
+For blots, the column `sigma` contains a standard deviation per data
+point; for imaging readouts, the standard deviation is estimated. The
+error model is not applied to rows with a value in `sigma`.
 
 ``` r
 
@@ -239,7 +244,7 @@ NFκB and IKK are
 [conserved](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#conserved-quantities),
 so \\f(x, p) = 0\\ determines the [resting
 state](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#def-resting-state)
-only with the totals:
+only in combination with the totals:
 
 ``` r
 
@@ -254,14 +259,14 @@ conservedQuantities(reactions)
 #> [1] "1*NfkIkb+1*NfkpIkb+1*pNfkIkb+1*pNfkpIkb+1*Nfk+1*pNfk+1*Vnuc*pnNfk+1*Vnuc*nNfk+1*Vnuc*nNfkIkb"
 ```
 
-[`Pimpl()`](https://dmodverse.github.io/dMod2/reference/Pimpl.md) solves
-the steady state numerically, with the totals `totalNfk` and `totalIkk`
-as parameters, `TNF` at 0, and exact derivatives of the
+[`Pimpl()`](https://dmodverse.github.io/dMod2/reference/Pimpl.md)
+computes the steady state numerically, with the totals `totalNfk` and
+`totalIkk` as parameters and `TNF` fixed to 0. The derivatives of the
 [root](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#def-root)
-([Methods \> Steady
+are exact ([Methods \> Steady
 states](https://dmodverse.github.io/dMod2/articles/methods-steady-states.md)).
 [`steadyStates()`](https://dmodverse.github.io/dMod2/reference/steadyStates.md)
-is the analytic alternative.
+provides the analytic alternative.
 
 ``` r
 
@@ -273,19 +278,22 @@ pSS <- Pimpl(reactions, modelname = "oppelt_ss", compile = FALSE,
 
 ## Events and switches
 
-An event at time 0 sets `TNF` to `dose_TNF`, 1 under stimulation, 0 in
-the control. Event times and values may be parameters.
-`"piecewise(kon, A > A0, koff)"` switches a rate on a state, with exact
-sensitivities ([cppDE \>
+An event at time 0 sets `TNF` to `dose_TNF`, which is 1 under
+stimulation and 0 in the control. Event times and values may be
+parameters. An expression such as `"piecewise(kon, A > A0, koff)"`
+defines a state-dependent switch of a rate, with exact sensitivities
+([cppDE \>
 Events](https://dmodverse.github.io/cppDE/articles/methods-events.html)).
 
 ## Prediction functions
 
 [`odemodel()`](https://dmodverse.github.io/dMod2/reference/odemodel.md)
-generates C++ code for the ODE and the sensitivity equations,
-[`Xs()`](https://dmodverse.github.io/dMod2/reference/Xs.md) the `prdfn`
-`x`, [`Y()`](https://dmodverse.github.io/dMod2/reference/Y.md) the
-observables `g` and the error model `e`; `compile = FALSE` defers to one
+generates C++ code for the ODE and the sensitivity equations.
+[`Xs()`](https://dmodverse.github.io/dMod2/reference/Xs.md) constructs
+the `prdfn` `x`, and
+[`Y()`](https://dmodverse.github.io/dMod2/reference/Y.md) constructs the
+observables `g` and the error model `e`. With `compile = FALSE`,
+compilation is deferred to a single call of
 [`compile()`](https://dmodverse.github.io/dMod2/reference/compile.md).
 
 ``` r
@@ -300,32 +308,22 @@ e <- Y(errors, g, modelname = "oppelt_err", compile = FALSE)
 
 The backend `"cppDE"` (default) integrates by
 [BDF](https://dmodverse.github.io/cppDE/articles/methods-stepping.html),
-`"Sundials"` uses CVODES, `"deSolve"` deSolve. A step is accepted if the
-error test holds for the local error estimates \\\varepsilon_i\\,
-
-\\\Bigl(\frac1n \sum_i \frac{\varepsilon_i^2}{(\mathrm{atol} +
-\mathrm{rtol}\\\|x_i\|)^2}\Bigr)^{1/2} \le 1 :\\
-
-| option | default | controls |
-|----|----|----|
-| `atol`, `rtol` | `1e-6`, `1e-6` | absolute and relative error per step |
-| `maxsteps` | `1e6` | steps per solve |
-| `maxattempts` | `50` | rejected steps in a row |
-| `hini` | `0` | first step, 0 estimates it |
-| `sensErrCon` | `TRUE` | (`optionsSens` only) sensitivities in the error test |
-
-`model.R` sets `rtol = 1e-8`, `atol = 1e-10`, since log observables
-magnify errors of small states.
+`"Sundials"` uses CVODES, and `"deSolve"` uses deSolve. The tolerances
+`atol` and `rtol` in the `options` of
+[`Xs()`](https://dmodverse.github.io/dMod2/reference/Xs.md) bound the
+local error per step; `model.R` sets `rtol = 1e-8`, `atol = 1e-10`,
+since log observables amplify errors of small states.
 
 ## Experimental data
 
-HepG2 cells without compound: 312 points in two conditions.
+The data set comprises 312 points of HepG2 cells without compound in two
+conditions.
 
 ``` r
 
 # the data set of the publication, values on the natural log scale; the imaging readouts have
 # no standard deviation, the error model supplies one
-raw <- read.csv("data/oppelt2018.csv", skip = 15)
+raw <- read.csv("Data/oppelt2018.csv", skip = 15)
 readouts <- c(
   "nuclear NFkB"       = "nucNFkB",
   "cytoplasmic NFkB"   = "cytNFkB",
@@ -378,7 +376,10 @@ covariates(data)
 
 ``` r
 
-plotData(data, name %in% c("nucNFkB", "cytNFkB", "A20GFP", "IkBa", "pIkBa", "pIKK")) +
+square <- list(ggplot2::scale_x_continuous(breaks = scales::breaks_pretty(n = 3)),
+               ggplot2::theme(aspect.ratio = 1, strip.text = ggplot2::element_text(size = 9),
+                              legend.position = "bottom"))
+plotData(data, name %in% c("nucNFkB", "cytNFkB", "A20GFP", "IkBa", "pIkBa", "pIKK")) + square +
   ggplot2::labs(x = "time [min]", y = "log signal [a.u.]")
 ```
 
@@ -386,16 +387,18 @@ plotData(data, name %in% c("nucNFkB", "cytNFkB", "A20GFP", "IkBa", "pIkBa", "pIK
 
 ## Parameter transformation
 
+The assignments of the `parfn` `p` are constructed by
 [`define()`](https://dmodverse.github.io/dMod2/reference/define.md) and
-[`insert()`](https://dmodverse.github.io/dMod2/reference/define.md)
-build the assignments of the `parfn` `p`:
+[`insert()`](https://dmodverse.github.io/dMod2/reference/define.md):
 
-- `define("x <- x", x = ...)` takes every parameter of `pSS`, `x`, `g`
-  and `e` except the states, whose values come from the steady state;
-- `insert("x <- exp(x)", x = ...)` puts every symbol on the log scale;
+- `define("x <- x", x = ...)` includes every parameter of `pSS`, `x`,
+  `g` and `e` except the states, whose values are determined by the
+  steady state;
+- `insert("x <- exp(x)", x = ...)` transforms every symbol to the log
+  scale;
 - `define("TNF <- 0")` sets TNFα to 0 for the steady state;
-- `branch(covariates(data))` copies the assignments per condition,
-  `define(..., conditionMatch =)` sets the dose.
+- `branch(covariates(data))` replicates the assignments per condition,
+  and `define(..., conditionMatch =)` sets the dose.
 
 ``` r
 
@@ -425,8 +428,8 @@ getEquations(p, conditions = "control")[c("dose_TNF", "TNF")]
 ```
 
 [`compile()`](https://dmodverse.github.io/dMod2/reference/compile.md)
-builds one shared object in `getOption("dMod2.outdir")`, reusing
-unchanged objects.
+builds one shared object in `getOption("dMod2.outdir")`; unchanged
+object files are reused.
 
 ``` r
 
@@ -450,10 +453,10 @@ prior](https://dmodverse.github.io/dMod2/articles/methods-objective.md)).
 [`constraintL2()`](https://dmodverse.github.io/dMod2/reference/constraintL2.md)
 adds a Gaussian
 [prior](https://dmodverse.github.io/dMod2/articles/methods-objective.html#def-prior)
-on the log scale, also the start distribution of
-[Optimization](https://dmodverse.github.io/dMod2/articles/guide-optimization.md):
-mean 0 and standard deviation 4 by default, narrower where the magnitude
-is known:
+on the log scale, which also serves as the start distribution in
+[Optimization](https://dmodverse.github.io/dMod2/articles/guide-optimization.md).
+The default is mean 0 and standard deviation 4; the prior is narrower
+for parameters of known magnitude:
 
 | parameters | mean | sd | reason |
 |----|----|----|----|
@@ -464,10 +467,10 @@ is known:
 | `trigger_iIkk` | \\\log(1/240)\\ | 2 | IKK recovers over hours |
 
 `pSS` also returns unstable roots
-(`controlsPTC = list(stability = FALSE)`);
+(`controlsPTC = list(stability = FALSE)`). The term
 [`constraintStability()`](https://dmodverse.github.io/dMod2/reference/constraintStability.md)
 is zero on a stable resting state and reaches 100 per eigenvalue at the
-stability boundary, and needs `Pimpl(derivMode = "forward-forward")`
+stability boundary. It requires `Pimpl(derivMode = "forward-forward")`
 ([Methods \> Steady
 states](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#stability)).
 
@@ -515,7 +518,7 @@ tolerances <- list(ftol = 1e-4, mtol = 1e-4, gtol = 1e-2)
 
 ## Model evaluation
 
-The best fit of
+The objective is evaluated at the best fit of
 [Optimization](https://dmodverse.github.io/dMod2/articles/guide-optimization.md),
 with the
 [gauge](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-gauge)
@@ -524,7 +527,7 @@ of
 
 ``` r
 
-best <- as.parvec(readRDS("results/fits.rds"))
+best <- as.parvec(readRDS("Results/fits.rds"))
 value <- obj(best, fixed = gauge)
 c(value = value$value, data = attr(value, "data"), prior = attr(value, "prior"))
 #>      value       data      prior 
@@ -533,8 +536,8 @@ max(abs(value$gradient))
 #> [1] 0.00701696
 ```
 
-Prediction and data, with one standard deviation of the error model as a
-band:
+Prediction and data are compared with one standard deviation of the
+error model as a band:
 
 ``` r
 
@@ -542,7 +545,7 @@ times <- seq(0, 360, length.out = 361)
 last <- pmax(with(lbind(data), tapply(time, name, max)), 30)
 plotCombined(prd(times, c(best, gauge), deriv = FALSE), data, time <= last[as.character(name)],
              errfn = e) +
-  ggplot2::facet_wrap(~name, scales = "free", ncol = 4) +
+  ggplot2::facet_wrap(~name, scales = "free", ncol = 4) + square +
   ggplot2::labs(x = "time [min]", y = "log signal [a.u.]")
 ```
 
@@ -570,7 +573,6 @@ Reference:
 [`plotData()`](https://dmodverse.github.io/dMod2/reference/plotData.md),
 [`plotCombined()`](https://dmodverse.github.io/dMod2/reference/plotCombined.md)
 
-[← Get started](https://dmodverse.github.io/dMod2/articles/dMod2.md) \|
 [2. Symmetries
 →](https://dmodverse.github.io/dMod2/articles/guide-symmetries.md)
 

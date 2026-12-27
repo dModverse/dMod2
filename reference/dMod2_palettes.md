@@ -1,10 +1,10 @@
 # Overview of the dMod2 Palettes
 
-One row per palette. Pass any of the names as `palette` to
+One row per palette. The names are the values accepted as `palette` by
 [`dMod2_palette()`](https://dmodverse.github.io/dMod2/reference/dMod2_palette.md),
 [`scale_color_dMod2()`](https://dmodverse.github.io/dMod2/reference/scale_color_dMod2.md),
 [`scale_color_dMod2_c()`](https://dmodverse.github.io/dMod2/reference/scale_color_dMod2_c.md)
-or
+and
 [`scale_color_dMod2_div()`](https://dmodverse.github.io/dMod2/reference/scale_color_dMod2_c.md).
 
 ## Usage

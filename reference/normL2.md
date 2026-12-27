@@ -41,22 +41,22 @@ normL2(
 
   Optional time points at which the prediction is evaluated in addition
   to the data times: a numeric vector for all conditions, which then
-  share one grid, or a list named by condition, which gives each
-  condition a separate grid. The prediction of a condition starts at the
-  first time of the grid, where the initial values take effect, so a
-  single time per condition sets the start of that condition. A model
-  built with `odemodel(..., includeTimeZero = TRUE)`, the default, has 0
-  in every grid and so starts at 0 at the latest. Fixed-time events
-  before the start do not fire. Event times should be included if the
-  model uses events.
+  share one grid, or a list named by condition, which defines a separate
+  grid per condition. The prediction of a condition starts at the first
+  time of the grid, where the initial values apply, so a single time per
+  condition sets the start of that condition. A model built with
+  `odemodel(..., includeTimeZero = TRUE)`, the default, includes 0 in
+  every grid and thus starts at 0 at the latest. Fixed-time events
+  before the start are not executed. Event times should be included if
+  the model uses events.
 
 - attrName:
 
   Character string. The objective value is additionally returned as an
-  attribute of this name, and the sum of squares behind it under `chi2`.
-  Adding objectives pools the terms sharing an `attrName`, so `chi2`
-  stays one number; where two `attrName`s meet it splits into
-  `chi2_<attrName>` per contribution.
+  attribute of this name, and the corresponding sum of squares as
+  `chi2`. In a sum of objectives the terms with the same `attrName` are
+  pooled into a single `chi2`; with different `attrName`s one
+  `chi2_<attrName>` is returned per contribution.
 
 - optBLOQ:
 
@@ -67,25 +67,25 @@ normL2(
 
 - multipleShootingControl:
 
-  `NULL` (default), `TRUE` or a list, which turns on multiple shooting
-  in [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md);
+  `NULL` (default), `TRUE` or a list, which enables multiple shooting in
+  [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md);
   `TRUE` is [`list()`](https://rdrr.io/r/base/list.html), every entry at
-  the default. Can be changed, or switched off with `NULL`, by
-  `controls(obj, "multipleShootingControl") <-`, also on a sum holding
-  the objective. An unknown entry is an error. Entries:
+  the default. Can be changed, or disabled with `NULL`, by
+  `controls(obj, "multipleShootingControl") <-`, also on a sum
+  containing the objective. An unknown entry is an error. Entries:
 
   - `nodes`: `"auto"` (default), `"transitions"`, or node times, a
     numeric vector for all conditions or a list named by condition.
-    `"auto"` cuts segments where they grow, fail or miss their data;
-    `"transitions"` places a node before every fast change of the data
-    and keeps the layout fixed, and without a fast change in the data it
-    is `"auto"`.
+    `"auto"` splits a segment that exceeds `growth` or `misfit` or whose
+    integration fails; `"transitions"` places a node before every fast
+    change of the data with a fixed layout, and is equivalent to
+    `"auto"` without a fast change.
 
   - `growth`: largest spectral radius of a segment's propagation matrix
     that `"auto"` accepts, default `10`.
 
   - `misfit`: root mean square of a segment's weighted residuals above
-    which `"auto"` cuts it, default `3`.
+    which `"auto"` splits it, default `3`.
 
   - `charts`: named character, `"log10"`, `"linear"` or `"angle"` per
     state, the coordinate of the node values. Default `NULL`, all
@@ -97,13 +97,13 @@ normL2(
 
   - `init`: start of the node values, `"data"` (default), `"spline"`,
     `"simulation"`, or a list as `fit$multipleShooting$nodes` returns
-    it, which needs explicit `nodes`.
+    it, which requires explicit `nodes`.
 
-  - `minPoints`: fewest data points either half of a cut segment keeps.
-    Default one more than the number of states.
+  - `minPoints`: minimum number of data points in either half of a split
+    segment. Default one more than the number of states.
 
   - `breaks`: node times at which continuity is not enforced, for all
-    conditions or a list named by condition. Default `NULL`. Needs
+    conditions or a list named by condition. Default `NULL`. Requires
     `hessianMethod = "gn"` in
     [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md).
 
@@ -120,15 +120,15 @@ section Calling a dMod function. It returns an
 [objlist](https://dmodverse.github.io/dMod2/reference/objlist.md) whose
 value is the sum of the weighted squared residuals and, for error models
 and censored data, of the further terms of `-2 log` likelihood. With
-`multipleShootingControl` the objective called as a function is still
-the single-shooting one;
+`multipleShootingControl` a direct call still evaluates the
+single-shooting objective;
 [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md) and
 [`mstrust()`](https://dmodverse.github.io/dMod2/reference/mstrust.md)
 optimize it by multiple shooting, also as a summand.
 
 ## Details
 
-Combine objectives with `+`, see
+Objectives are combined with `+`, see
 [sumobjfn](https://dmodverse.github.io/dMod2/reference/plus-.objfn.md).
 
 A chain `g * x * p` with `x` from
@@ -142,9 +142,9 @@ product of
 [`Pexpl()`](https://dmodverse.github.io/dMod2/reference/Pexpl.md) and
 [`Pimpl()`](https://dmodverse.github.io/dMod2/reference/Pimpl.md)
 transformations or absent is evaluated in C++, in parallel over the
-conditions on `getOption("dMod2.cores")`, to the values and derivatives
-of the evaluation in R. Any other model is evaluated in R, as is every
-model under `options(dMod2.evaluation = "R")`.
+conditions on `getOption("dMod2.cores")` cores, with the same values and
+derivatives as the evaluation in R. Any other model is evaluated in R,
+as is every model under `options(dMod2.evaluation = "R")`.
 
 ## Calling a dMod function
 
@@ -168,9 +168,9 @@ by name:
 
 `pars` is a named numeric vector. If it has a `deriv` attribute, as the
 output of a parameter transformation does, the derivatives are taken
-with respect to the parameters behind it. A composition is called
-according to the resulting class: `g * x * p` is a prediction function,
-`(g * x * p)(times, pars)`.
+with respect to the parameters of that attribute. A composition is
+called according to the resulting class: `g * x * p` is a prediction
+function, `(g * x * p)(times, pars)`.
 
 The other arguments are named:
 
@@ -194,11 +194,11 @@ The other arguments are named:
 - `sweep`: objective functions only. `"forward"` (default) propagates
   the sensitivities through the chain; `"reverse"` computes the gradient
   in one backward pass, whose cost does not grow with the number of
-  parameters. `"reverse"` needs every function of the chain built with
-  `derivMode = "reverse"`, and with `"forward-reverse"` for
+  parameters. `"reverse"` requires every function of the chain to be
+  built with `derivMode = "reverse"`, and with `"forward-reverse"` for
   `deriv2 = TRUE`.
 
-- `conditions`: character vector, the conditions to evaluate. Default
+- `conditions`: character vector, the conditions to evaluate. Default:
   all conditions of the function.
 
 - `env`: environment for intermediate results. Default `NULL`, a new
@@ -209,8 +209,8 @@ The other arguments are named:
   Default `getOption("dMod2.cores", 1L)`.
 
 Prediction, observation and parameter functions accept `hessian` and
-`sweep` and ignore them. With `deriv = TRUE` an objective function
-returns this Hessian:
+`sweep` without effect. With `deriv = TRUE`, the Hessian returned by an
+objective function is:
 
 |             |                |                      |                      |
 |-------------|----------------|----------------------|----------------------|
@@ -224,7 +224,7 @@ returns this Hessian:
 `hessian = "sparse"` returns the Gauss-Newton Hessian of the forward
 sweep as a sparse `Matrix`, assembled from the blocks of the conditions;
 [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md)
-factorizes it where the argument `sparse` takes the sparse path, and
+factorizes it where the argument `sparse` selects the sparse path, and
 [`vcov()`](https://dmodverse.github.io/dMod2/reference/vcov.objlist.md)
 solves it for the columns of `which`.
 
@@ -232,11 +232,11 @@ solves it for the columns of `which`.
 the forward sweep, the expected (Fisher) information of the likelihood:
 `2 / sigma^2` in the prediction and `4 / sigma^2` in sigma per data
 point, positive semidefinite also where an error model depends on the
-parameters. The Gauss-Newton Hessian keeps the exact curvature of the
-loss in the prediction and sigma, which is indefinite there and shows
-the optimizer a saddle.
+parameters. The Gauss-Newton Hessian contains the exact curvature of the
+loss in the prediction and sigma, which is indefinite in this case and
+exposes saddle points to the optimizer.
 
-With `deriv = FALSE` it returns the value alone.
+With `deriv = FALSE`, an objective function returns the value only.
 
 ## See also
 

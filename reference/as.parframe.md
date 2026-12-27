@@ -35,11 +35,11 @@ Object of class
 [parframe](https://dmodverse.github.io/dMod2/reference/parframe.md). For
 a `parlist`, the meta-information columns are `index`, `value`,
 `converged` and `iterations`, plus the termination and evaluation counts
-and the wall time `elapsed` the fits report. Fits of
+and the wall time `elapsed` reported by the fits. Fits of
 [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md) with
 several `phases` add one column `iterations.<phase>` per phase, the
 iterations summed over the runs of that phase. The attribute `"run"` of
-the parlist is kept.
+the parlist is preserved.
 
 ## See also
 

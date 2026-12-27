@@ -1,24 +1,27 @@
 # Mixed-effects fit by marginal maximum likelihood
 
-Fits a mixed-effects model: the random effects that
+Fits a mixed-effects model: the random effects introduced into the
+parameter transformation by
 [`insert()`](https://dmodverse.github.io/dMod2/reference/define.md) with
-effect formulas put into the parameter transformation are integrated
-out, and the fixed parameters and the hyperparameters of the random
-effects are estimated by maximizing the marginal likelihood.
+effect formulas are integrated out, and the fixed parameters and the
+hyperparameters of the random effects are estimated by maximizing the
+marginal likelihood.
 
 A group, a level of the grouping of a random term such as a patient or a
-cell line, may own several conditions, which share the random effects of
-the group. Normal, spike-and-slab and Dirichlet-process random effects
-of one grouping may be combined. Random terms over several groupings,
-nested or crossed, are normal and integrated per connected component of
-the conditions.
+cell line, may comprise several conditions, which share the random
+effects of the group. Normal, spike-and-slab and Dirichlet-process
+random effects of one grouping may be combined. Random terms over
+several groupings, nested or crossed, are normal and integrated per
+connected component of the conditions. Nested groupings, such as
+occasions within subjects, `(1 | ID) + (1 | ID:OCC)`, are fitted by
+every method, crossed ones by `"focei"`.
 
 Methods:
 
 - `"focei"`:
 
   Laplace approximation at the conditional modes with the exact
-  derivative of the volume term. The default, and the method for several
+  derivative of the volume term. The default, and the method for crossed
   groupings; also for spike-and-slab and Dirichlet-process random
   effects (at most 14 groups).
 
@@ -31,15 +34,16 @@ Methods:
 - `"laplaceEM"`:
 
   ECM on the Laplace approximation with the covariance-corrected update
-  of `Omega`.
+  of `Omega`; -2 log L at the estimate is the adaptive quadrature, with
+  `tol`, `maxLevel`, `maxNodes` and `pruneTol` of `control$quadrature`.
 
 - `"saem"`:
 
   stochastic-approximation EM, also for spike-and-slab and
   Dirichlet-process random effects; section SAEM. With many structural
-  parameters and sparse random effects it does not find the optimum from
-  random starts reliably; start it from a `"focei"` fit,
-  `em(obj, random, fit, method = "saem")`, to check that fit without the
+  parameters and sparse random effects convergence to the optimum from
+  random starts is not reliable; a start from a `"focei"` fit,
+  `em(obj, random, fit, method = "saem")`, verifies that fit without the
   Laplace approximation.
 
 ## Usage
@@ -52,7 +56,7 @@ em(
   fixed = NULL,
   method = c("focei", "quadrature", "laplaceEM", "saem"),
   control = list(),
-  cores = 1L,
+  cores = getOption("dMod2.cores", 1L),
   verbose = TRUE,
   sparse = "auto"
 )
@@ -75,19 +79,19 @@ em(
 
 - init:
 
-  Named numeric start with the parameters of `obj` that are neither
+  Named numeric start values of the parameters of `obj` that are neither
   random effects nor created by the effect formulas (those start at 0).
-  It may also set those and the hyperparameters: `omega_<a>_<a>`, the
-  log of the diagonal entry of the Cholesky factor of `Omega` (the log
-  standard deviation of an uncorrelated random effect), and
-  `omega_<a>_<b>`, the entry in row `a` and column `b` below the
-  diagonal, with `a` and `b` the stems of the random effects without
-  `eta_`, as in `omega_cl_cl`; `prob_*` and `tau_*` (spike and slab),
-  `concentration_*` and `tau_*` (Dirichlet process), named
+  Start values may also be given for those and for the hyperparameters:
+  `omega_<a>_<a>`, the log of the diagonal entry of the Cholesky factor
+  of `Omega` (the log standard deviation of an uncorrelated random
+  effect), and `omega_<a>_<b>`, the entry in row `a` and column `b`
+  below the diagonal, with `a` and `b` the stems of the random effects
+  without `eta_`, as in `omega_cl_cl`; `prob_*` and `tau_*` (spike and
+  slab), `concentration_*` and `tau_*` (Dirichlet process), named
   `<kind>_<grouping>` and numbered `_1`, `_2`, ... where a grouping has
-  several blocks. An `em` fit as `init` gives the start: the estimates,
-  `fixed` values and random effects of that fit, without those it set to
-  0, and with sparse random effects the inner modes.
+  several blocks. An `em` fit as `init` supplies the start: the
+  estimates, `fixed` values and random effects of that fit, except those
+  set to 0, and with sparse random effects the inner modes.
 
 - fixed:
 
@@ -108,40 +112,43 @@ em(
 
   `inner`
 
-  :   `"nested"` (default) solves the modes at every evaluation of the
-      outer search; `"sqp"` takes `sqpIterlim` iterations of the inner
-      search from the modes predicted along d eta / d theta, with value
-      and gradient corrected to first order for the eta gradient left
-      over, until the outer search stops, and then goes on nested from
-      there, so that the estimates are those of the nested search.
-      Applies to FOCEI and to spike-and-slab and Dirichlet-process
-      random effects.
+  :   `"nested"` (default) computes the modes at every evaluation of the
+      outer search; `"sqp"` performs `sqpIterlim` iterations of the
+      inner search from the modes predicted along d eta / d theta, with
+      value and gradient corrected to first order for the remaining eta
+      gradient, until the outer search stops, and then continues with
+      the nested search, so that the estimates are those of the nested
+      search. Applies to FOCEI and to spike-and-slab and
+      Dirichlet-process random effects.
 
   `innerControl`
 
   :   the trust region of the modes: `rinit` and `rmax`, the initial and
-      largest radius (default 1 and 10); `iterlim`, default 30 and over
-      several groupings 100; `steptol`, default 1e-8, the Newton step at
-      which it stops; `mtol`, default 1e-12, the predicted change of -2
-      log L, relative to -2 log L, at which a step on the boundary of
-      the region stops it; `eigenFloorRelative`, default 1e-10, the
-      floor of the eigenvalues of the inner Hessian relative to their
-      mean (one grouping); `sqpIterlim`, default 2, the inner iterations
-      per evaluation with `inner = "sqp"`. With spike-and-slab and
-      Dirichlet-process random effects only `sqpIterlim` applies. Other
-      entries are an error.
+      largest radius (default 1 and 10); `iterlim`, default 1000, a
+      bound attained only where the search of a group does not converge;
+      `steptol`, default 1e-8, the Newton step at which the search
+      stops; `mtol`, default 1e-12, the predicted change of -2 log L,
+      relative to -2 log L, at which a step on the boundary of the
+      region terminates the search; `eigenFloorRelative`, default 1e-10,
+      the floor of the eigenvalues of the inner Hessian relative to
+      their mean (one grouping); `sqpIterlim`, default 2, the inner
+      iterations per evaluation with `inner = "sqp"`. With
+      spike-and-slab and Dirichlet-process random effects only
+      `sqpIterlim` applies. Other entries are an error.
 
   `trustControl`
 
-  :   the outer trust region; it stops where the predicted change of -2
-      log L is below `mtol`, default 1e-5. Takes `ftol`, `mtol`, `gtol`
-      and `xtol` flat or in `tolControl`. With random effects over
-      several groupings the outer search is
+  :   the outer trust region; the search stops where the predicted
+      change of -2 log L is below `mtol`, default 1e-5. A run of FOCEI
+      of one grouping that stagnates counts as converged where the full
+      Newton step predicts at most `sqrt(mtol)`. Accepts `ftol`, `mtol`,
+      `gtol` and `xtol` flat or in `tolControl`. With random effects
+      over several groupings the outer search is
       [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md),
       and every argument of
       [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md)
-      passes, `hessianMethod`, `phases` and `qnControl` included; FOCEI
-      of one grouping reads `rinit`, `rmax`, `iterlim`, `ftol` and
+      is accepted, including `hessianMethod`, `phases` and `qnControl`;
+      FOCEI of one grouping uses `rinit`, `rmax`, `iterlim`, `ftol` and
       `mtol`. Other entries are an error.
 
   `secondOrderCorrection`
@@ -150,21 +157,27 @@ em(
 
   `derivMode`
 
-  :   how FOCEI gets the second derivatives of the volume term:
+  :   computation of the second derivatives of the volume term in FOCEI:
       `"forward-reverse"` (default), sweeps for models built with
       `derivMode = c("reverse", "forward-reverse")`, or
       `"forward-forward"`, the second-order sensitivities of models
-      built with `derivMode = "forward-forward"`. Without the mode asked
-      for the fit takes the other, with a message.
+      built with `derivMode = "forward-forward"`. If the model lacks the
+      requested mode, the other one is used, with a message. Quadrature,
+      SAEM and Laplace-EM use the same modes for the Hessian of the data
+      at the nodes; by default `"forward-reverse"` for four or more
+      parameters that affect the states and are not mu-referenced,
+      `"forward-forward"` for fewer, and Gauss-Newton where the model
+      has neither.
 
   `boundary`
 
-  :   the largest rise of -2 log L at which a variance is set to 0,
+  :   the largest increase of -2 log L at which a variance is set to 0,
       default 0.1, `FALSE` for none. With one grouping and several
-      blocks, a normal random effect that forms a block alone and whose
-      standard deviation ends below 0.1 is dropped and the fit repeated
-      from the estimates; where -2 log L rises by at most `boundary`,
-      that fit is returned and names the hyperparameter in `boundary`.
+      blocks, a normal random effect that alone forms a block and whose
+      estimated standard deviation is below 0.1 is removed and the fit
+      repeated from the estimates; where -2 log L increases by at most
+      `boundary`, that fit is returned, with the hyperparameter named in
+      `boundary`.
 
   `quadrature`, `saem`, `sparseFit`
 
@@ -173,8 +186,8 @@ em(
 
 - cores:
 
-  Number of cores over the groups and conditions inside the fit; with 1
-  (default) no threads are started.
+  Number of cores over the groups and conditions inside the fit, by
+  default the option `dMod2.cores`; with 1 no threads are started.
 
 - verbose:
 
@@ -197,7 +210,7 @@ An object of class `em` with, among others:
   the estimates, -2 log L of the marginal likelihood with gradient and
   Hessian (a sparse `Matrix` on the sparse path, `NULL` with
   spike-and-slab or Dirichlet-process random effects); on the sparse
-  path `lowrank`, the part of the Hessian kept apart (see
+  path `lowrank`, the part of the Hessian stored separately (see
   [`objlist()`](https://dmodverse.github.io/dMod2/reference/objlist.md)).
 
 - `information`:
@@ -237,8 +250,9 @@ An object of class `em` with, among others:
   per group the modes with conditional standard errors; for
   spike-and-slab and Dirichlet-process random effects also the cluster,
   0 for the population value, and the posterior probability `p0` of a
-  deviation of 0; a column `data` where a sparse random effect reaches
-  no data of the group; such an effect rests at 0 with the prior.
+  deviation of 0; a column `data` where a sparse random effect does not
+  affect any data of the group; such an effect remains at 0 with the
+  prior.
 
 - `slab`:
 
@@ -250,7 +264,7 @@ An object of class `em` with, among others:
 - `hyperprior`:
 
   with a scale prior on `tau`, -2 log of the prior density at the
-  estimate, which `value` holds as well.
+  estimate, which is also included in `value`.
 
 - `valueSE`:
 
@@ -258,7 +272,7 @@ An object of class `em` with, among others:
 
 - `coupling`:
 
-  `"expectationConsistent"` where a group needed it, else `NULL`.
+  `"expectationConsistent"` where a group required it, otherwise `NULL`.
 
 - `phases`:
 
@@ -307,57 +321,79 @@ frozen in `phi = X beta + eta`. Entries of `control$quadrature`:
   over the groups. Each group starts from the Smolyak grid of the stage
   and the grid of the last rebuild, and refines it dimension-adaptively
   (Gerstner and Griebel 2003): the forward neighbors of the grid are
-  evaluated, their change of -2 log L is the error, and the neighbor of
-  largest change joins the grid until the error is within `tol / G`. A
-  grid therefore refines only the directions in which the integrand
-  departs from the Gaussian at the mode. Where the next refinement
-  exceeds `maxNodes`, the evaluated neighbors join the grid and their
-  change is the estimate. `Inf` keeps the grids of the stages.
+  evaluated, the sum of their absolute changes of -2 log L is the error,
+  and the neighbor of largest change is added to the grid until the
+  error is within `tol / G`. A grid therefore refines only the
+  directions in which the integrand departs from the Gaussian of the
+  grid. Where the next refinement exceeds `maxNodes`, the evaluated
+  neighbors are added to the grid and their change is the error
+  estimate. With `Inf` the grids of the stages are not refined. Gradient
+  and Hessian at the estimate, and with them the standard errors, are
+  computed on grids with a tenth of `tol`.
 
 - `levels`:
 
   the stages, default `K + 1` with `K` the number of random effects of a
-  group; level `K + s` integrates polynomials of total degree `2 s + 1`
-  exactly.
+  group, with nested groupings of the subject and all occasions, so that
+  `K` differs between subjects; level `K + s` integrates polynomials of
+  total degree `2 s + 1` exactly.
 
 - `maxLevel`, `maxNodes`:
 
   highest level, default `K + 8`, and the largest number of evaluated
   nodes per group, default 1000; the level of an adaptive grid is that
-  of the smallest Smolyak grid holding it. A group whose error exceeds
-  `tol / G` at the highest level within both is capped. Column `capped`
-  of `stageTrace` counts the capped groups; attribute `"levels"` of
-  `stageTrace` and the `certificate` list level, level error and cap per
-  group.
+  of the smallest Smolyak grid containing it. A group whose error
+  exceeds `tol / G` at the highest level within both is capped. Column
+  `capped` of `stageTrace` counts the capped groups; attribute
+  `"levels"` of `stageTrace` and the `certificate` list level, level
+  error and cap per group.
 
 - `tolDecrement`:
 
-  a stage ends when a Newton step on the rebuilt nodes would lower -2
+  a stage ends when a Newton step on the rebuilt nodes would decrease -2
   log L by less than this, default 1e-4 (`stopReason` `"decrement"`), or
-  when -2 log L rose after a step on nodes of unchanged levels, so the
-  step lies below what the levels resolve (`"resolution"`). `converged`
-  means stationary at the levels reached, capped ones included; the fit
-  returns the iterate of lowest -2 log L on the highest levels.
+  when -2 log L increased after a step on nodes of unchanged levels
+  whose predicted decrease lies within the level error and within the
+  difference between the frozen and the rebuilt nodes (`"resolution"`);
+  after a step with a larger predicted decrease the step is halved.
+  `converged` means stationary at the levels reached, capped ones
+  included; the fit returns the iterate of lowest -2 log L on the
+  highest levels.
 
 - `maxECMPerStage`, `cm1Control`, `maxCm1Iter`:
 
-  rebuilds per stage (default 10, `stopReason` `"iterlim"` where they
-  run out),
+  rebuilds per stage (default 10, `stopReason` `"iterlim"` where this
+  limit is reached),
   [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md)
   settings and iterations of a step (default 30).
+
+- `maxRecenter`:
+
+  shifts of a grid from the mode to the posterior mean and covariance
+  computed on that grid, repeated until they agree with the grid,
+  default 5; methods article, section Quadrature.
 
 - `pruneTol`:
 
   nodes whose weight lies this much in log below the largest are
-  dropped, default `Inf`.
+  discarded, default `Inf`.
+
+- `hessian`:
+
+  `FALSE` omits the Hessian at the estimate of `"quadrature"`, `"saem"`
+  and `"laplaceEM"`, which requires the second derivatives at every
+  node; the fit then has no standard errors.
+  [`msem()`](https://dmodverse.github.io/dMod2/reference/msem.md) fits
+  every start without it and computes it for the best fit.
 
 - `certificate`:
 
   `FALSE`, or a list of `points` (default 256) and `seed` (default 1):
-  importance sampling at the estimate from a t5 proposal at the mode of
-  each group. A group is flagged where the two -2 log L differ by more
-  than three standard errors plus the error the level of the group
-  allows, or the Pareto shape of the weights exceeds 0.7.
+  importance sampling at the estimate from a t5 proposal at the center
+  and covariance of the grid of each group. A group is flagged where the
+  two -2 log L differ by more than three standard errors plus the error
+  the level of the group allows, or the Pareto shape of the weights
+  exceeds 0.7.
 
 - `epsECM`, `maxECM`:
 
@@ -366,11 +402,15 @@ frozen in `phi = X beta + eta`. Entries of `control$quadrature`:
 
 ## SAEM
 
-Metropolis draws of the random effects by random-walk and independence
-proposals at the conditional modes, Robbins-Monro averages of their
-sufficient statistics, the mu-referenced fixed effects and `Omega` in
-closed form, the other parameters by Newton steps on averaged quadratic
-models. Entries of `control$saem`:
+The random effects are drawn by Metropolis steps with random-walk and
+independence proposals, the latter Cauchy at the conditional modes. The
+mu-referenced fixed effects and `Omega` are computed in closed form from
+Robbins-Monro averages of the sufficient statistics, the other
+parameters by Newton steps on averaged quadratic models. With normal
+random effects alone, the draws after `2 * window` averaging iterations
+are performed at fixed parameters and yield the score of the marginal
+likelihood; a Newton step with the quadrature Hessian updates the
+parameters where the score is significant. Entries of `control$saem`:
 
 - `nBurnin`, `nEM`:
 
@@ -380,7 +420,9 @@ models. Entries of `control$saem`:
 - `nMcmc`, `nLaplace`:
 
   random-walk and independence steps per iteration, default 3 each;
-  `nLaplace` with normal random effects alone.
+  `nLaplace` with normal random effects alone. With nested groupings the
+  random-walk steps cycle through the groupings, at least once each,
+  with acceptance per group of the grouping.
 
 - `laplaceEvery`, `laplaceScale`:
 
@@ -392,8 +434,11 @@ models. Entries of `control$saem`:
 
   the burn-in ends when no parameter has a significant slope over the
   last `window` iterations (default 25), the averaging when the expected
-  rise of -2 log L from the Monte Carlo error is below `mcTol` (default
-  0.05).
+  increase of -2 log L from the Monte Carlo error is below `mcTol`
+  (default 0.05), the draws span at least 50 autocorrelation times, the
+  last Newton step decreases -2 log L by at most `4 * mcTol` and the
+  Hessian is positive definite; `converged` reports whether these
+  criteria are satisfied within `nEM`.
 
 - `particles`:
 
@@ -418,48 +463,49 @@ models. Entries of `control$saem`:
 
 - `integral`:
 
-  `"importance"` takes -2 log L by importance sampling over the
+  `"importance"` computes -2 log L by importance sampling over the
   partitions also where Dirichlet-process random effects beside
   spike-and-slab ones allow the exact sum.
 
 With normal random effects alone, -2 log L at the estimate is the
-quadrature of level `K + 2`, and `maxLevel`, `maxNodes` and `pruneTol`
-of `control$quadrature` apply to it. With spike-and-slab or
-Dirichlet-process random effects the averaging runs `nEM` iterations. A
-sweep of Metropolis-Hastings moves visits every indicator of a group
-once, in random order and for all groups at once, with the slab value
-integrated out: the other slab values of the group follow along the
-regression of the local quadratic model of the data, the slab mass on
-that line is a Gauss-Hermite sum with the exact model at the nodes, and
-the proposal draws the indicator from the resulting conditional
-inclusion probability and the slab value from the local Gaussian; the
-independence Metropolis-Hastings step keeps the posterior exact. `nMcmc`
-random-walk steps move the slab values of every group jointly. `prob`
-and `tau` follow in closed form from the averaged conditional inclusion
-probabilities and slab second moments of the sweeps, not from the drawn
-indicators; an estimated `tau` starts at least at the largest group mode
-under the slab alone. An `em` fit as `init` starts the chain at the
-selected random effects of that fit instead, the way to check a FOCEI
-optimum by SAEM. The acceptance rates of births, deaths and random-walk
-steps per iteration are columns of `stageTrace`. A Gibbs sweep draws the
-clusters of the Dirichlet-process random effects (Neal 2000, algorithm
-8). The reported clusters are the most frequent partition of the late
-draws, a spike-and-slab random effect is selected where the mean
-conditional inclusion probability of the late sweeps is above 1/2, `p0`
-one minus that mean. -2 log L is that of `method = "focei"` at the
-estimate; with Dirichlet-process random effects alone, or beside
-spike-and-slab ones on more than 14 groups, by importance sampling over
-the partitions, with `valueSE`.
+adaptive quadrature, and `tol`, `maxLevel`, `maxNodes`, `pruneTol` and
+`hessian` of `control$quadrature` apply to it. With spike-and-slab or
+Dirichlet-process random effects the averaging comprises `nEM`
+iterations. A sweep of Metropolis-Hastings moves visits every indicator
+of a group once, in random order and for all groups at once, with the
+slab value integrated out: the other slab values of the group follow
+along the regression of the local quadratic model of the data, the slab
+mass on that line is a Gauss-Hermite sum with the exact model at the
+nodes, and the proposal draws the indicator from the resulting
+conditional inclusion probability and the slab value from the local
+Gaussian; the independence Metropolis-Hastings step preserves the exact
+posterior. `nMcmc` random-walk steps update the slab values of every
+group jointly. `prob` and `tau` are computed in closed form from the
+averaged conditional inclusion probabilities and slab second moments of
+the sweeps, not from the drawn indicators; the start value of an
+estimated `tau` is at least the largest group mode under the slab alone.
+An `em` fit as `init` starts the chain at the selected random effects of
+that fit instead, which verifies a FOCEI optimum by SAEM. The acceptance
+rates of births, deaths and random-walk steps per iteration are columns
+of `stageTrace`. A Gibbs sweep draws the clusters of the
+Dirichlet-process random effects (Neal 2000, algorithm 8). The reported
+clusters are the most frequent partition of the late draws, a
+spike-and-slab random effect is selected where the mean conditional
+inclusion probability of the late sweeps is above 1/2, `p0` one minus
+that mean. -2 log L is that of `method = "focei"` at the estimate; with
+Dirichlet-process random effects alone, or beside spike-and-slab ones on
+more than 14 groups, by importance sampling over the partitions, with
+`valueSE`.
 
 ## Sparse random effects
 
 With spike-and-slab random effects of the default `spike = 0, mean = 0`
-or Dirichlet-process random effects, `method = "focei"` moves the
-parameters and hyperparameters in one trust region. The integral of a
-group is exact where the data couple none of the factors and the sum
+or Dirichlet-process random effects, `method = "focei"` optimizes the
+parameters and hyperparameters jointly in one trust region. The integral
+of a group is exact where the data do not couple the factors and the sum
 over the subsets of the spike-and-slab random effects of the group stays
-within a budget of nodes; else it is the expectation consistent (EC)
-approximation, and a trial point at which EC does not converge is a
+within a budget of nodes; otherwise it is the expectation consistent
+(EC) approximation, and a trial point at which EC does not converge is a
 failed evaluation. Entries of `control$sparseFit`:
 
 - `maxOuter`:
@@ -469,8 +515,8 @@ failed evaluation. Entries of `control$sparseFit`:
 - `trustControl`:
 
   the [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md)
-  settings of the outer search. The modes are found as by FOCEI, by the
-  group kernel, where the Gauss-Newton step is below 1e-8; of
+  settings of the outer search. The modes are computed as in FOCEI, by
+  the group kernel, until the Gauss-Newton step is below 1e-8; of
   `control$innerControl` only `sqpIterlim` applies.
 
 - `burnin`, `phases`, `termBudget`, `ec`:
@@ -482,50 +528,53 @@ with a hyperprior
 ([`betaPrior()`](https://dmodverse.github.io/dMod2/reference/betaPrior.md)),
 see
 [`spikeSlab()`](https://dmodverse.github.io/dMod2/reference/normal.md),
-take a separate path of `method = "focei"`, beside normal random effects
-of the same grouping but no Dirichlet-process ones. The integral of a
-group is the sum over all subsets of the spike-and-slab random effects,
-each subset a Laplace integral over the normal random effects and the
-slab ones of the subset at the inner mode, the other random effects at
-the spike; `spike = -Inf` switches the parameter off. The fixed effects
-and hyperparameters follow by EM: `prob` is the mean inclusion
-probability, `tau^2` the mean squared deviation from `mean` under the
-slab, and the fixed effects minimize the data term plus slab prior
-summed over the subsets with their weights, jointly with the subset
-modes; the log determinant of the Laplace integral enters the weights
-only; Omega is the mean of the posterior second moments of the normal
-random effects, restricted to the block structure. The `p0` column of
-the random table is the posterior probability of the spike.
+are handled by a separate path of `method = "focei"`, in combination
+with normal random effects of the same grouping but not with
+Dirichlet-process ones. The integral of a group is the sum over all
+subsets of the spike-and-slab random effects, each subset a Laplace
+integral over the normal random effects and the slab ones of the subset
+at the inner mode, the other random effects at the spike; `spike = -Inf`
+switches the parameter off. The fixed effects and hyperparameters are
+estimated by EM: `prob` is the mean inclusion probability, `tau^2` the
+mean squared deviation from `mean` under the slab, and the fixed effects
+minimize the data term plus slab prior summed over the subsets with
+their weights, jointly with the subset modes; the log determinant of the
+Laplace integral enters the weights only; Omega is the mean of the
+posterior second moments of the normal random effects, restricted to the
+block structure. The `p0` column of the random table is the posterior
+probability of the spike.
 
-`method = "saem"` draws them by the moves of section SAEM: a spike at
-`-Inf` leaves the other slab values as they are, and a move into the
-slab proposes from the Laplace approximation of the coordinate given the
-others, by Newton steps on the model. The reported -2 log L is the sum
-over subsets of `method = "focei"` at the estimate; Dirichlet-process
-random effects beside are refused.
+`method = "saem"` draws these random effects by the moves of section
+SAEM: a spike at `-Inf` leaves the other slab values unchanged, and a
+move into the slab proposes from the Laplace approximation of the
+coordinate given the others, by Newton steps on the model. The reported
+-2 log L is the sum over subsets of `method = "focei"` at the estimate;
+a combination with Dirichlet-process random effects is refused.
 
-`method = "quadrature"` takes the same path for every model with
+`method = "quadrature"` follows the same path for every model with
 spike-and-slab random effects, the default `spike = 0` included, after
-EM on the Laplace integrals to their fixed point. Every subset of
-Laplace weight above 1e-8 of the largest is integrated on a
-dimension-adaptive sparse grid around the inner mode as in section
-Quadrature; a group has `control$quadrature$tol / G` (default 0.1 / G),
-a subset of relative weight \\w\\ the share \\1 / w\\ of it, so that
-light subsets stay on the first grid; the other subsets keep the Laplace
-value. Then every parameter, the Cholesky parameters of Omega and the
-estimated `prob` and `tau` included, moves by trust steps on the frozen
-nodes, which are rebuilt after each step until a Newton step would lower
--2 log L by less than `tolDecrement` (`stopReason` `"decrement"`). Of
-`control$quadrature` this path reads `tol`, `maxLevel` and `maxNodes`
-(per subset), `tolDecrement`, `maxECMPerStage`, `cm1Control` and
-`maxCm1Iter`.
+EM on the Laplace integrals has converged to the fixed point. Every
+subset of Laplace weight above 1e-8 of the largest is integrated on a
+dimension-adaptive sparse grid from the inner mode, recentered at the
+posterior moments, as in section Quadrature; the tolerance is
+`control$quadrature$tol / G` (default 0.1 / G) for a group and \\1 / w\\
+times that value for a subset of relative weight \\w\\, so that subsets
+of low weight remain on the first grid; the other subsets retain the
+Laplace value. Then every parameter, the Cholesky parameters of Omega
+and the estimated `prob` and `tau` included, is updated by trust steps
+on the frozen nodes, which are rebuilt after each step until a Newton
+step would decrease -2 log L by less than `tolDecrement` (`stopReason`
+`"decrement"`). Of `control$quadrature` this path uses `tol`,
+`maxLevel`, `maxNodes` and `maxRecenter` (per subset), `tolDecrement`,
+`maxECMPerStage`, `cm1Control` and `maxCm1Iter`.
 
 `phases` lists the approximations of the sum over subsets in the order
-they run, each from the estimates and inner modes of the phase before: a
-character vector, or a named list whose entries set `maxECM`, the ECM
-iterations (default 200), and `epsECM`, the largest change of an
-estimate at which the phase ends (default 1e-2, in the last phase 1e-6).
-Each name at most once; default `c("meanfield", "ec", "exact")`:
+of execution, each started from the estimates and inner modes of the
+preceding phase: a character vector, or a named list whose entries set
+`maxECM`, the ECM iterations (default 200), and `epsECM`, the largest
+change of an estimate at which the phase ends (default 1e-2, in the last
+phase 1e-6). Each name may occur at most once; default
+`c("meanfield", "ec", "exact")`:
 
 - `"meanfield"`:
 
@@ -545,9 +594,9 @@ Each name at most once; default `c("meanfield", "ec", "exact")`:
   ends with phase `"ec"`; without it, an error.
 
 `burnin` fits the fixed effects first, with `prob`, `tau` and `Omega`
-held, in one trust region at the joint mode of a start subset of the
-spike-and-slab random effects in the slab, the prior densities as
-penalty; the others stay at the spike. `FALSE` (default) no burn-in,
+held fixed, in one trust region at the joint mode of a start subset of
+the spike-and-slab random effects in the slab, the prior densities as
+penalty; the others remain at the spike. `FALSE` (default) no burn-in,
 `TRUE` the defaults, or a list of `start`, `"random"` (default, each in
 the slab with probability `prob`, drawn from the random number stream),
 `"spike"`, `"slab"` or the names of the random effects in the slab, and
@@ -559,14 +608,15 @@ EC is the expectation consistent approximation in a coordinate in which
 the spike is 0: the rate \\b^\eta\\ for `spike = -Inf`, where the slab
 is log-normal, and \\\eta\\ minus the spike else. The data term is a
 Gaussian in that coordinate, expanded first at the mode with the random
-effects of inclusion above 1/2 of the step before in the slab (at the
-first step every one), and again at the EC mean until it is stable;
-normal random effects enter it exactly, without sites. These groups take
-the subset of inclusion probability above 1/2 for the fixed effects.
-Entries of `control$sparseFit$ec`: `nodes` of the Gauss-Hermite rule of
-the log-normal slab (40), `maxSweeps` (500) and `tolSweep` (1e-5, the
-change of the marginal means in standard deviations), `maxRelinearize`
-(30) and `tolRelinearize` (1e-4, relative).
+effects of inclusion above 1/2 in the preceding step in the slab (all of
+them in the first step), and then repeatedly at the EC mean until the
+expansion is stable; normal random effects enter it exactly, without
+sites. For these groups the update of the fixed effects is based on the
+subset of inclusion probability above 1/2. Entries of
+`control$sparseFit$ec`: `nodes` of the Gauss-Hermite rule of the
+log-normal slab (40), `maxSweeps` (500) and `tolSweep` (1e-5, the change
+of the marginal means in standard deviations), `maxRelinearize` (30) and
+`tolRelinearize` (1e-4, relative).
 
 ## See also
 
@@ -599,10 +649,10 @@ x <- Xt()
 g <- Y(c(y = "amt * Ka / (V * Ka - Cl) * (exp(-Cl / V * time) - exp(-Ka * time))"),
        states = "time", modelname = "theoph_obs", compile = FALSE, derivMode = dm,
        outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/theoph_obs.cpp
+#> Overwriting: /tmp/RtmplzC3eK/theoph_obs.cpp
 err <- Y(c(y = "sigma_add"), g, attachInput = FALSE, modelname = "theoph_err", compile = FALSE,
          derivMode = dm, outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/theoph_err.cpp
+#> Overwriting: /tmp/RtmplzC3eK/theoph_err.cpp
 ## one condition per subject with the subject dose; the effect formula replaces each log parameter
 ## by an intercept plus a random effect per subject
 doses <- tapply(th$Dose * th$Wt, th$Subject, `[`, 1)[subjects]
@@ -672,7 +722,7 @@ fitQ <- em(obj, randomEffects(p), init = fit, method = "quadrature", verbose = F
 fitS <- em(obj, randomEffects(p), init = init, method = "saem", verbose = FALSE)
 c(focei = fit$value, quadrature = fitQ$value, saem = fitS$value)
 #>      focei quadrature       saem 
-#>   359.4032   360.7089   360.7757 
+#>   359.4032   360.7289   360.7510 
 # }
 if (FALSE) { # \dontrun{
 ## Ka and Cl with correlated random effects, V with a spike-and-slab one: a second transformation

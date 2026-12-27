@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -74,21 +73,6 @@
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -120,9 +104,10 @@
 
     
     
-<p><code><a href="../reference/symmetryDetection.html">symmetryDetection()</a></code> finds the Lie symmetries of the
-prediction with the Python package <a href="https://dmodverse.github.io/symident/" class="external-link">symident</a>; a gauge or
-<code><a href="../reference/symmetryReduction.html">symmetryReduction()</a></code> removes them. Guide: <a href="guide-symmetries.html">Symmetries</a>.</p>
+<p><code><a href="../reference/symmetryDetection.html">symmetryDetection()</a></code> determines the Lie symmetries of the
+prediction with the Python package <a href="https://dmodverse.github.io/symident/" class="external-link">symident</a>; the
+symmetries are removed by a gauge or by
+<code><a href="../reference/symmetryReduction.html">symmetryReduction()</a></code>. The usage is described in <a href="guide-symmetries.html">Symmetries</a>.</p>
 <div class="section level2">
 <h2 id="structural-identifiability">Structural identifiability<a class="anchor" aria-label="anchor" href="#structural-identifiability"></a>
 </h2>
@@ -132,13 +117,13 @@ x(t_0) = x_0(\theta), \qquad y = g(x, \theta), \tag{1}\]</span></p>
 <p>with states <span class="math inline">\(x\)</span>, input <span class="math inline">\(u\)</span>, observables <span class="math inline">\(y\)</span> and parameters <span class="math inline">\(\theta \in \Theta \subseteq
 \mathbb{R}^d\)</span> of any kind, and prediction <span class="math inline">\(y(t; \theta) = g(x(t), \theta)\)</span>. It is
 <em><span id="def-locally-structurally-identifiable">locally
-structurally identifiable</span></em> at <span class="math inline">\(\theta\)</span> if no nearby <span class="math inline">\(\tilde\theta \ne \theta\)</span> has the same
-prediction. The property depends on the equations alone, as if every
-observable were measured exactly and continuously, and the answer is the
-same for every <span class="math inline">\(\theta\)</span> outside a set
-of measure zero, the zero set of a nonzero polynomial: for <span id="def-generic">generic</span> <span class="math inline">\(\theta\)</span>. A structural non-identifiability
-makes the likelihood exactly flat along a curve, seen as a flat profile
-<span class="citation"><a href="#ref-raue2009structural">[1]</a></span>.</p>
+structurally identifiable</span></em> at <span class="math inline">\(\theta\)</span> if no nearby <span class="math inline">\(\tilde\theta \ne \theta\)</span> yields the same
+prediction. The property depends on the equations alone, under the
+assumption that every observable is measured exactly and continuously.
+The result is the same for every <span class="math inline">\(\theta\)</span> outside a set of measure zero, the
+zero set of a nonzero polynomial: for <span id="def-generic">generic</span> <span class="math inline">\(\theta\)</span>. Under a structural
+non-identifiability the likelihood is exactly constant along a curve,
+which results in a flat profile <span class="citation"><a href="#ref-raue2009structural">[1]</a></span>.</p>
 </div>
 <div class="section level2">
 <h2 id="lie-symmetries">Lie symmetries<a class="anchor" aria-label="anchor" href="#lie-symmetries"></a>
@@ -162,9 +147,9 @@ only through invariants. With <span class="math inline">\(r\)</span>
 generators that span all symmetries and are independent at generic <span class="math inline">\(\theta\)</span>, the observables determine <span class="math inline">\(d - r\)</span> parameter combinations.</p>
 <p><em><span id="def-scaling">Scalings</span></em>, <span class="math inline">\(\xi_i(\theta) = w_i \theta_i\)</span> with integer
 <span id="def-weights">weights</span> <span class="math inline">\(w_i\)</span>, multiply coordinate <span class="math inline">\(i\)</span> by <span class="math inline">\(e^{w_i
-\varepsilon}\)</span>. They are the most common symmetries of reaction
-networks; on the log scale their orbits are straight lines. Two kinds
-occur in almost every signaling model:</p>
+\varepsilon}\)</span>. Scalings are the most common symmetries of
+reaction networks; on the log scale their orbits are straight lines. Two
+types occur in almost every signaling model:</p>
 <ul>
 <li>Observable <code>s * (A + B) + off</code>: concentrations of the
 moiety times <span class="math inline">\(\lambda\)</span>; the scale
@@ -176,8 +161,8 @@ moves the total, the scales and these rate constants together.</li>
 <span class="math inline">\(\lambda\)</span>.</li>
 </ul>
 <p>General symmetries also occur, such as a Möbius transformation of an
-input amplitude in an NFκB model <span class="citation"><a href="#ref-merkt2015higher">[2]</a></span>; symident finds generators
-with rational components.</p>
+input amplitude in an NFκB model <span class="citation"><a href="#ref-merkt2015higher">[2]</a></span>; symident determines
+generators with rational components.</p>
 </div>
 <div class="section level2">
 <h2 id="detection">Detection<a class="anchor" aria-label="anchor" href="#detection"></a>
@@ -194,13 +179,13 @@ of the prediction at <span class="math inline">\(t_0\)</span>, so an
 analytic prediction is</p>
 <p><span class="math display">\[y(t; \theta) = \sum_{k \ge 0} \frac{(t -
 t_0)^k}{k!}\, L_F^k g\bigl(z_0(\theta)\bigr). \tag{4}\]</span></p>
-<p>Collected up to order <span class="math inline">\(N\)</span> they
-form <span class="math inline">\(\Psi_N(\theta)\)</span>, with the <span id="def-oim">observability-identifiability matrix</span> (OIM)</p>
+<p>The Lie derivatives up to order <span class="math inline">\(N\)</span> are collected in <span class="math inline">\(\Psi_N(\theta)\)</span>, with the <span id="def-oim">observability-identifiability matrix</span> (OIM)</p>
 <p><span class="math display">\[\mathrm{OIM}_N(\theta) = \frac{\partial
 \Psi_N(\theta)}{\partial \theta}. \tag{5}\]</span></p>
-<p>With free initial values among the parameters, one matrix tests both
-observability, the initial states follow from the observables, and
-identifiability, the parameters do.</p>
+<p>With free initial values among the parameters, a single matrix tests
+both observability, i.e. whether the observables determine the initial
+states, and identifiability, i.e. whether they determine the
+parameters.</p>
 <p><span class="math inline">\(\Psi_N\)</span> is constant on every
 orbit, <span class="math inline">\(\Psi_N(\Phi_\varepsilon(\theta)) =
 \Psi_N(\theta)\)</span>, and the derivative at <span class="math inline">\(\varepsilon = 0\)</span> is, by the chain rule and
@@ -213,36 +198,63 @@ orbit, <span class="math inline">\(\Psi_N(\Phi_\varepsilon(\theta)) =
 \end{aligned} \tag{6}\]</span></p>
 <p>At generic <span class="math inline">\(\theta\)</span> and large
 enough <span class="math inline">\(N\)</span> the kernel of <span class="math inline">\(\mathrm{OIM}_N\)</span> consists exactly of the
-generators, <span class="math inline">\(d - \operatorname{rank}
-\mathrm{OIM}_N\)</span> counts them, and full rank means
-identifiable.</p>
+generators. Their number is <span class="math inline">\(d -
+\operatorname{rank} \mathrm{OIM}_N\)</span>, and full rank is equivalent
+to identifiability.</p>
 <p>For scalings, (6) reads <span class="math inline">\(\mathrm{OIM}_N(\theta)\, \mathrm{diag}(\theta)\, w
 = 0\)</span> for every <span class="math inline">\(\theta\)</span>. With
-rational right-hand sides, observables and initial values it holds where
-every term of every equation has the <span id="def-weighted-degree">weighted degree</span> of the left-hand side,
+rational right-hand sides, observables and initial values this condition
+is satisfied where every term of every equation has the <span id="def-weighted-degree">weighted degree</span> of the left-hand side,
 the degree of a monomial with each variable counted by the weight of
-that variable, with weights on the states as well: a linear system in
-the weights, whose integer solution lattice symident computes exactly. A
-scaling that holds only on an invariant set, such as a start at rest,
-fails this test. It is among the remaining kernel vectors, the <em><span id="def-general-direction">general directions</span></em>, generators
-that are no scaling, with rational closed forms from interpolation (<a href="https://dmodverse.github.io/symident/method.html" class="external-link">symident
+that variable. Weights are assigned to the states as well. This yields a
+linear system in the weights, whose integer solution lattice symident
+computes exactly. A scaling that is valid only on an invariant set, such
+as a start at rest, does not satisfy this test. It is contained in the
+remaining kernel vectors, the <em><span id="def-general-direction">general directions</span></em>. These are
+generators other than scalings; their rational closed forms are obtained
+by interpolation (<a href="https://dmodverse.github.io/symident/method.html" class="external-link">symident
 method</a>).</p>
-<p>symident computes (5) exactly over finite fields <span class="math inline">\(\mathbb{F}_p\)</span> at a fixed <span id="def-base-point">base point</span>, the first primes 2, 3, 5, … as
-parameter values, and takes the largest rank over several primes and a
-random point. The rank modulo <span class="math inline">\(p\)</span> at
-a point can only fall below the generic value; the checks make a lower
-one unlikely but do not exclude it. The <span id="def-lie-order">Lie
-order</span> <span class="math inline">\(N\)</span>, the highest order
-in <span class="math inline">\(\Psi_N\)</span>, is sufficient when no
-higher order raises the rank of <span class="math inline">\(\mathrm{OIM}_N\)</span>; symident proves this
-where it can. The <span id="def-level">level</span> of a direction is
-<code>"exact"</code> where the closed form is proven over the rationals,
-<code>"verified"</code> or <code>"checked"</code> where it is checked
-modulo a large prime at random points, with or without an error bound,
-and <code>"open"</code> without closed form; by default
-(<code>reconstruct = FALSE</code>) a general direction is returned as
-the <span id="def-support">support</span>, the coordinates with <span class="math inline">\(\xi_i \not\equiv 0\)</span> that the generator
-moves.</p>
+<p>symident computes (5) exactly over finite fields <span class="math inline">\(\mathbb{F}_p\)</span> at a fixed <span id="def-base-point">base point</span> and uses the largest rank over
+several primes and a random point. The rank modulo <span class="math inline">\(p\)</span> at a point cannot exceed the generic
+value; the checks make a lower rank unlikely but do not exclude it. The
+<span id="def-lie-order">Lie order</span> <span class="math inline">\(N\)</span>, the highest order in <span class="math inline">\(\Psi_N\)</span>, is sufficient when no higher
+order raises the rank of <span class="math inline">\(\mathrm{OIM}_N\)</span>; symident proves this
+property where possible.</p>
+<p>The <span id="def-level">level</span> of a direction specifies the
+extent to which the closed form is proven:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>level</th>
+<th>closed form</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>"exact"</code></td>
+<td>proven over the rationals</td>
+</tr>
+<tr class="even">
+<td><code>"verified"</code></td>
+<td>checked modulo a large prime at random points, with an error
+bound</td>
+</tr>
+<tr class="odd">
+<td><code>"checked"</code></td>
+<td>the same without an error bound</td>
+</tr>
+<tr class="even">
+<td><code>"open"</code></td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p>By default (<code>reconstruct = FALSE</code>) a general direction is
+returned as the <span id="def-support">support</span>, the coordinates
+with <span class="math inline">\(\xi_i \not\equiv 0\)</span> that the
+generator moves.</p>
 <div class="section level3">
 <h3 id="steady-state-starts-inputs-and-conditions">Steady-state starts, inputs and conditions<a class="anchor" aria-label="anchor" href="#steady-state-starts-inputs-and-conditions"></a>
 </h3>
@@ -277,12 +289,12 @@ in every condition</td>
 </tr>
 </tbody>
 </table>
-<p>symident writes an observable <span class="math inline">\(a \log g +
-c\)</span> through <span class="math inline">\(g\)</span>. A clock-time
-factor of <span class="math inline">\(g\)</span> such as <span class="math inline">\(e^{-\tau t}\)</span> is no function of the states
-of a model at rest, so it is left out of the observables passed to
-<code><a href="../reference/symmetryDetection.html">symmetryDetection()</a></code>; this is valid where the parameters of
-that factor take no part in a symmetry.</p>
+<p>symident represents an observable <span class="math inline">\(a \log
+g + c\)</span> by <span class="math inline">\(g\)</span>. A clock-time
+factor of <span class="math inline">\(g\)</span> such as <span class="math inline">\(e^{-\tau t}\)</span> is not a function of the
+states of a model at rest and is therefore omitted from the observables
+passed to <code><a href="../reference/symmetryDetection.html">symmetryDetection()</a></code>. This is valid where the
+parameters of that factor are not involved in a symmetry.</p>
 </div>
 </div>
 <div class="section level2">
@@ -290,20 +302,21 @@ that factor take no part in a symmetry.</p>
 </h2>
 <p>Along every orbit the data term and the profiles of the data term are
 flat; a prior such as <code><a href="../reference/constraintL2.html">constraintL2()</a></code> is not invariant and
-tilts them. The Hessian is flat in the generator directions at the
-optimum, in the Gauss-Newton approximation and for scalings on the log
-scale. So symmetries are removed before the fit. A <em><span id="def-gauge">gauge</span></em> fixes one coordinate per scaling; each
+removes this flatness. The Hessian is flat in the generator directions
+at the optimum. The Gauss-Newton approximation is flat in these
+directions at every point, as is the Hessian for scalings on the log
+scale. Symmetries are therefore removed before the fit. A <em><span id="def-gauge">gauge</span></em> fixes one coordinate per scaling; each
 orbit meets the fixed values in one point with the same prediction. With
 <span class="math inline">\(W\)</span> the weights of the scalings on
 the fixed coordinates, one row per generator, the gauge removes every
 scaling if</p>
 <p><span class="math display">\[\det W \ne 0 . \tag{7}\]</span></p>
-<p><code><a href="../reference/symmetryReduction.html">symmetryReduction()</a></code> turns the generators into a
+<p><code><a href="../reference/symmetryReduction.html">symmetryReduction()</a></code> converts the generators into a
 parameter transformation: for scalings a <em><span id="def-section">section</span></em>, a set that meets every orbit in
 one point, here by fixing one coordinate per direction, for general
-directions a <span id="def-chart">chart</span> on the set of orbits,
-invariants <span class="math inline">\(q_k\)</span> as new parameters,
-returned only where valid on the domain declared by
+directions the invariants <span class="math inline">\(q_k\)</span> as
+new parameters, the identifiable combinations. The result is a <em><span id="def-reparametrization">reparametrization</span></em> of the model,
+which is returned only where it is valid on the domain declared by
 <code>positive</code> (<a href="https://dmodverse.github.io/symident/method/reduction.html" class="external-link">reduction</a>).</p>
 <p>Reference: <code><a href="../reference/symmetryDetection.html">symmetryDetection()</a></code>,
 <code><a href="../reference/symmetryReduction.html">symmetryReduction()</a></code></p>

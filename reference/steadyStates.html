@@ -7,36 +7,36 @@
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Analytical Steady States — steadyStates"><meta name="description" content="Computes symbolic steady-state expressions for use in a parameter
 transformation, following the AlyssaPetit method [1], [2]. States whose
-mass only leaks are set to zero first, with zeroLoops = TRUE also states
-that are only produced through one another. States whose own balance gives a
-ratio of positive sums are solved from it first. The
-cycles of the graph of states left are cut then: at a state of a conserved
+mass is only lost are set to zero first, with zeroLoops = TRUE also states
+that are only produced through one another. States whose own balance yields a
+ratio of positive sums are solved from this balance next. The cycles in the
+graph of the remaining states are then cut: at a state of a conserved
 quantity, or at a state whose balance is solved for a rate constant of one
-flux side instead. Each cut state stays a free parameter. A state of a
-conserved quantity whose balance is left without a positive unknown is solved
+flux side instead. Each cut state remains a free parameter. A state of a
+conserved quantity whose remaining balance contains no positive unknown is solved
 in a further round, with another state of the quantity free. The remaining
 states and the rate constants of the cuts are then solved, each from a
 balance or a combination of balances in amounts, such that the result is a
-ratio of sums of positive terms. Only if that fails, a flux side with
-separate rate constants is cut as well: the fluxes of the side keep free
-ratios, the new parameters r_&amp;lt;state&amp;gt;_&amp;lt;j&amp;gt;. Compartment volumes are fixed.
-The solver is a Python module called through reticulate; it needs
+ratio of sums of positive terms. Only if this fails, a flux side with
+separate rate constants is cut as well: the ratios of the fluxes of this side
+are free, the new parameters r_&amp;lt;state&amp;gt;_&amp;lt;j&amp;gt;. Compartment volumes are fixed.
+The solver is a Python module called through reticulate; it requires
 numpy, sympy and scipy."><meta property="og:description" content="Computes symbolic steady-state expressions for use in a parameter
 transformation, following the AlyssaPetit method [1], [2]. States whose
-mass only leaks are set to zero first, with zeroLoops = TRUE also states
-that are only produced through one another. States whose own balance gives a
-ratio of positive sums are solved from it first. The
-cycles of the graph of states left are cut then: at a state of a conserved
+mass is only lost are set to zero first, with zeroLoops = TRUE also states
+that are only produced through one another. States whose own balance yields a
+ratio of positive sums are solved from this balance next. The cycles in the
+graph of the remaining states are then cut: at a state of a conserved
 quantity, or at a state whose balance is solved for a rate constant of one
-flux side instead. Each cut state stays a free parameter. A state of a
-conserved quantity whose balance is left without a positive unknown is solved
+flux side instead. Each cut state remains a free parameter. A state of a
+conserved quantity whose remaining balance contains no positive unknown is solved
 in a further round, with another state of the quantity free. The remaining
 states and the rate constants of the cuts are then solved, each from a
 balance or a combination of balances in amounts, such that the result is a
-ratio of sums of positive terms. Only if that fails, a flux side with
-separate rate constants is cut as well: the fluxes of the side keep free
-ratios, the new parameters r_&amp;lt;state&amp;gt;_&amp;lt;j&amp;gt;. Compartment volumes are fixed.
-The solver is a Python module called through reticulate; it needs
+ratio of sums of positive terms. Only if this fails, a flux side with
+separate rate constants is cut as well: the ratios of the fluxes of this side
+are free, the new parameters r_&amp;lt;state&amp;gt;_&amp;lt;j&amp;gt;. Compartment volumes are fixed.
+The solver is a Python module called through reticulate; it requires
 numpy, sympy and scipy."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -45,7 +45,7 @@ numpy, sympy and scipy."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,8 +53,7 @@ numpy, sympy and scipy."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -88,19 +87,6 @@ numpy, sympy and scipy."></head><body>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -123,20 +109,20 @@ numpy, sympy and scipy."></head><body>
     <div class="ref-description section level2">
     <p>Computes symbolic steady-state expressions for use in a parameter
 transformation, following the AlyssaPetit method [1], [2]. States whose
-mass only leaks are set to zero first, with <code>zeroLoops = TRUE</code> also states
-that are only produced through one another. States whose own balance gives a
-ratio of positive sums are solved from it first. The
-cycles of the graph of states left are cut then: at a state of a conserved
+mass is only lost are set to zero first, with <code>zeroLoops = TRUE</code> also states
+that are only produced through one another. States whose own balance yields a
+ratio of positive sums are solved from this balance next. The cycles in the
+graph of the remaining states are then cut: at a state of a conserved
 quantity, or at a state whose balance is solved for a rate constant of one
-flux side instead. Each cut state stays a free parameter. A state of a
-conserved quantity whose balance is left without a positive unknown is solved
+flux side instead. Each cut state remains a free parameter. A state of a
+conserved quantity whose remaining balance contains no positive unknown is solved
 in a further round, with another state of the quantity free. The remaining
 states and the rate constants of the cuts are then solved, each from a
 balance or a combination of balances in amounts, such that the result is a
-ratio of sums of positive terms. Only if that fails, a flux side with
-separate rate constants is cut as well: the fluxes of the side keep free
-ratios, the new parameters <code>r_&lt;state&gt;_&lt;j&gt;</code>. Compartment volumes are fixed.
-The solver is a Python module called through <span class="pkg">reticulate</span>; it needs
+ratio of sums of positive terms. Only if this fails, a flux side with
+separate rate constants is cut as well: the ratios of the fluxes of this side
+are free, the new parameters <code>r_&lt;state&gt;_&lt;j&gt;</code>. Compartment volumes are fixed.
+The solver is a Python module called through <span class="pkg">reticulate</span>; it requires
 <span class="pkg">numpy</span>, <span class="pkg">sympy</span> and <span class="pkg">scipy</span>.</p>
     </div>
 
@@ -170,8 +156,8 @@ The solver is a Python module called through <span class="pkg">reticulate</span>
 <dt id="arg-file">file<a class="anchor" aria-label="anchor" href="#arg-file"></a></dt>
 <dd><p>Character, path of the RDS file the result is written to with
 <code><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS()</a></code>. For an <code>eqnlist</code> the model is also written to
-<code>&lt;file&gt;_model.csv</code> for the solver. Default <code>NULL</code> writes nothing; the
-solver then reads the model from a temporary file.</p></dd>
+<code>&lt;file&gt;_model.csv</code> for the solver. With the default <code>NULL</code> no file is
+written; the solver then reads the model from a temporary file.</p></dd>
 
 
 <dt id="arg-forcings">forcings<a class="anchor" aria-label="anchor" href="#arg-forcings"></a></dt>
@@ -182,14 +168,14 @@ at zero and treated as exogenous. Default <code>NULL</code>.</p></dd>
 <dt id="arg-givencqs">givenCQs<a class="anchor" aria-label="anchor" href="#arg-givencqs"></a></dt>
 <dd><p>Unnamed character vector of conserved quantities, either as
 <code>c("A + pA = totA", "B + pB = totB")</code> or as <code>c("A + pA", "B + pB")</code>.
-Default <code>NULL</code>: a basis is derived, or taken from <code><a href="customTotals.html">customTotals()</a></code> when the
-<code>eqnlist</code> has them. Each given quantity keeps one of the states in it free, the
+Default <code>NULL</code>: a basis is derived, or taken from <code><a href="customTotals.html">customTotals()</a></code> if defined
+in the <code>eqnlist</code>. For each given quantity one of the contained states remains free, the
 first one on a cycle of the graph of states.</p></dd>
 
 
 <dt id="arg-neglect">neglect<a class="anchor" aria-label="anchor" href="#arg-neglect"></a></dt>
-<dd><p>Character vector, states and rate parameters the solver must
-not solve for. Default <code>NULL</code>.</p></dd>
+<dd><p>Character vector, states and rate parameters that are not
+solved for. Default <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-teststeady">testSteady<a class="anchor" aria-label="anchor" href="#arg-teststeady"></a></dt>
@@ -198,8 +184,10 @@ probabilistic check modulo a prime, or <code>"skip"</code>.</p></dd>
 
 
 <dt id="arg-walltime">walltime<a class="anchor" aria-label="anchor" href="#arg-walltime"></a></dt>
-<dd><p>Integer, time budget of the solver in seconds, <code>0</code>
-(default) for none.</p></dd>
+<dd><p>Integer, time budget of the solve in seconds, <code>0</code>
+(default) for none. On Unix the budget interrupts the solve at any step,
+elsewhere it is checked between steps. A solve that exceeds the budget returns <code>0</code>;
+if the budget is exceeded during simplification, the remaining expressions are not simplified.</p></dd>
 
 
 <dt id="arg-simplify">simplify<a class="anchor" aria-label="anchor" href="#arg-simplify"></a></dt>
@@ -215,23 +203,23 @@ introduces <code><a href="https://rdrr.io/r/base/MathFun.html" class="external-l
 
 <dt id="arg-priority">priority<a class="anchor" aria-label="anchor" href="#arg-priority"></a></dt>
 <dd><p>Character vector of state and rate-parameter names, most
-preferred first: named states are solved rather than kept free and solved
-earlier, named rate parameters are preferred as pivots. Default <code>NULL</code>.</p></dd>
+preferred first: named states are solved rather than left free, and solved
+earlier; named rate parameters are preferred as pivots. Default <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-zeroloops">zeroLoops<a class="anchor" aria-label="anchor" href="#arg-zeroloops"></a></dt>
-<dd><p>Logical. <code>FALSE</code> (default) looks for a steady state with
-every state away from zero. <code>TRUE</code> sets to zero the largest set of states
+<dd><p>Logical. <code>FALSE</code> (default) determines a steady state in which
+every state is nonzero. <code>TRUE</code> sets to zero the largest set of states
 that are only produced through one another, such as a ligand that only
 the receptor complexes it forms activate: all fluxes of these states vanish
 where they are zero, and no conserved quantity lies on them. This is the
-steady state of a feedback loop that is off, as under
+steady state of an inactive feedback loop, as under
 <code>symmetryDetection(equilibrate = TRUE)</code>.</p></dd>
 
 
 <dt id="arg-resolve">resolve<a class="anchor" aria-label="anchor" href="#arg-resolve"></a></dt>
 <dd><p>Logical, whether the result is passed through
-<code><a href="resolveRecurrence.html">resolveRecurrence()</a></code> so that no equation refers to another. Default
+<code><a href="resolveRecurrence.html">resolveRecurrence()</a></code> so that no equation depends on another. Default
 <code>TRUE</code>.</p></dd>
 
 

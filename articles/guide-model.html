@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -74,21 +73,6 @@
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -121,7 +105,8 @@
     
     
 <p>A model in dMod2 is a <a href="methods-sensitivities.html#def-chain-gxp">chain of function
-objects</a>, each returning output and derivatives:</p>
+objects</a>, each of which returns the output together with the
+derivatives:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -135,7 +120,10 @@ objects</a>, each returning output and derivatives:</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td><code>parfn</code></td>
+<td>
+<span id="def-parfn">parameter transformation</span>
+<code>parfn</code>
+</td>
 <td>
 <code><a href="../reference/P.html">P()</a></code>, <code><a href="../reference/Pexpl.html">Pexpl()</a></code>, <code><a href="../reference/Pimpl.html">Pimpl()</a></code>
 </td>
@@ -143,7 +131,10 @@ objects</a>, each returning output and derivatives:</p>
 </td>
 </tr>
 <tr class="even">
-<td><code>prdfn</code></td>
+<td>
+<span id="def-prdfn">prediction function</span>
+<code>prdfn</code>
+</td>
 <td>
 <code><a href="../reference/Xs.html">Xs()</a></code>, <code><a href="../reference/Xf.html">Xf()</a></code>
 </td>
@@ -151,12 +142,18 @@ objects</a>, each returning output and derivatives:</p>
 </td>
 </tr>
 <tr class="odd">
-<td><code>obsfn</code></td>
+<td>
+<span id="def-obsfn">observation function</span>
+<code>obsfn</code>
+</td>
 <td><code><a href="../reference/Y.html">Y()</a></code></td>
 <td>states to observables, observables to standard deviations (<a href="methods-objective.html#def-error-model">error model</a>)</td>
 </tr>
 <tr class="even">
-<td><code>objfn</code></td>
+<td>
+<span id="def-objfn">objective function</span>
+<code>objfn</code>
+</td>
 <td>
 <code><a href="../reference/normL2.html">normL2()</a></code>, <code><a href="../reference/constraintL2.html">constraintL2()</a></code>,
 <code><a href="../reference/datapointL2.html">datapointL2()</a></code>, <code><a href="../reference/constraintStability.html">constraintStability()</a></code>
@@ -165,38 +162,43 @@ objects</a>, each returning output and derivatives:</p>
 </tr>
 </tbody>
 </table>
-<p><code>*</code> concatenates by the chain rule,</p>
+<p>The operator <code>*</code> concatenates two functions by the chain
+rule,</p>
 <p><span class="math display">\[\frac{\partial y}{\partial \theta} =
 \frac{\partial g}{\partial x}\,\frac{\partial x}{\partial p}\,
 \frac{\partial p}{\partial \theta},\]</span></p>
-<p>each factor exact, the middle one from the <a href="methods-sensitivities.html#forward-sensitivities">sensitivity
-equations</a>; <code>+</code> adds <a href="methods-profiles.html#def-objective">objectives</a>.
-<code>normL2(data, g*x*pSS*p, e)</code> is the objective. Inner
-parameters are the symbols of the equations, per condition; outer
-parameters are those of the fit.</p>
-<p>The guide uses the model of Oppelt et al. <span class="citation"><a href="#ref-oppelt2018model">[1]</a></span>, NFκB signaling in HepG2
-cells after TNFα, from the project <a href="https://github.com/dModverse/dMod2/tree/master/examples/oppeltNPJSystBiolAppl2018" class="external-link"><code>examples/oppeltNPJSystBiolAppl2018</code></a>.
+<p>where each factor is exact and the middle one is obtained from the <a href="methods-sensitivities.html#forward-sensitivities">sensitivity
+equations</a>. The operator <code>+</code> adds <a href="methods-profiles.html#def-objective">objectives</a>. The objective
+is <code>normL2(data, g*x*pSS*p, e)</code>. A <span id="def-condition">condition</span> is one experimental setting with
+separate data and parameter values. <span id="def-inner-parameters">Inner parameters</span> are the symbols of the
+equations and are defined per condition; <span id="def-outer-parameters">outer parameters</span> are the parameters of
+the fit.</p>
+<p>The guide is based on the model of Oppelt et al. <span class="citation"><a href="#ref-oppelt2018model">[1]</a></span>, which
+describes NFκB signaling in HepG2 cells after TNFα stimulation. The
+model is taken from the project <a href="https://github.com/dModverse/dMod2/tree/master/examples/oppeltNPJSystBiolAppl2018" class="external-link"><code>examples/oppeltNPJSystBiolAppl2018</code></a>.
 This chapter follows <code>model.R</code>. Multistarts, <a href="methods-profiles.html#def-profile">profiles</a> and other
 expensive results were computed once by the scripts of the project and
-are stored in <code>results/*.rds</code>; the chapters load them with
-<code>stored()</code>, which warns if a source script changed since.</p>
+are stored in <code>Results/*.rds</code>; the chapters load them with
+<code>stored()</code>, which issues a warning if a source script has
+been modified since.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dmodverse.github.io/dMod2/">dMod2</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># generated sources and shared objects in build/, reused when nothing changed</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="st">"build"</span>, showWarnings <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>dMod2.outdir <span class="op">=</span> <span class="st">"build"</span>, dMod2.cores <span class="op">=</span> <span class="fu"><a href="../reference/detectFreeCores.html">detectFreeCores</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="co"># generated sources and shared objects in wd/, reused when nothing changed</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="st">"wd"</span>, showWarnings <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>dMod2.outdir <span class="op">=</span> <span class="st">"wd"</span>, dMod2.cores <span class="op">=</span> <span class="fu"><a href="../reference/detectFreeCores.html">detectFreeCores</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="section level2">
 <h2 id="reaction-network">Reaction network<a class="anchor" aria-label="anchor" href="#reaction-network"></a>
 </h2>
-<p>TNFα activates the receptor, the receptor IKK, and IKK phosphorylates
-IκBα and NFκB in their complex. Free NFκB enters the nucleus and induces
-IκBα and A20, the two negative feedbacks.</p>
+<p>TNFα activates the receptor, the receptor activates IKK, and IKK
+phosphorylates IκBα and NFκB in their complex. Free NFκB translocates to
+the nucleus and induces IκBα and A20, which constitute the two negative
+feedbacks.</p>
 <p><code><a href="../reference/addReaction.html">addReaction()</a></code> adds a reaction to an
-<code>eqnlist</code>; <code><a href="../reference/assignCompartment.html">assignCompartment()</a></code> places the
-nuclear species in the nucleus of relative volume <code>Vnuc</code>.
-Rates are concentration rates in the compartment of the educts (of the
-products without net educts):</p>
+<code>eqnlist</code>; <code><a href="../reference/assignCompartment.html">assignCompartment()</a></code> assigns the
+nuclear species to the nucleus of relative volume <code>Vnuc</code>.
+Rates are concentration rates in the compartment of the educts, or of
+the products if a reaction has no net educts:</p>
 <p><span class="math display">\[\dot x_i = \frac{1}{V_i} \sum_r S_{ri}\,
 V_{c(r)}\, v_r(x, p),\]</span></p>
 <p>with <span class="math inline">\(S_{ri}\)</span> the <a href="methods-steady-states.html#def-stoichiometry">stoichiometry</a>
@@ -537,7 +539,8 @@ Code
 <span>  <span class="fu"><a href="../reference/addReaction.html">addReaction</a></span><span class="op">(</span><span class="st">""</span>, <span class="st">"A20"</span>, <span class="st">"build_A20 * RnaA20"</span>, <span class="st">"A20 translation"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/addReaction.html">addReaction</a></span><span class="op">(</span><span class="st">"A20"</span>, <span class="st">""</span>, <span class="st">"degrad_A20 * A20"</span>, <span class="st">"A20 degradation"</span><span class="op">)</span></span></code></pre></div>
 </details><p>Expressions follow the <a href="https://dmodverse.github.io/cppDE/reference/expressions.html" class="external-link">expression
-language of cppDE</a>; factors <code>eta_</code> relate two rates.</p>
+language of cppDE</a>; the factors <code>eta_</code> relate two
+rates.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">reactions</span><span class="op">$</span><span class="va">states</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 23</span></span>
@@ -551,9 +554,10 @@ language of cppDE</a>; factors <code>eta_</code> relate two rates.</p>
 <div class="section level2">
 <h2 id="observation-functions">Observation functions<a class="anchor" aria-label="anchor" href="#observation-functions"></a>
 </h2>
-<p>Readouts (live-cell imaging, immunoblots) are sums of species with
-scale <code>s_</code>, offset <code>off_</code> and, for imaging,
-bleaching rate <code>tau_</code>, on the natural log scale:</p>
+<p>The readouts (live-cell imaging, immunoblots) are sums of species
+with a scale <code>s_</code>, an offset <code>off_</code> and, for
+imaging, a bleaching rate <code>tau_</code>. They are defined on the
+natural log scale:</p>
 <p><span class="math display">\[y = \log(s\, x + o) - \tau t
 .\]</span></p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -585,9 +589,10 @@ bleaching rate <code>tau_</code>, on the natural log scale:</p>
 <div class="section level2">
 <h2 id="error-model">Error model<a class="anchor" aria-label="anchor" href="#error-model"></a>
 </h2>
-<p>Blots have a standard deviation per point in the column
-<code>sigma</code>; imaging readouts get an estimated one. Rows with a
-value in <code>sigma</code> ignore the error model.</p>
+<p>For blots, the column <code>sigma</code> contains a standard
+deviation per data point; for imaging readouts, the standard deviation
+is estimated. The error model is not applied to rows with a value in
+<code>sigma</code>.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># a constant standard deviation on the log scale for each imaging readout</span></span>
 <span><span class="va">errors</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/eqnvec.html">eqnvec</a></span><span class="op">(</span>nucNFkB <span class="op">=</span> <span class="st">"sigma_nucNFkB"</span>, cytNFkB <span class="op">=</span> <span class="st">"sigma_cytNFkB"</span>, A20GFP <span class="op">=</span> <span class="st">"sigma_A20GFP"</span><span class="op">)</span></span></code></pre></div>
@@ -597,7 +602,7 @@ value in <code>sigma</code> ignore the error model.</p>
 </h2>
 <p>NFκB and IKK are <a href="methods-steady-states.html#conserved-quantities">conserved</a>, so
 <span class="math inline">\(f(x, p) = 0\)</span> determines the <a href="methods-steady-states.html#def-resting-state">resting state</a>
-only with the totals:</p>
+only in combination with the totals:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/conservedQuantities.html">conservedQuantities</a></span><span class="op">(</span><span class="va">reactions</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $TNF</span></span>
@@ -608,10 +613,10 @@ only with the totals:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $totalNfk</span></span>
 <span><span class="co">#&gt; [1] "1*NfkIkb+1*NfkpIkb+1*pNfkIkb+1*pNfkpIkb+1*Nfk+1*pNfk+1*Vnuc*pnNfk+1*Vnuc*nNfk+1*Vnuc*nNfkIkb"</span></span></code></pre></div>
-<p><code><a href="../reference/Pimpl.html">Pimpl()</a></code> solves the steady state numerically, with the
-totals <code>totalNfk</code> and <code>totalIkk</code> as parameters,
-<code>TNF</code> at 0, and exact derivatives of the <a href="methods-steady-states.html#def-root">root</a> (<a href="methods-steady-states.html">Methods &gt; Steady states</a>).
-<code><a href="../reference/steadyStates.html">steadyStates()</a></code> is the analytic alternative.</p>
+<p><code><a href="../reference/Pimpl.html">Pimpl()</a></code> computes the steady state numerically, with the
+totals <code>totalNfk</code> and <code>totalIkk</code> as parameters and
+<code>TNF</code> fixed to 0. The derivatives of the <a href="methods-steady-states.html#def-root">root</a> are exact (<a href="methods-steady-states.html">Methods &gt; Steady states</a>).
+<code><a href="../reference/steadyStates.html">steadyStates()</a></code> provides the analytic alternative.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the cells rest before TNFα is added: a steady state with the amounts of NFκB and IKK conserved;</span></span>
 <span><span class="co"># an unstable one is returned rather than refused, the objective below keeps it stable</span></span>
@@ -621,20 +626,22 @@ totals <code>totalNfk</code> and <code>totalIkk</code> as parameters,
 <div class="section level2">
 <h2 id="events-and-switches">Events and switches<a class="anchor" aria-label="anchor" href="#events-and-switches"></a>
 </h2>
-<p>An event at time 0 sets <code>TNF</code> to <code>dose_TNF</code>, 1
-under stimulation, 0 in the control. Event times and values may be
-parameters. <code>"piecewise(kon, A &gt; A0, koff)"</code> switches a
-rate on a state, with exact sensitivities (<a href="https://dmodverse.github.io/cppDE/articles/methods-events.html" class="external-link">cppDE
+<p>An event at time 0 sets <code>TNF</code> to <code>dose_TNF</code>,
+which is 1 under stimulation and 0 in the control. Event times and
+values may be parameters. An expression such as
+<code>"piecewise(kon, A &gt; A0, koff)"</code> defines a state-dependent
+switch of a rate, with exact sensitivities (<a href="https://dmodverse.github.io/cppDE/articles/methods-events.html" class="external-link">cppDE
 &gt; Events</a>).</p>
 </div>
 <div class="section level2">
 <h2 id="prediction-functions">Prediction functions<a class="anchor" aria-label="anchor" href="#prediction-functions"></a>
 </h2>
 <p><code><a href="../reference/odemodel.html">odemodel()</a></code> generates C++ code for the ODE and the
-sensitivity equations, <code><a href="../reference/Xs.html">Xs()</a></code> the <code>prdfn</code>
-<code>x</code>, <code><a href="../reference/Y.html">Y()</a></code> the observables <code>g</code> and the
-error model <code>e</code>; <code>compile = FALSE</code> defers to one
-<code><a href="../reference/compile.html">compile()</a></code>.</p>
+sensitivity equations. <code><a href="../reference/Xs.html">Xs()</a></code> constructs the
+<code>prdfn</code> <code>x</code>, and <code><a href="../reference/Y.html">Y()</a></code> constructs the
+observables <code>g</code> and the error model <code>e</code>. With
+<code>compile = FALSE</code>, compilation is deferred to a single call
+of <code><a href="../reference/compile.html">compile()</a></code>.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># TNFα is added at time 0</span></span>
 <span><span class="va">events</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/eventlist.html">addEvent</a></span><span class="op">(</span><span class="cn">NULL</span>, var <span class="op">=</span> <span class="st">"TNF"</span>, time <span class="op">=</span> <span class="fl">0</span>, value <span class="op">=</span> <span class="st">"dose_TNF"</span>, method <span class="op">=</span> <span class="st">"replace"</span><span class="op">)</span></span>
@@ -643,67 +650,22 @@ error model <code>e</code>; <code>compile = FALSE</code> defers to one
 <span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Y.html">Y</a></span><span class="op">(</span><span class="va">observables</span>, <span class="va">x</span>, modelname <span class="op">=</span> <span class="st">"oppelt_obs"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">e</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Y.html">Y</a></span><span class="op">(</span><span class="va">errors</span>, <span class="va">g</span>, modelname <span class="op">=</span> <span class="st">"oppelt_err"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <p>The backend <code>"cppDE"</code> (default) integrates by <a href="https://dmodverse.github.io/cppDE/articles/methods-stepping.html" class="external-link">BDF</a>,
-<code>"Sundials"</code> uses CVODES, <code>"deSolve"</code> deSolve. A
-step is accepted if the error test holds for the local error estimates
-<span class="math inline">\(\varepsilon_i\)</span>,</p>
-<p><span class="math display">\[\Bigl(\frac1n \sum_i
-\frac{\varepsilon_i^2}{(\mathrm{atol} +
-\mathrm{rtol}\,|x_i|)^2}\Bigr)^{1/2} \le 1 :\]</span></p>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th>option</th>
-<th>default</th>
-<th>controls</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td>
-<code>atol</code>, <code>rtol</code>
-</td>
-<td>
-<code>1e-6</code>, <code>1e-6</code>
-</td>
-<td>absolute and relative error per step</td>
-</tr>
-<tr class="even">
-<td><code>maxsteps</code></td>
-<td><code>1e6</code></td>
-<td>steps per solve</td>
-</tr>
-<tr class="odd">
-<td><code>maxattempts</code></td>
-<td><code>50</code></td>
-<td>rejected steps in a row</td>
-</tr>
-<tr class="even">
-<td><code>hini</code></td>
-<td><code>0</code></td>
-<td>first step, 0 estimates it</td>
-</tr>
-<tr class="odd">
-<td><code>sensErrCon</code></td>
-<td><code>TRUE</code></td>
-<td>(<code>optionsSens</code> only) sensitivities in the error test</td>
-</tr>
-</tbody>
-</table>
-<p><code>model.R</code> sets <code>rtol = 1e-8</code>,
-<code>atol = 1e-10</code>, since log observables magnify errors of small
+<code>"Sundials"</code> uses CVODES, and <code>"deSolve"</code> uses
+deSolve. The tolerances <code>atol</code> and <code>rtol</code> in the
+<code>options</code> of <code><a href="../reference/Xs.html">Xs()</a></code> bound the local error per
+step; <code>model.R</code> sets <code>rtol = 1e-8</code>,
+<code>atol = 1e-10</code>, since log observables amplify errors of small
 states.</p>
 </div>
 <div class="section level2">
 <h2 id="experimental-data">Experimental data<a class="anchor" aria-label="anchor" href="#experimental-data"></a>
 </h2>
-<p>HepG2 cells without compound: 312 points in two conditions.</p>
+<p>The data set comprises 312 points of HepG2 cells without compound in
+two conditions.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the data set of the publication, values on the natural log scale; the imaging readouts have</span></span>
 <span><span class="co"># no standard deviation, the error model supplies one</span></span>
-<span><span class="va">raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="st">"data/oppelt2018.csv"</span>, skip <span class="op">=</span> <span class="fl">15</span><span class="op">)</span></span>
+<span><span class="va">raw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="st">"Data/oppelt2018.csv"</span>, skip <span class="op">=</span> <span class="fl">15</span><span class="op">)</span></span>
 <span><span class="va">readouts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
 <span>  <span class="st">"nuclear NFkB"</span>       <span class="op">=</span> <span class="st">"nucNFkB"</span>,</span>
 <span>  <span class="st">"cytoplasmic NFkB"</span>   <span class="op">=</span> <span class="st">"cytNFkB"</span>,</span>
@@ -750,29 +712,32 @@ states.</p>
 <span><span class="co">#&gt; TNF           TNF       TNF</span></span>
 <span><span class="co">#&gt; control   control        no</span></span></code></pre></div>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotData.html">plotData</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">name</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nucNFkB"</span>, <span class="st">"cytNFkB"</span>, <span class="st">"A20GFP"</span>, <span class="st">"IkBa"</span>, <span class="st">"pIkBa"</span>, <span class="st">"pIKK"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<code class="sourceCode R"><span><span class="va">square</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu">scales</span><span class="fu">::</span><span class="fu"><a href="https://scales.r-lib.org/reference/breaks_pretty.html" class="external-link">breaks_pretty</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">3</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>               <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>aspect.ratio <span class="op">=</span> <span class="fl">1</span>, strip.text <span class="op">=</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">9</span><span class="op">)</span>,</span>
+<span>                              legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/plotData.html">plotData</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">name</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nucNFkB"</span>, <span class="st">"cytNFkB"</span>, <span class="st">"A20GFP"</span>, <span class="st">"IkBa"</span>, <span class="st">"pIkBa"</span>, <span class="st">"pIKK"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span> <span class="va">square</span> <span class="op">+</span></span>
 <span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"time [min]"</span>, y <span class="op">=</span> <span class="st">"log signal [a.u.]"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="guide-model_files/figure-html/unnamed-chunk-7-1.png" class="r-plt" alt="" width="768"></p>
 </div>
 <div class="section level2">
 <h2 id="parameter-transformation">Parameter transformation<a class="anchor" aria-label="anchor" href="#parameter-transformation"></a>
 </h2>
-<p><code><a href="../reference/define.html">define()</a></code> and <code><a href="../reference/define.html">insert()</a></code> build the assignments
-of the <code>parfn</code> <code>p</code>:</p>
+<p>The assignments of the <code>parfn</code> <code>p</code> are
+constructed by <code><a href="../reference/define.html">define()</a></code> and <code><a href="../reference/define.html">insert()</a></code>:</p>
 <ul>
 <li>
-<code>define("x &lt;- x", x = ...)</code> takes every parameter of
-<code>pSS</code>, <code>x</code>, <code>g</code> and <code>e</code>
-except the states, whose values come from the steady state;</li>
+<code>define("x &lt;- x", x = ...)</code> includes every parameter
+of <code>pSS</code>, <code>x</code>, <code>g</code> and <code>e</code>
+except the states, whose values are determined by the steady state;</li>
 <li>
-<code>insert("x &lt;- exp(x)", x = ...)</code> puts every symbol on
-the log scale;</li>
+<code>insert("x &lt;- exp(x)", x = ...)</code> transforms every
+symbol to the log scale;</li>
 <li>
 <code>define("TNF &lt;- 0")</code> sets TNFα to 0 for the steady
 state;</li>
 <li>
-<code>branch(covariates(data))</code> copies the assignments per
-condition, <code>define(..., conditionMatch =)</code> sets the
+<code>branch(covariates(data))</code> replicates the assignments per
+condition, and <code>define(..., conditionMatch =)</code> sets the
 dose.</li>
 </ul>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
@@ -797,7 +762,8 @@ dose.</li>
 <span><span class="co">#&gt;   1 dose_TNF &lt;- 0</span></span>
 <span><span class="co">#&gt;   2      TNF &lt;- 0</span></span></code></pre></div>
 <p><code><a href="../reference/compile.html">compile()</a></code> builds one shared object in
-<code>getOption("dMod2.outdir")</code>, reusing unchanged objects.</p>
+<code>getOption("dMod2.outdir")</code>; unchanged object files are
+reused.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/compile.html">compile</a></span><span class="op">(</span><span class="va">g</span>, <span class="va">x</span>, <span class="va">pSS</span>, <span class="va">p</span>, <span class="va">e</span>, output <span class="op">=</span> <span class="st">"oppelt"</span>, cores <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span>
 <span><span class="va">prd</span> <span class="op">&lt;-</span> <span class="va">g</span> <span class="op">*</span> <span class="va">x</span> <span class="op">*</span> <span class="va">pSS</span> <span class="op">*</span> <span class="va">p</span></span></code></pre></div>
@@ -810,9 +776,10 @@ dose.</li>
 </h2>
 <p><code>normL2(data, prd, e)</code> returns <span class="math inline">\(-2 \log L\)</span> with gradient and <a href="methods-sensitivities.html#gauss-newton-with-an-error-model">Gauss-Newton
 Hessian</a> (<a href="methods-objective.html">Methods &gt; Likelihood
-and prior</a>). <code><a href="../reference/constraintL2.html">constraintL2()</a></code> adds a Gaussian <a href="methods-objective.html#def-prior">prior</a> on the log scale, also
-the start distribution of <a href="guide-optimization.html">Optimization</a>: mean 0 and standard
-deviation 4 by default, narrower where the magnitude is known:</p>
+and prior</a>). <code><a href="../reference/constraintL2.html">constraintL2()</a></code> adds a Gaussian <a href="methods-objective.html#def-prior">prior</a> on the log scale,
+which also serves as the start distribution in <a href="guide-optimization.html">Optimization</a>. The default is mean 0
+and standard deviation 4; the prior is narrower for parameters of known
+magnitude:</p>
 <table class="table">
 <colgroup>
 <col width="25%">
@@ -867,9 +834,9 @@ deviation 4 by default, narrower where the magnitude is known:</p>
 </tbody>
 </table>
 <p><code>pSS</code> also returns unstable roots
-(<code>controlsPTC = list(stability = FALSE)</code>);
+(<code>controlsPTC = list(stability = FALSE)</code>). The term
 <code><a href="../reference/constraintStability.html">constraintStability()</a></code> is zero on a stable resting state and
-reaches 100 per eigenvalue at the stability boundary, and needs
+reaches 100 per eigenvalue at the stability boundary. It requires
 <code>Pimpl(derivMode = "forward-forward")</code> (<a href="methods-steady-states.html#stability">Methods &gt; Steady
 states</a>).</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
@@ -912,24 +879,23 @@ states</a>).</p>
 <div class="section level2">
 <h2 id="model-evaluation">Model evaluation<a class="anchor" aria-label="anchor" href="#model-evaluation"></a>
 </h2>
-<p>The best fit of <a href="guide-optimization.html">Optimization</a>,
-with the <a href="methods-symmetries.html#def-gauge">gauge</a> of <a href="guide-symmetries.html">Symmetries</a>:</p>
+<p>The objective is evaluated at the best fit of <a href="guide-optimization.html">Optimization</a>, with the <a href="methods-symmetries.html#def-gauge">gauge</a> of <a href="guide-symmetries.html">Symmetries</a>:</p>
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">best</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/parvec.html">as.parvec</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/fits.rds"</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">best</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/parvec.html">as.parvec</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"Results/fits.rds"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">value</span> <span class="op">&lt;-</span> <span class="fu">obj</span><span class="op">(</span><span class="va">best</span>, fixed <span class="op">=</span> <span class="va">gauge</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>value <span class="op">=</span> <span class="va">value</span><span class="op">$</span><span class="va">value</span>, data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">value</span>, <span class="st">"data"</span><span class="op">)</span>, prior <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">value</span>, <span class="st">"prior"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      value       data      prior </span></span>
 <span><span class="co">#&gt; -488.67736 -511.16897   22.49162</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">value</span><span class="op">$</span><span class="va">gradient</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0.00701696</span></span></code></pre></div>
-<p>Prediction and data, with one standard deviation of the error model
-as a band:</p>
+<p>Prediction and data are compared with one standard deviation of the
+error model as a band:</p>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">times</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">360</span>, length.out <span class="op">=</span> <span class="fl">361</span><span class="op">)</span></span>
 <span><span class="va">last</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="fu"><a href="../reference/lbind.html">lbind</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">name</span>, <span class="va">max</span><span class="op">)</span><span class="op">)</span>, <span class="fl">30</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/plotCombined.html">plotCombined</a></span><span class="op">(</span><span class="fu">prd</span><span class="op">(</span><span class="va">times</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">best</span>, <span class="va">gauge</span><span class="op">)</span>, deriv <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>, <span class="va">data</span>, <span class="va">time</span> <span class="op">&lt;=</span> <span class="va">last</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">name</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>             errfn <span class="op">=</span> <span class="va">e</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">name</span>, scales <span class="op">=</span> <span class="st">"free"</span>, ncol <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">name</span>, scales <span class="op">=</span> <span class="st">"free"</span>, ncol <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span> <span class="va">square</span> <span class="op">+</span></span>
 <span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"time [min]"</span>, y <span class="op">=</span> <span class="st">"log signal [a.u.]"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="guide-model_files/figure-html/unnamed-chunk-12-1.png" class="r-plt" alt="" width="768"></p>
 <p>Reference: <code><a href="../reference/addReaction.html">addReaction()</a></code>,
@@ -941,7 +907,7 @@ as a band:</p>
 <code><a href="../reference/P.html">P()</a></code>, <code><a href="../reference/compile.html">compile()</a></code>, <code><a href="../reference/normL2.html">normL2()</a></code>,
 <code><a href="../reference/constraintL2.html">constraintL2()</a></code>, <code><a href="../reference/constraintStability.html">constraintStability()</a></code>,
 <code><a href="../reference/plotData.html">plotData()</a></code>, <code><a href="../reference/plotCombined.html">plotCombined()</a></code></p>
-<p><a href="dMod2.html">← Get started</a> | <a href="guide-symmetries.html">2. Symmetries →</a></p>
+<p><a href="guide-symmetries.html">2. Symmetries →</a></p>
 </div>
 <div class="section level2 unnumbered">
 <h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>

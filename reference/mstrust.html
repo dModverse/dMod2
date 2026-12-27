@@ -15,7 +15,7 @@ random offsets drawn by samplefun, or the rows of a parframe."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -23,8 +23,7 @@ random offsets drawn by samplefun, or the rows of a parframe."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -57,19 +56,6 @@ random offsets drawn by samplefun, or the rows of a parframe."></head><body>
     <li><a class="dropdown-item" href="../articles/methods-sparsity-priors.html">Sparsity priors</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
-  </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -129,8 +115,8 @@ random offsets drawn by <code>samplefun</code>, or the rows of a parframe.</p>
 <dt id="arg-center">center<a class="anchor" aria-label="anchor" href="#arg-center"></a></dt>
 <dd><p>Named numeric parameter center, or a parframe whose rows are
 used as starting points; <code>fits</code> is then the number of rows. The random
-starts, those of retries included, are drawn before the fits are spread
-over <code>cores</code>, so <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> reproduces a run.</p></dd>
+starts, including those of retries, are drawn before the fits are
+distributed over <code>cores</code>, so a run is reproducible with <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code>.</p></dd>
 
 
 <dt id="arg-rinit-rmax">rinit, rmax<a class="anchor" aria-label="anchor" href="#arg-rinit-rmax"></a></dt>
@@ -144,8 +130,8 @@ Default <code>0.1</code> and <code>10</code>.</p></dd>
 
 <dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
 <dd><p>Number of parallel fits, or <code>c(fits = , conditions = )</code> to
-also give each fit a condition axis, which selects a PSOCK backend. Keep
-the product below the number of cores. Default <code>1</code>.</p></dd>
+parallelize each fit over the conditions as well, which selects a PSOCK
+backend. The product should stay below the number of cores. Default <code>1</code>.</p></dd>
 
 
 <dt id="arg-optmethod">optmethod<a class="anchor" aria-label="anchor" href="#arg-optmethod"></a></dt>
@@ -179,8 +165,8 @@ Default <code>FALSE</code>.</p></dd>
 
 <dt id="arg-cautiousmode">cautiousMode<a class="anchor" aria-label="anchor" href="#arg-cautiousmode"></a></dt>
 <dd><p>Logical. With <code>output = TRUE</code>, also write every fit
-deparsed to an <code>.R</code> file in <code>interRes/</code>, which is kept after the run while
-the <code>.Rda</code> files in it are removed. Default <code>FALSE</code>.</p></dd>
+deparsed to an <code>.R</code> file in <code>interRes/</code>, which is retained after the run
+while the <code>.Rda</code> files in it are removed. Default <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-startfromcenter">startFromCenter<a class="anchor" aria-label="anchor" href="#arg-startfromcenter"></a></dt>
@@ -201,8 +187,8 @@ Default <code>10</code>.</p></dd>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Arguments passed by name to <code>optmethod</code>, <code>samplefun</code> or
-<code>objfun</code>. Names matching neither the optimizer nor the sampler go to
-<code>objfun</code>.</p></dd>
+<code>objfun</code>. Names matching neither the optimizer nor the sampler are passed
+to <code>objfun</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -214,17 +200,17 @@ retries; a fit that failed is a list with element <code>error</code>. For the
 covariance at a fit, use <code>vcov(objfun(fit$argument))</code>. The attribute
 <code>"run"</code> holds the start time, total wall time, number of fits, cores,
 optimizer and sampler with their arguments, and the versions of R, dMod2
-and cppDE. <code><a href="as.parframe.html">as.parframe()</a></code> turns the parlist into a table.</p>
+and cppDE. <code><a href="as.parframe.html">as.parframe()</a></code> converts the parlist to a table.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Nothing is written to disk unless <code>output</code>, <code>cautiousMode</code> or a
-<code>traceFile</code> argument for <code><a href="trust.html">trust()</a></code> asks for it. Files then go to
+    <p>Files are written only with <code>output</code>, <code>cautiousMode</code> or a
+<code>traceFile</code> argument for <code><a href="trust.html">trust()</a></code>. The output directory is
 <code>&lt;resultPath&gt;/&lt;name&gt;/trial-&lt;k&gt;-&lt;date&gt;/</code>: the per-fit files in the
 subfolder <code>interRes/</code>, which is removed on completion unless
 <code>cautiousMode = TRUE</code>, the final <code>parameterList.Rda</code> (with <code>output</code>) and
 the log <code>mstrust.log</code>. <code><a href="load.parlist.html">load.parlist()</a></code> reads the fits from <code>interRes/</code>
-of a run that is still going or was aborted.</p>
+of a run that is still in progress or was aborted.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -257,7 +243,7 @@ chapters <a href="https://dmodverse.github.io/dMod2/articles/guide-optimization.
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5     5 5.083307e-12      TRUE         34     fvalue    35      0         1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   nSwitch iterations.gn iterations.bfgs elapsed         a         b</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1       0            19               0   0.001 1.0000000 1.0000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2       0            26               0   0.013 1.0000000 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       0            26               0   0.010 1.0000000 1.0000000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3       0            19               0   0.001 1.0000000 1.0000000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4       0            31               0   0.001 1.0000000 0.9999999</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5       0            34               0   0.001 0.9999978 0.9999955</span>
@@ -273,11 +259,11 @@ chapters <a href="https://dmodverse.github.io/dMod2/articles/guide-optimization.
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4     1 2.178106e-14      TRUE         15     fvalue    16      0         0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5     3 2.523921e-14      TRUE         20     fvalue    21      0         0</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   nSwitch iterations.gn iterations.bfgs elapsed         a         b</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       0             7               0   0.002 1.0000000 1.0000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2       0            18               0   0.001 1.0000000 1.0000000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3       0            12               0   0.002 0.9999999 0.9999997</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4       0            15               0   0.008 0.9999999 0.9999998</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5       0            20               0   0.002 0.9999999 0.9999997</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       0             7               0   0.001 1.0000000 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       0            18               0   0.000 1.0000000 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3       0            12               0   0.001 0.9999999 0.9999997</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4       0            15               0   0.001 0.9999999 0.9999998</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5       0            20               0   0.001 0.9999999 0.9999997</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

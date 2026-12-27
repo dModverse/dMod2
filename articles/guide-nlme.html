@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -74,21 +73,6 @@
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -120,11 +104,12 @@
 
     
     
-<p>A mixed-effects model writes each individual parameter as a
-population value plus a random deviation and integrates the deviations
-out of the <a href="methods-objective.html#def-likelihood">likelihood</a>. <a href="methods-nlme.html#def-random-effect">Random effects</a> are
+<p>A mixed-effects model expresses each individual parameter as the sum
+of a population value and a random deviation. The deviations are
+integrated out of the <a href="methods-objective.html#def-likelihood">likelihood</a>. <a href="methods-nlme.html#def-random-effect">Random effects</a> are
 declared in the <code>parfn</code>; <code><a href="../reference/em.html">em()</a></code> fits the model.
-Example: theophylline, twelve subjects, one oral dose each.</p>
+The example is a theophylline data set of twelve subjects with one oral
+dose each.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dmodverse.github.io/dMod2/">dMod2</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>dMod2.outdir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"guide-mixed-effects"</span><span class="op">)</span><span class="op">)</span></span>
@@ -132,7 +117,8 @@ Example: theophylline, twelve subjects, one oral dose each.</p>
 <div class="section level2">
 <h2 id="pharmacokinetic-model">Pharmacokinetic model<a class="anchor" aria-label="anchor" href="#pharmacokinetic-model"></a>
 </h2>
-<p>Depot, central compartment of volume <span class="math inline">\(V\)</span>, clearance <span class="math inline">\(\mathrm{Cl}\)</span> (volume per time).</p>
+<p>The model consists of a depot and a central compartment of volume
+<span class="math inline">\(V\)</span> with clearance <span class="math inline">\(\mathrm{Cl}\)</span> (volume per time).</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">reactions</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/eqnlist.html">eqnlist</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/assignCompartment.html">assignCompartment</a></span><span class="op">(</span>Ag <span class="op">=</span> <span class="st">"depot"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -144,8 +130,9 @@ Example: theophylline, twelve subjects, one oral dose each.</p>
 <span><span class="co">#&gt; Idx Inner &lt;- Outer</span></span>
 <span><span class="co">#&gt;   1    Ag &lt;- -1*(Ka*Ag)</span></span>
 <span><span class="co">#&gt;   2    Cc &lt;- 1*(Ka*Ag)*(1/V)-1*(Cl*Cc)*(1/V)</span></span></code></pre></div>
-<p><code><a href="../reference/em.html">em()</a></code> needs second derivatives: <code>derivMode</code>
-with <code>"forward-forward"</code> and the forward-over-reverse
+<p><code><a href="../reference/em.html">em()</a></code> requires second derivatives. The model is therefore
+built with a <code>derivMode</code> that includes
+<code>"forward-forward"</code> and the forward-over-reverse
 directions.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"forward"</span>, <span class="st">"reverse"</span>, <span class="st">"forward-forward"</span>, <span class="st">"forward-reverse"</span><span class="op">)</span></span>
@@ -157,8 +144,8 @@ directions.</p>
 <div class="section level2">
 <h2 id="theophylline-data">Theophylline data<a class="anchor" aria-label="anchor" href="#theophylline-data"></a>
 </h2>
-<p>One condition per subject; the condition table holds dose in mg and
-body weight.</p>
+<p>Each subject is one condition; the condition table contains the dose
+in mg and the body weight.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">Theoph</span>, package <span class="op">=</span> <span class="st">"datasets"</span><span class="op">)</span></span>
 <span><span class="va">Theoph</span><span class="op">$</span><span class="va">Subject</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">Theoph</span><span class="op">$</span><span class="va">Subject</span><span class="op">)</span></span>
@@ -178,15 +165,15 @@ body weight.</p>
 <span><span class="co">#&gt; 3   3 319.365   70.5</span></span>
 <span><span class="fu"><a href="../reference/plotData.html">plotData</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"time [h]"</span>, y <span class="op">=</span> <span class="st">"concentration [mg/L]"</span>, color <span class="op">=</span> <span class="st">"Subject"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-nlme_files/figure-html/unnamed-chunk-2-1.png" class="r-plt" alt="" width="768"></p>
+<p><img src="guide-nlme_files/figure-html/unnamed-chunk-2-1.png" class="r-plt" alt="" width="672"></p>
 </div>
 <div class="section level2">
 <h2 id="random-effect-formulas">Random-effect formulas<a class="anchor" aria-label="anchor" href="#random-effect-formulas"></a>
 </h2>
-<p><code><a href="../reference/define.html">define()</a></code> starts the transformation as in <a href="guide-model.html">Setting up models</a>, <code><a href="../reference/define.html">branch()</a></code>
-copies it per table row, <code><a href="../reference/define.html">insert()</a></code> sets dose, initial values
-and log parameters. Effect formulas in lme4 notation give the linear
-predictors:</p>
+<p><code><a href="../reference/define.html">define()</a></code> initializes the transformation as in <a href="guide-model.html">Setting up models</a>, <code><a href="../reference/define.html">branch()</a></code>
+replicates it per table row, and <code><a href="../reference/define.html">insert()</a></code> sets dose,
+initial values and log parameters. Effect formulas in lme4 notation
+specify the linear predictors:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">trafo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/eqnvec.html">eqnvec</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="st">"x &lt;- x"</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Ka"</span>, <span class="st">"V"</span>, <span class="st">"Cl"</span>, <span class="st">"Ag"</span>, <span class="st">"Cc"</span>, <span class="st">"sigma"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -204,7 +191,7 @@ predictors:</p>
 <span><span class="co">#&gt;   block 2 (normal, ID): eta_V</span></span>
 <span><span class="co">#&gt;   block 3 (normal, ID): eta_Cl</span></span>
 <span><span class="co">#&gt;   fixed effects: Ka, V, Cl</span></span></code></pre></div>
-<p>The formula acts after the log transformation: <span class="math inline">\(\log \mathrm{Cl}_i = \mathrm{Cl} +
+<p>The formula is applied after the log transformation: <span class="math inline">\(\log \mathrm{Cl}_i = \mathrm{Cl} +
 \eta_{\mathrm{Cl},i}\)</span>, <span class="math inline">\(\eta_{\mathrm{Cl},i} \sim \mathcal{N}(0,
 \omega_{\mathrm{Cl}}^2)\)</span>. Further forms:</p>
 <ul>
@@ -228,20 +215,21 @@ subjects and between occasions.</li>
 of normal random effects.</li>
 </ul>
 <p>Conditions of one <a href="methods-nlme.html#def-group">group</a>
-share the group random effects. The random effects of one ID form a <a href="methods-nlme.html#def-block">block</a> with full covariance;
-<code>omega_&lt;a&gt;_&lt;b&gt;</code> are the entries of the Cholesky
-factor of the block, with the log of the diagonal. Spike-and-slab and
-Dirichlet-process random effects: <a href="guide-sparse-deviations.html">Sparse deviations</a>.</p>
+share the group random effects. The random effects of one ID form a <a href="methods-nlme.html#def-block">block</a> with full covariance. The
+parameters <code>omega_&lt;a&gt;_&lt;b&gt;</code> are the entries of the
+Cholesky factor of the block, with the diagonal on log scale.
+Spike-and-slab and Dirichlet-process random effects are described in <a href="guide-sparse-deviations.html">Sparse deviations</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="marginal-likelihood">Marginal likelihood<a class="anchor" aria-label="anchor" href="#marginal-likelihood"></a>
 </h2>
 <p><code><a href="../reference/em.html">em()</a></code> maximizes the marginal likelihood of fixed effects,
 <span class="math inline">\(\Omega\)</span> and <a href="methods-objective.html#def-error-parameters">error parameters</a>
-with the random effects integrated out. It takes
+with the random effects integrated out. The data term is
 <code>normL2(data, g * x * p, errmodel = e)</code>, or
-<code>normT(..., df = 4)</code> for Student-t residuals, and builds the
-prior from <code>randomEffects(p)</code>. <code>method</code>:</p>
+<code>normT(..., df = 4)</code> for Student-t residuals; the prior is
+constructed from <code>randomEffects(p)</code>. The argument
+<code>method</code> selects the algorithm:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -270,38 +258,37 @@ random effects per group</td>
 <tr class="odd">
 <td><code>"laplaceEM"</code></td>
 <td>EM on the Laplace approximation</td>
-<td>quadrature of level <span class="math inline">\(K + 2\)</span>
-</td>
+<td>quadrature</td>
 </tr>
 <tr class="even">
 <td><code>"saem"</code></td>
 <td>many random effects per group, non-Gaussian posteriors</td>
-<td>quadrature of level <span class="math inline">\(K + 2\)</span>
-</td>
+<td>quadrature</td>
 </tr>
 </tbody>
 </table>
-<p><span class="math inline">\(K\)</span> is the number of random
-effects of a group. Derivations: <a href="methods-nlme.html#marginal-likelihood">Methods &gt; Marginal
-likelihood</a>, <a href="methods-nlme.html#em-algorithm">Methods &gt; EM
-algorithm</a>.</p>
+<p>In the following, <span class="math inline">\(K\)</span> denotes the
+number of random effects of a group. The derivations are given in <a href="methods-nlme.html#marginal-likelihood">Methods &gt; Marginal
+likelihood</a> and <a href="methods-nlme.html#em-algorithm">Methods &gt;
+EM algorithm</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="first-order-conditional-estimation-focei">First-order conditional estimation (FOCEI)<a class="anchor" aria-label="anchor" href="#first-order-conditional-estimation-focei"></a>
 </h2>
-<p>Laplace’s approximation at the mode of each group, <a href="methods-nlme.html#focei">Methods &gt; FOCEI</a>.</p>
+<p>FOCEI applies Laplace’s approximation at the mode of each group (<a href="methods-nlme.html#focei">Methods &gt; FOCEI</a>).</p>
 <div class="section level3">
 <h3 id="focei-fit">FOCEI fit<a class="anchor" aria-label="anchor" href="#focei-fit"></a>
 </h3>
-<p><code>init</code> holds the parameters other than random effects and
-effect-formula coefficients (those start at 0); standard deviations
-start at <code>control$sd</code>.</p>
+<p><code>init</code> contains the initial values of all parameters
+except random effects and effect-formula coefficients, which are
+initialized at 0. Standard deviations are initialized at
+<code>control$sd</code>.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">init</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Ka <span class="op">=</span> <span class="fl">0</span>, V <span class="op">=</span> <span class="fl">3</span>, Cl <span class="op">=</span> <span class="fl">0.7</span>, sigma <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">0.5</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/em.html">em</a></span><span class="op">(</span>obj <span class="op">=</span> <span class="fu"><a href="../reference/normL2.html">normL2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">g</span> <span class="op">*</span> <span class="va">x</span> <span class="op">*</span> <span class="va">p</span>, errmodel <span class="op">=</span> <span class="va">e</span><span class="op">)</span>, random <span class="op">=</span> <span class="va">random</span>, init <span class="op">=</span> <span class="va">init</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<p>The fit is loaded from <code>results/guide-nlme.rds</code>, computed
-by <code>results/guide-nlme.R</code>.</p>
+<p>The fit is loaded from <code>results/guide-nlme.rds</code>, which is
+computed by <code>results/guide-nlme.R</code>.</p>
 <pre><code><span><span class="co">#&gt; EM summary (focei): -2 log L 359.403232, converged TRUE, 10 iterations</span></span>
 <span><span class="co">#&gt;   without the 2 pi constant of the data (NONMEM OBJ): 116.803459</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -322,82 +309,26 @@ by <code>results/guide-nlme.R</code>.</p>
 <span><span class="co">#&gt;    sd   Cl   Cl   0.2629 0.06521</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Shrinkage: eta_Ka = 0.018, eta_V = 0.103, eta_Cl = 0.039</span></span></code></pre>
-<p><code>omega_*</code> are log standard deviations here. Shrinkage near
-1 means the data of a subject hardly move the individual parameter.</p>
+<p>In this model, the parameters <code>omega_*</code> are log standard
+deviations. A shrinkage close to 1 indicates that the data of a subject
+have little influence on the individual parameter.</p>
 <p><code>value</code> is <a href="methods-nlme.html#def-minus-2-log-l"><span class="math inline">\(-2 \log L\)</span></a>; <code>valueNonmem</code>
-compares with the NONMEM <code>OBJ</code> (<code>NA</code> for
-<code><a href="../reference/normT.html">normT()</a></code>). The fit holds <code>Omega</code>,
+is comparable to the NONMEM <code>OBJ</code> (<code>NA</code> for
+<code><a href="../reference/normT.html">normT()</a></code>). The fit object contains <code>Omega</code>,
 <code>omega</code>, <code>random</code>, <code>etaModes</code>,
-<code>etaSE</code> and <code>shrinkage</code>. Methods:
+<code>etaSE</code> and <code>shrinkage</code>. The available methods are
 <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> (Wald
 or <code>method = "profile"</code>), <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code>,
 <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>, <code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">BIC()</a></code>, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>,
 <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>, <code><a href="https://rdrr.io/r/stats/residuals.html" class="external-link">residuals()</a></code>,
-<code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code> and the plots below.</p>
-</div>
-<div class="section level3">
-<h3 id="focei-settings">FOCEI settings<a class="anchor" aria-label="anchor" href="#focei-settings"></a>
-</h3>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th>entry of <code>control</code>
-</th>
-<th>default</th>
-<th>controls</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code>sd</code></td>
-<td><code>0.3</code></td>
-<td>start of standard deviations not in <code>init</code>
-</td>
-</tr>
-<tr class="even">
-<td><code>innerControl</code></td>
-<td>
-<code>rinit = 1</code>, <code>rmax = 10</code>,
-<code>iterlim = 30</code>, <code>steptol = 1e-8</code>,
-<code>mtol = 1e-12</code>
-</td>
-<td>
-<a href="methods-trust.html#def-trust-region">trust region</a> of
-the modes</td>
-</tr>
-<tr class="odd">
-<td><code>trustControl</code></td>
-<td>
-<code>rinit = 1</code>, <code>rmax = 10</code>,
-<code>iterlim = 200</code>, <code>ftol = 1e-7</code>,
-<code>mtol = 1e-5</code>
-</td>
-<td>trust region of population parameters</td>
-</tr>
-<tr class="even">
-<td><code>derivMode</code></td>
-<td><code>"forward-reverse"</code></td>
-<td>
-<a href="methods-nlme.html#volume-term">volume-term</a> second
-derivatives, or <code>"forward-forward"</code>
-</td>
-</tr>
-<tr class="odd">
-<td><code>secondOrderCorrection</code></td>
-<td><code>TRUE</code></td>
-<td>derivative of the volume term</td>
-</tr>
-</tbody>
-</table>
-<p><code>"forward-forward"</code> needs models built with
-<code>derivMode = "forward-forward"</code>.
-<code>secondOrderCorrection = FALSE</code> biases the estimates (<a href="methods-nlme.html#volume-term">Methods &gt; Volume term</a>).
-<code>fixed</code> holds parameters at given values,
-<code>sparse = TRUE</code> uses sparse Hessians. The solver error must
-stay below the tolerances. <code>em(cores = )</code>: <a href="guide-remote-computing.html#threads-and-processes">Remote
+<code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code> and the plot functions described below.</p>
+<p><code>control$trustControl</code> configures the outer optimization,
+<code>control$innerControl</code> that of the modes; both use <a href="methods-trust.html#def-trust-region">trust regions</a>.
+<code>control$sd</code> initializes the standard deviations not
+specified in <code>init</code>, and <code>fixed</code> fixes parameters
+to given values. The error of the ODE solver must be smaller than the
+tolerances. Parallelization by <code>em(cores = )</code> is described in
+<a href="guide-remote-computing.html#threads-and-processes">Remote
 computing</a>.</p>
 </div>
 </div>
@@ -406,9 +337,10 @@ computing</a>.</p>
 </h2>
 <p><code>method = "quadrature"</code> starts from the FOCEI fit and
 integrates on a <a href="methods-nlme.html#def-sparse-grid">sparse
-grid</a> around each group mode; <a href="methods-nlme.html#def-level">level</a> <span class="math inline">\(K\)</span> is Laplace’s approximation. A
-certificate flags groups whose posterior the grid does not resolve. <a href="methods-nlme.html#adaptive-sparse-grid-quadrature">Methods &gt;
-Adaptive sparse-grid quadrature</a>.</p>
+grid</a> around each group mode; <a href="methods-nlme.html#def-level">level</a> <span class="math inline">\(K\)</span> is equivalent to Laplace’s
+approximation. A certificate flags groups whose posterior is not
+resolved by the grid (<a href="methods-nlme.html#adaptive-sparse-grid-quadrature">Methods &gt;
+Adaptive sparse-grid quadrature</a>).</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -425,83 +357,51 @@ Adaptive sparse-grid quadrature</a>.</p>
 <tr class="odd">
 <td><code>tol</code></td>
 <td><code>0.1</code></td>
-<td>allowed change of <span class="math inline">\(-2 \log L\)</span> by
-the next level, split over groups; <code>Inf</code> keeps stage
-levels</td>
+<td>allowed error of <span class="math inline">\(-2 \log L\)</span> of
+the grids, split over groups</td>
 </tr>
 <tr class="even">
-<td><code>levels</code></td>
-<td><code>K + 1</code></td>
-<td>stages; level <code>K + s</code> is exact for total degree
-<code>2 s + 1</code>
+<td>
+<code>maxLevel</code>, <code>maxNodes</code>
 </td>
+<td>
+<code>K + 8</code>, <code>1000</code>
+</td>
+<td>highest level, evaluated nodes per group</td>
 </tr>
 <tr class="odd">
-<td><code>maxLevel</code></td>
-<td><code>K + 8</code></td>
-<td>highest level</td>
+<td><code>maxRecenter</code></td>
+<td><code>5</code></td>
+<td>moves of a grid to the posterior mean and covariance</td>
 </tr>
 <tr class="even">
 <td><code>tolDecrement</code></td>
 <td><code>1e-4</code></td>
 <td>
 <a href="methods-nlme.html#def-newton-decrement">Newton
-decrement</a> that ends a stage</td>
-</tr>
-<tr class="odd">
-<td><code>maxECMPerStage</code></td>
-<td><code>10</code></td>
-<td>rebuilds per stage</td>
-</tr>
-<tr class="even">
-<td>
-<code>cm1Control</code>, <code>maxCm1Iter</code>
-</td>
-<td>
-<code>rinit = 1</code>, <code>ftol = mtol = 1e-8</code>;
-<code>30</code>
-</td>
-<td>
-<code><a href="../reference/trust.html">trust()</a></code> settings and iterations of a step</td>
-</tr>
-<tr class="odd">
-<td><code>pruneTol</code></td>
-<td><code>Inf</code></td>
-<td>drop nodes with log weight this far below the largest</td>
-</tr>
-<tr class="even">
-<td><code>certificate</code></td>
-<td>
-<code>points = 256</code>, <code>seed = 1</code>
-</td>
-<td>importance-sampling check, <code>FALSE</code> skips</td>
+decrement</a> that terminates the fit</td>
 </tr>
 </tbody>
 </table>
-<p>The fit holds <code>stageTrace</code>, <code>etaCov</code> (posterior
-covariance per group) and <code>certificate</code>;
-<code>plotTrace(fit)</code> draws the trace.</p>
+<p>The fit object contains <code>stageTrace</code>, which is plotted by
+<code>plotTrace(fit)</code>, <code>etaCov</code> (posterior covariance
+per group) and <code>certificate</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="laplace-em">Laplace EM<a class="anchor" aria-label="anchor" href="#laplace-em"></a>
 </h2>
-<p><code>method = "laplaceEM"</code>: expectation conditional
-maximization on the Laplace approximation, reporting the quadrature of
-level <span class="math inline">\(K + 2\)</span>, without certificate.
-<code>control$quadrature</code> takes <code>epsECM</code> (default
-<code>1e-5</code>), <code>maxECM</code> (default 200) and
-<code>cm1Control</code>, <code>maxCm1Iter</code>, <code>pruneTol</code>,
-<code>maxLevel</code>. <a href="methods-nlme.html#laplace-em">Methods
-&gt; Laplace EM</a>.</p>
+<p><code>method = "laplaceEM"</code> performs expectation conditional
+maximization on the Laplace approximation and does not compute a
+certificate. Termination is controlled by <code>epsECM</code> and
+<code>maxECM</code> of <code>control$quadrature</code> (<a href="methods-nlme.html#laplace-em">Methods &gt; Laplace EM</a>).</p>
 </div>
 <div class="section level2">
 <h2 id="stochastic-approximation-em-saem">Stochastic approximation EM (SAEM)<a class="anchor" aria-label="anchor" href="#stochastic-approximation-em-saem"></a>
 </h2>
 <p><code>method = "saem"</code> samples the random effects from the
-posterior and averages over iterations after a burn-in;
-<code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> reproduces a fit. Value and standard errors come
-from the quadrature of level <span class="math inline">\(K + 2\)</span>.
-<a href="methods-nlme.html#saem">Methods &gt; SAEM</a>.</p>
+posterior, averages over iterations after a burn-in and concludes with
+Newton steps on the averaged score (<a href="methods-nlme.html#saem">Methods &gt; SAEM</a>). A fit is
+reproducible with <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code>.</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -522,45 +422,31 @@ from the quadrature of level <span class="math inline">\(K + 2\)</span>.
 <td>
 <code>200</code>, <code>300</code>
 </td>
-<td>most burn-in and averaging iterations</td>
+<td>maximum number of burn-in and averaging iterations</td>
 </tr>
 <tr class="even">
-<td>
-<code>nMcmc</code>, <code>nLaplace</code>
-</td>
-<td>
-<code>3</code>, <code>3</code>
-</td>
-<td>random-walk and independence steps per iteration</td>
-</tr>
-<tr class="odd">
-<td><code>laplaceEvery</code></td>
-<td><code>5</code></td>
-<td>iterations between mode refreshes</td>
-</tr>
-<tr class="even">
-<td><code>laplaceScale</code></td>
-<td><code>1.5</code></td>
-<td>covariance factor of the independence proposal</td>
-</tr>
-<tr class="odd">
 <td><code>window</code></td>
 <td><code>25</code></td>
-<td>iterations of drift test and averaging start</td>
+<td>iterations of the drift test that terminates the burn-in</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>mcTol</code></td>
 <td><code>0.05</code></td>
 <td>Monte Carlo increase of <span class="math inline">\(-2 \log
-L\)</span> that ends averaging</td>
+L\)</span> that terminates the fit</td>
 </tr>
 </tbody>
 </table>
+<p>With normal random effects, <code>"laplaceEM"</code> and
+<code>"saem"</code> report the value of the adaptive quadrature at the
+estimate. The quadrature is controlled by <code>tol</code>,
+<code>maxLevel</code> and <code>maxNodes</code> of
+<code>control$quadrature</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="comparison-of-methods">Comparison of methods<a class="anchor" aria-label="anchor" href="#comparison-of-methods"></a>
 </h2>
-<p>The four methods from the same start:</p>
+<p>The four methods are applied from the same start:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/normL2.html">normL2</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">g</span> <span class="op">*</span> <span class="va">x</span> <span class="op">*</span> <span class="va">p</span>, errmodel <span class="op">=</span> <span class="va">e</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
@@ -568,94 +454,78 @@ L\)</span> that ends averaging</td>
 <span>             quadrature <span class="op">=</span> <span class="fu"><a href="../reference/em.html">em</a></span><span class="op">(</span><span class="va">obj</span>, <span class="va">random</span>, <span class="va">init</span>, method <span class="op">=</span> <span class="st">"quadrature"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span>
 <span>             saem <span class="op">=</span> <span class="fu"><a href="../reference/em.html">em</a></span><span class="op">(</span><span class="va">obj</span>, <span class="va">random</span>, <span class="va">init</span>, method <span class="op">=</span> <span class="st">"saem"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">fits</span>, <span class="kw">function</span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">f</span><span class="op">$</span><span class="va">argument</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">argument</span><span class="op">)</span><span class="op">]</span>, minus2logL <span class="op">=</span> <span class="va">f</span><span class="op">$</span><span class="va">value</span><span class="op">)</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">#&gt;               focei quadrature    saem</span></span>
-<span><span class="co">#&gt; Ka            0.464      0.458   0.456</span></span>
-<span><span class="co">#&gt; V             3.460      3.454   3.452</span></span>
-<span><span class="co">#&gt; Cl            1.012      1.012   1.014</span></span>
-<span><span class="co">#&gt; sigma        -0.365     -0.365  -0.369</span></span>
-<span><span class="co">#&gt; omega_Ka_Ka  -0.455     -0.456  -0.458</span></span>
-<span><span class="co">#&gt; omega_V_V    -1.977     -2.003  -2.003</span></span>
-<span><span class="co">#&gt; omega_Cl_Cl  -1.336     -1.327  -1.305</span></span>
-<span><span class="co">#&gt; minus2logL  359.403    360.736 360.750</span></span></code></pre>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">laplaceEM</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/em.html">em</a></span><span class="op">(</span><span class="va">obj</span>, <span class="va">random</span>, <span class="va">init</span>, method <span class="op">=</span> <span class="st">"laplaceEM"</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">laplaceEM</span><span class="op">$</span><span class="va">argument</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">argument</span><span class="op">)</span><span class="op">]</span>, minus2logL <span class="op">=</span> <span class="va">laplaceEM</span><span class="op">$</span><span class="va">value</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">#&gt;          Ka           V          Cl       sigma omega_Ka_Ka   omega_V_V </span></span>
-<span><span class="co">#&gt;       0.459       3.453       1.008      -0.357      -0.475      -2.000 </span></span>
-<span><span class="co">#&gt; omega_Cl_Cl  minus2logL </span></span>
-<span><span class="co">#&gt;      -1.330     360.745</span></span></code></pre>
-<p>Estimates agree within their standard errors. FOCEI may lie below the
-quadrature: Laplace’s method is no bound.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fits</span><span class="op">$</span><span class="va">quadrature</span><span class="op">$</span><span class="va">stageTrace</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level"</span>, <span class="st">"ecmIter"</span>, <span class="st">"OFV"</span>, <span class="st">"decrement"</span>, <span class="st">"resolution"</span>, <span class="st">"maxLevel"</span>, <span class="st">"nodes"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt;   level ecmIter      OFV    decrement resolution maxLevel nodes</span></span>
-<span><span class="co">#&gt; 1     4       1 360.7537 2.511155e-02 0.03793258        5   216</span></span>
-<span><span class="co">#&gt; 2     4       2 360.7360 2.069641e-05 0.03716135        5   216</span></span>
-<span><span class="va">fits</span><span class="op">$</span><span class="va">quadrature</span><span class="op">$</span><span class="va">certificate</span></span>
-<span><span class="co">#&gt;    group level quadrature importance         se        khat   levelError capped</span></span>
-<span><span class="co">#&gt; 1      1     5   32.90385   32.90340 0.02411012 -0.07228639 0.0008212683  FALSE</span></span>
-<span><span class="co">#&gt; 2     10     5   28.07147   28.05387 0.02001133 -0.06603975 0.0001283021  FALSE</span></span>
-<span><span class="co">#&gt; 3     11     5   23.71219   23.70321 0.02139642  0.10476665 0.0065223733  FALSE</span></span>
-<span><span class="co">#&gt; 4     12     5   29.60478   29.61167 0.02302448  0.04149025 0.0016092704  FALSE</span></span>
-<span><span class="co">#&gt; 5      2     5   38.26724   38.27522 0.02364013 -0.04894503 0.0009505509  FALSE</span></span>
-<span><span class="co">#&gt; 6      3     5   20.51039   20.49096 0.02087663 -0.05571955 0.0038963377  FALSE</span></span>
-<span><span class="co">#&gt; 7      4     5   31.37884   31.38223 0.02253427 -0.22478000 0.0001964500  FALSE</span></span>
-<span><span class="co">#&gt; 8      5     5   49.61472   49.63003 0.02501056 -0.21762335 0.0036150673  FALSE</span></span>
-<span><span class="co">#&gt; 9      6     5   28.05938   28.05605 0.02098541  0.31447183 0.0057162384  FALSE</span></span>
-<span><span class="co">#&gt; 10     7     4   22.42988   22.41580 0.02083017 -0.09619858 0.0049346222  FALSE</span></span>
-<span><span class="co">#&gt; 11     8     5   27.25380   27.24710 0.02036513  0.05859222 0.0036082926  FALSE</span></span>
-<span><span class="co">#&gt; 12     9     5   28.92942   28.93133 0.02751150  0.06553239 0.0051625770  FALSE</span></span>
-<span><span class="co">#&gt;     flag</span></span>
-<span><span class="co">#&gt; 1  FALSE</span></span>
-<span><span class="co">#&gt; 2  FALSE</span></span>
-<span><span class="co">#&gt; 3  FALSE</span></span>
-<span><span class="co">#&gt; 4  FALSE</span></span>
-<span><span class="co">#&gt; 5  FALSE</span></span>
-<span><span class="co">#&gt; 6  FALSE</span></span>
-<span><span class="co">#&gt; 7  FALSE</span></span>
-<span><span class="co">#&gt; 8  FALSE</span></span>
-<span><span class="co">#&gt; 9  FALSE</span></span>
-<span><span class="co">#&gt; 10 FALSE</span></span>
-<span><span class="co">#&gt; 11 FALSE</span></span>
-<span><span class="co">#&gt; 12 FALSE</span></span></code></pre></div>
-<p>Here the fit takes 2 rebuilds. No group is flagged.</p>
+<pre><code><span><span class="co">#&gt;               focei quadrature laplaceEM    saem</span></span>
+<span><span class="co">#&gt; Ka            0.464      0.458     0.459   0.469</span></span>
+<span><span class="co">#&gt; V             3.460      3.452     3.453   3.458</span></span>
+<span><span class="co">#&gt; Cl            1.012      1.012     1.008   1.010</span></span>
+<span><span class="co">#&gt; sigma        -0.365     -0.364    -0.357  -0.358</span></span>
+<span><span class="co">#&gt; omega_Ka_Ka  -0.455     -0.454    -0.475  -0.447</span></span>
+<span><span class="co">#&gt; omega_V_V    -1.977     -2.002    -2.000  -1.956</span></span>
+<span><span class="co">#&gt; omega_Cl_Cl  -1.336     -1.325    -1.330  -1.341</span></span>
+<span><span class="co">#&gt; minus2logL  359.403    360.728   360.754 360.766</span></span></code></pre>
+<p>The estimates agree within their standard errors. The FOCEI value can
+be lower than the quadrature value, since Laplace’s method does not
+provide a bound.</p>
+<p>Each row of the stage trace corresponds to one reconstruction of the
+grids. The fit terminates once <code>decrement</code> is below
+<code>tolDecrement</code>:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fits</span><span class="op">$</span><span class="va">quadrature</span><span class="op">$</span><span class="va">stageTrace</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"level"</span>, <span class="st">"OFV"</span>, <span class="st">"decrement"</span>, <span class="st">"resolution"</span>, <span class="st">"maxLevel"</span>, <span class="st">"nodes"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;   level      OFV    decrement resolution maxLevel nodes</span></span>
+<span><span class="co">#&gt; 1     4 360.7604 3.463276e-02 0.05815338        6   204</span></span>
+<span><span class="co">#&gt; 2     4 360.7278 1.164749e-03 0.05915279        6   228</span></span>
+<span><span class="co">#&gt; 3     4 360.7283 3.392903e-06 0.06038033        6   228</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">fits</span><span class="op">$</span><span class="va">quadrature</span><span class="op">$</span><span class="va">certificate</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"group"</span>, <span class="st">"level"</span>, <span class="st">"quadrature"</span>, <span class="st">"importance"</span>, <span class="st">"se"</span>, <span class="st">"khat"</span>, <span class="st">"flag"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   group level quadrature importance         se        khat  flag</span></span>
+<span><span class="co">#&gt; 1     1     6   32.88605   32.86819 0.02044155 -0.29610532 FALSE</span></span>
+<span><span class="co">#&gt; 2    10     6   28.04787   28.02989 0.02000079 -0.06103365 FALSE</span></span>
+<span><span class="co">#&gt; 3    11     6   23.75106   23.74374 0.02139247  0.10280543 FALSE</span></span></code></pre></div>
+<p>No group is flagged.</p>
 </div>
 <div class="section level2">
 <h2 id="model-diagnostics">Model diagnostics<a class="anchor" aria-label="anchor" href="#model-diagnostics"></a>
 </h2>
-<p>Individual (IPRED, random effects at the modes) and population
-prediction (PRED, random effects 0):</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<p>The individual prediction (IPRED) is evaluated with the random
+effects at the modes, the population prediction (PRED) with random
+effects 0:</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plotCombined.html">plotCombined</a></span><span class="op">(</span><span class="va">fit</span>, ncol <span class="op">=</span> <span class="fl">4</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"time [h]"</span>, y <span class="op">=</span> <span class="st">"concentration [mg/L]"</span><span class="op">)</span></span></code></pre></div>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"time [h]"</span>, y <span class="op">=</span> <span class="st">"concentration [mg/L]"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>aspect.ratio <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<p><img src="guide-nlme_files/figure-html/unnamed-chunk-7-1.png" class="r-plt" alt="" width="768"></p>
+<p>Conditional weighted residuals (CWRES) are based on a linearization
+around the modes; normalized prediction distribution errors (NPDE) are
+computed from simulations. Both should follow a standard normal
+distribution.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotResiduals.html">plotResiduals</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CWRES"</span>, <span class="st">"NPDE"</span><span class="op">)</span>, nsim <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>aspect.ratio <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 <p><img src="guide-nlme_files/figure-html/unnamed-chunk-8-1.png" class="r-plt" alt="" width="768"></p>
-<p>Conditional weighted residuals (CWRES) linearize around the modes;
-normalized prediction distribution errors (NPDE) come from simulations.
-Both should be standard normal.</p>
+<p>The visual predictive check compares the 5th, 50th and 95th
+percentiles of the readings per time bin with the prediction intervals
+of the same percentiles of data simulated from the fit:</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotResiduals.html">plotResiduals</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"CWRES"</span>, <span class="st">"NPDE"</span><span class="op">)</span>, nsim <span class="op">=</span> <span class="fl">200</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-nlme_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="" width="768"></p>
-<p>Visual predictive check, the 5th, 50th and 95th percentiles of the
-readings per time bin against the prediction intervals of the same
-percentiles of data simulated from the fit:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plotVPC.html">plotVPC</a></span><span class="op">(</span><span class="va">fit</span>, nsim <span class="op">=</span> <span class="fl">200</span>, bins <span class="op">=</span> <span class="fl">8</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-nlme_files/figure-html/unnamed-chunk-10-1.png" class="r-plt" alt="" width="768"></p>
-<p>Conditional draws of the random effects against the fitted <span class="math inline">\(\mathcal{N}(0, \Omega_{kk})\)</span>:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<p><img src="guide-nlme_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="" width="672"></p>
+<p>Conditional draws of the random effects are compared with the fitted
+<span class="math inline">\(\mathcal{N}(0, \Omega_{kk})\)</span>:</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plotRandomEffects.html">plotRandomEffects</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
+<p><img src="guide-nlme_files/figure-html/unnamed-chunk-10-1.png" class="r-plt" alt="" width="768"></p>
+<p>The random effects can also be plotted against a covariate:</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotRandomEffects.html">plotRandomEffects</a></span><span class="op">(</span><span class="va">fit</span>, covariates <span class="op">=</span> <span class="va">table</span><span class="op">[</span><span class="st">"weight"</span><span class="op">]</span><span class="op">)</span> <span class="op">+</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>aspect.ratio <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 <p><img src="guide-nlme_files/figure-html/unnamed-chunk-11-1.png" class="r-plt" alt="" width="768"></p>
-<p>Random effects against a covariate:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotRandomEffects.html">plotRandomEffects</a></span><span class="op">(</span><span class="va">fit</span>, covariates <span class="op">=</span> <span class="va">table</span><span class="op">[</span><span class="st">"weight"</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-nlme_files/figure-html/unnamed-chunk-12-1.png" class="r-plt" alt="" width="768"></p>
 </div>
 <div class="section level2">
 <h2 id="covariate-effects">Covariate effects<a class="anchor" aria-label="anchor" href="#covariate-effects"></a>
 </h2>
-<p>Body weight as a fixed effect on a table column, centered on log
-scale:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<p>Body weight is included as a fixed effect on a table column, centered
+on log scale:</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">table</span><span class="op">$</span><span class="va">logWeight</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">table</span><span class="op">$</span><span class="va">weight</span> <span class="op">/</span> <span class="fl">70</span><span class="op">)</span></span>
 <span><span class="va">trafo2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/eqnvec.html">eqnvec</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/define.html">define</a></span><span class="op">(</span><span class="st">"x &lt;- x"</span>, x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Ka"</span>, <span class="st">"V"</span>, <span class="st">"Cl"</span>, <span class="st">"Ag"</span>, <span class="st">"Cc"</span>, <span class="st">"sigma"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -673,53 +543,60 @@ scale:</p>
 <pre><code><span><span class="co">#&gt;   model npar    value      AIC      BIC     chisq df         p</span></span>
 <span><span class="co">#&gt; 1     1    7 359.4032 373.4032 393.5828        NA NA        NA</span></span>
 <span><span class="co">#&gt; 2     2    8 358.6210 374.6210 397.6834 0.7822652  1 0.3764493</span></span></code></pre>
-<p><code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> compares nested fits by likelihood ratio. Weight
-lowers <span class="math inline">\(-2 \log L\)</span> by 0.78, p-value
-0.38; the simpler model stays.</p>
+<p><code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code> compares nested fits by a likelihood ratio test.
+Including body weight reduces <span class="math inline">\(-2 \log
+L\)</span> by 0.78, with a p-value of 0.38; the simpler model is
+retained.</p>
 </div>
 <div class="section level2">
 <h2 id="nested-and-crossed-groups">Nested and crossed groups<a class="anchor" aria-label="anchor" href="#nested-and-crossed-groups"></a>
 </h2>
-<p>Nested groupings (occasions within subjects) or crossed ones
-(patients and centers) are further formula terms, integrated by FOCEI
-per connected component of the conditions. The <a href="pharmacometrics.html">pharmacometrics project</a> fits mavoglurant
-with between-occasion variability:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<p>Nested groupings (occasions within subjects) and crossed groupings
+(patients and centers) are specified by further formula terms. The
+integration is performed per connected component of the conditions.
+Nested groupings are supported by every method of <code><a href="../reference/em.html">em()</a></code>,
+crossed groupings by FOCEI. The <a href="https://github.com/dModverse/dMod2/tree/master/examples/pharmacometrics" class="external-link">pharmacometrics
+project</a> models mavoglurant with between-occasion variability:</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/define.html">insert</a></span><span class="op">(</span><span class="va">trafo</span>, <span class="va">Cl</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">ID</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">ID</span><span class="op">:</span><span class="va">OCC</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Which groups differ at all: <a href="guide-sparse-deviations.html">Sparse deviations</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="multistart-optimization">Multistart optimization<a class="anchor" aria-label="anchor" href="#multistart-optimization"></a>
 </h2>
 <p><code><a href="../reference/msem.html">msem()</a></code> runs <code><a href="../reference/em.html">em()</a></code> from <code>fits</code>
-starts, the first at <code>init</code>, the others perturbed with
-standard deviation <code>sd</code>, and returns the best fit, all starts
-in <code>$multistart</code>. <code>theophyllineMultistart.R</code> of
-the project <code>pharmacometrics</code> runs 200 starts each for FOCEI,
+starts. The first start is <code>init</code>; the others are perturbed
+with standard deviation <code>sd</code>. The function returns the best
+fit and lists all starts in <code>$multistart</code>. The script
+<code>theophyllineMultistart.R</code> of the project
+<code>pharmacometrics</code> performs 200 starts each for FOCEI,
 quadrature and SAEM; the result is loaded from
-<code>results/multistart.rds</code> of the project.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<code>Results/multistart.rds</code> of the project.</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># 200 starts per method, from the same draws, each run to the end; SAEM with up to 500 burn-in and</span></span>
 <span><span class="co"># 1000 averaging iterations</span></span>
 <span><span class="va">methods</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>FOCEI <span class="op">=</span> <span class="st">"focei"</span>, quadrature <span class="op">=</span> <span class="st">"quadrature"</span>, SAEM <span class="op">=</span> <span class="st">"saem"</span><span class="op">)</span></span>
 <span><span class="va">controls</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>FOCEI <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>, quadrature <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>, SAEM <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>saem <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>nBurnin <span class="op">=</span> <span class="fl">500</span>, nEM <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">ms</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">methods</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="../reference/msem.html">msem</a></span><span class="op">(</span><span class="va">obj</span>, <span class="va">random</span>, <span class="va">init</span>, method <span class="op">=</span> <span class="va">methods</span><span class="op">[[</span><span class="va">m</span><span class="op">]</span><span class="op">]</span>, fits <span class="op">=</span> <span class="fl">200</span>, sd <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>       control <span class="op">=</span> <span class="va">controls</span><span class="op">[[</span><span class="va">m</span><span class="op">]</span><span class="op">]</span>, cores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"dMod2.cores"</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">seconds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/msem.html">msem</a></span><span class="op">(</span><span class="va">obj</span>, <span class="va">random</span>, <span class="va">init</span>, method <span class="op">=</span> <span class="va">methods</span><span class="op">[[</span><span class="va">m</span><span class="op">]</span><span class="op">]</span>, fits <span class="op">=</span> <span class="fl">200</span>, sd <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>                                     control <span class="op">=</span> <span class="va">controls</span><span class="op">[[</span><span class="va">m</span><span class="op">]</span><span class="op">]</span>, cores <span class="op">=</span> <span class="va">cores</span><span class="op">)</span><span class="op">)</span><span class="op">[[</span><span class="st">"elapsed"</span><span class="op">]</span><span class="op">]</span></span>
+<span>  <span class="va">fit</span><span class="op">$</span><span class="va">seconds</span> <span class="op">&lt;-</span> <span class="va">seconds</span></span>
+<span>  <span class="va">fit</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ms</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">methods</span><span class="op">)</span></span></code></pre></div>
-<p>FOCEI:</p>
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotValues.html">plotValues</a></span><span class="op">(</span><span class="va">saved</span><span class="op">$</span><span class="va">multistart</span><span class="op">[</span><span class="st">"FOCEI"</span><span class="op">]</span>, pseudoLog <span class="op">=</span> <span class="va">wide</span><span class="op">)</span></span></code></pre></div>
+<p><img src="guide-nlme_files/figure-html/unnamed-chunk-15-1.png" class="r-plt" alt="" width="60%"></p>
+<p>Quadrature and SAEM report the same quadrature value of <span class="math inline">\(-2 \log L\)</span>, whereas FOCEI reports a
+different approximation. Only the former two are therefore displayed on
+a common axis:</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotValues.html">plotValues</a></span><span class="op">(</span><span class="va">saved</span><span class="op">$</span><span class="va">multistart</span><span class="op">$</span><span class="va">FOCEI</span>, pseudoLog <span class="op">=</span> <span class="va">wide</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-nlme_files/figure-html/unnamed-chunk-16-1.png" class="r-plt" alt="" width="768"></p>
-<p>Quadrature and SAEM, both valued by the quadrature:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plotValues.html">plotValues</a></span><span class="op">(</span><span class="va">saved</span><span class="op">$</span><span class="va">multistart</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"quadrature"</span>, <span class="st">"SAEM"</span><span class="op">)</span><span class="op">]</span>, pseudoLog <span class="op">=</span> <span class="va">wide</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-nlme_files/figure-html/unnamed-chunk-17-1.png" class="r-plt" alt="" width="768"></p>
-<p>All three methods find the same two optima. About 21 of 200 starts
-per method reach the lower one, the flip-flop solution:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<p><img src="guide-nlme_files/figure-html/unnamed-chunk-16-1.png" class="r-plt" alt="" width="95%"></p>
+<p>All three methods identify the same two optima. About 21 of 200
+starts per method converge to the lower optimum, the flip-flop
+solution:</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">flipflop</span> <span class="op">&lt;-</span> <span class="va">saved</span><span class="op">$</span><span class="va">best</span><span class="op">$</span><span class="va">FOCEI</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>fit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">argument</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Ka"</span>, <span class="st">"V"</span>, <span class="st">"Cl"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>, minus2logL <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">value</span><span class="op">)</span>,</span>
 <span>             flipflop <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">flipflop</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Ka"</span>, <span class="st">"V"</span>, <span class="st">"Cl"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>,</span>
@@ -727,61 +604,46 @@ per method reach the lower one, the flip-flop solution:</p>
 <span><span class="co">#&gt;               Ka      V    Cl minus2logL</span></span>
 <span><span class="co">#&gt; fit      1.59000 31.810 2.752      359.4</span></span>
 <span><span class="co">#&gt; flipflop 0.08483  1.682 2.724      352.9</span></span></code></pre></div>
-<p>With one oral dose, absorption and elimination can swap: absorption
-becomes the slow step, the volume shrinks to 1.7 L and the
-<code>Ka</code> random effect vanishes. The likelihood prefers it by
-6.5, but theophylline spreads through the body water, about 0.5 L/kg; a
-prior on <code>V</code> selects the upper plateau.</p>
+<p>With one oral dose, the roles of absorption and elimination can be
+interchanged: absorption becomes the slow step, the volume decreases to
+1.7 L and the <code>Ka</code> random effect vanishes. The FOCEI value of
+the flip-flop solution is lower by 6.5. However, theophylline
+distributes in the body water, about 0.5 L/kg; a prior on <code>V</code>
+selects the upper plateau.</p>
 <div class="section level3">
 <h3 id="zero-variance-components">Zero variance components<a class="anchor" aria-label="anchor" href="#zero-variance-components"></a>
 </h3>
-<p>A variance that runs to 0 is returned at 0 and named in
-<code>fit$boundary</code>; <code>control$boundary</code> (default 0.1)
-is the accepted rise of <span class="math inline">\(-2 \log L\)</span>,
-<code>FALSE</code> switches it off (<a href="methods-nlme.html#variance-at-the-boundary">Methods &gt; Zero
-variance components</a>). On the lower plateau every method does so:</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<p>A variance that converges to 0 is returned as 0 and listed in
+<code>fit$boundary</code>. <code>control$boundary</code> (default 0.1)
+is the accepted increase of <span class="math inline">\(-2 \log
+L\)</span>; <code>FALSE</code> disables the procedure (<a href="methods-nlme.html#variance-at-the-boundary">Methods &gt; Zero
+variance components</a>). On the lower plateau, every method sets the
+<code>Ka</code> variance to 0. The number of starts with this result
+is:</p>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">saved</span><span class="op">$</span><span class="va">multistart</span>, <span class="kw">function</span><span class="op">(</span><span class="va">t</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">t</span><span class="op">$</span><span class="va">boundary</span> <span class="op">==</span> <span class="st">"omega_Ka_Ka"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      FOCEI quadrature       SAEM </span></span>
-<span><span class="co">#&gt;         22         22         19</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">saved</span><span class="op">$</span><span class="va">best</span>, <span class="kw">function</span><span class="op">(</span><span class="va">b</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">b</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Ka"</span>, <span class="st">"V"</span>, <span class="st">"Cl"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;      FOCEI quadrature    SAEM</span></span>
-<span><span class="co">#&gt; Ka -2.4670    -2.4670 -2.4610</span></span>
-<span><span class="co">#&gt; V   0.5201     0.5201  0.5263</span></span>
-<span><span class="co">#&gt; Cl  1.0020     1.0020  1.0060</span></span></code></pre></div>
+<span><span class="co">#&gt;         22         22         20</span></span></code></pre></div>
 <p><code>theophyllineMultistart.R</code> refits the best fit of each
-method by every other method:</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># the best fit of every method refitted by every other method from the estimates of that fit, so that the</span></span>
-<span><span class="co"># values of the optima compare on the scale of each method</span></span>
-<span><span class="va">best</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">ms</span>, <span class="kw">function</span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="va">f</span><span class="op">$</span><span class="va">argument</span><span class="op">)</span></span>
-<span><span class="va">cross</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">best</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">from</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">methods</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">by</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span><span class="fu"><a href="../reference/em.html">em</a></span><span class="op">(</span><span class="va">obj</span>, <span class="va">random</span>, <span class="va">best</span><span class="op">[[</span><span class="va">from</span><span class="op">]</span><span class="op">]</span>, method <span class="op">=</span> <span class="va">methods</span><span class="op">[[</span><span class="va">by</span><span class="op">]</span><span class="op">]</span>, control <span class="op">=</span> <span class="va">controls</span><span class="op">[[</span><span class="va">by</span><span class="op">]</span><span class="op">]</span>,</span>
-<span>                     verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span>
-<span>                  error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">err</span><span class="op">)</span> <span class="cn">NULL</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>from <span class="op">=</span> <span class="va">from</span>, by <span class="op">=</span> <span class="va">by</span>, value <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span> <span class="cn">NA</span> <span class="kw">else</span> <span class="va">fit</span><span class="op">$</span><span class="va">value</span>,</span>
-<span>             converged <span class="op">=</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">converged</span><span class="op">)</span>,</span>
-<span>             Ka <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span> <span class="cn">NA</span> <span class="kw">else</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">argument</span><span class="op">[[</span><span class="st">"Ka"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>,</span>
-<span>             V <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span> <span class="cn">NA</span> <span class="kw">else</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">argument</span><span class="op">[[</span><span class="st">"V"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+method (<code>from</code>) by every other method (<code>by</code>):</p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">saved</span><span class="op">$</span><span class="va">cross</span></span>
 <span><span class="co">#&gt;         from         by    value converged         Ka        V</span></span>
-<span><span class="co">#&gt; 1      FOCEI      FOCEI 352.9345      TRUE 0.08483006 1.682221</span></span>
-<span><span class="co">#&gt; 2      FOCEI quadrature 354.4876      TRUE 0.08483021 1.682224</span></span>
-<span><span class="co">#&gt; 3      FOCEI       SAEM 354.4760     FALSE 0.08611933 1.710162</span></span>
-<span><span class="co">#&gt; 4 quadrature      FOCEI 352.9345      TRUE 0.08483006 1.682221</span></span>
-<span><span class="co">#&gt; 5 quadrature quadrature 354.4876      TRUE 0.08483014 1.682220</span></span>
-<span><span class="co">#&gt; 6 quadrature       SAEM 354.5376      TRUE 0.08405681 1.652563</span></span>
-<span><span class="co">#&gt; 7       SAEM      FOCEI 352.9345      TRUE 0.08483010 1.682227</span></span>
-<span><span class="co">#&gt; 8       SAEM quadrature 354.4876      TRUE 0.08483021 1.682224</span></span>
-<span><span class="co">#&gt; 9       SAEM       SAEM 354.4930      TRUE 0.08446507 1.670658</span></span></code></pre></div>
-<p>Each method reaches the same estimates from every start. FOCEI lies
-about 1.6 below the quadrature, SAEM within 0.05 of it.</p>
-<p><code><a href="../reference/msem.html">msem()</a></code> draws all starts and seeds before spreading fits
-over <code>cores</code>, so <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> reproduces a run;
-<code>cores = c(fits = , conditions = )</code>: see <a href="guide-remote-computing.html#threads-and-processes">Remote
-computing</a>.</p>
+<span><span class="co">#&gt; 1      FOCEI      FOCEI 352.9344      TRUE 0.08483003 1.682220</span></span>
+<span><span class="co">#&gt; 2      FOCEI quadrature 354.4873      TRUE 0.08483007 1.682226</span></span>
+<span><span class="co">#&gt; 3      FOCEI       SAEM 354.4923      TRUE 0.08478007 1.668832</span></span>
+<span><span class="co">#&gt; 4 quadrature      FOCEI 352.9344      TRUE 0.08483003 1.682220</span></span>
+<span><span class="co">#&gt; 5 quadrature quadrature 354.4873      TRUE 0.08483007 1.682226</span></span>
+<span><span class="co">#&gt; 6 quadrature       SAEM 354.5529      TRUE 0.08415790 1.663527</span></span>
+<span><span class="co">#&gt; 7       SAEM      FOCEI 352.9344      TRUE 0.08483004 1.682221</span></span>
+<span><span class="co">#&gt; 8       SAEM quadrature 354.4873      TRUE 0.08483007 1.682226</span></span>
+<span><span class="co">#&gt; 9       SAEM       SAEM 354.4944      TRUE 0.08478436 1.667718</span></span></code></pre></div>
+<p>The estimates agree. The FOCEI value is lower than the quadrature
+value by about 1.6. Values of different fits are therefore comparable
+only if they are computed by the same method.</p>
+<p><code><a href="../reference/msem.html">msem()</a></code> draws all starts and seeds before the fits are
+distributed over <code>cores</code>. A run is therefore reproducible
+with <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code>.</p>
 <p>Reference: <code><a href="../reference/randomEffects.html">randomEffects()</a></code>, <code><a href="../reference/em.html">em()</a></code>,
 <code><a href="../reference/msem.html">msem()</a></code>, <code><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova()</a></code>, <code><a href="../reference/plotResiduals.html">plotResiduals()</a></code>,
 <code><a href="../reference/plotVPC.html">plotVPC()</a></code>, <code><a href="../reference/plotRandomEffects.html">plotRandomEffects()</a></code>,

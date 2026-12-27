@@ -1,19 +1,20 @@
 # Random effects of a parameter transformation
 
-Returns the random-effect structure that
+Returns the random-effect structure attached to a branched
+transformation by
 [`insert()`](https://dmodverse.github.io/dMod2/reference/define.md) with
-effect formulas attached to a branched transformation: the random terms,
-their groupings, distributions and correlation blocks, and the
-parameters the formulas created.
-[`em()`](https://dmodverse.github.io/dMod2/reference/em.md) takes it as
-`random` and builds the prior of the random effects from it.
-[`P()`](https://dmodverse.github.io/dMod2/reference/P.md) keeps the
-structure, so `randomEffects()` takes the transformation or the
+effect formulas: the random terms, their groupings, distributions and
+correlation blocks, and the parameters created by the formulas. The
+structure is passed to
+[`em()`](https://dmodverse.github.io/dMod2/reference/em.md) as `random`
+and defines the prior of the random effects.
+[`P()`](https://dmodverse.github.io/dMod2/reference/P.md) preserves the
+structure, so `randomEffects()` accepts the transformation or the
 parameter function built from it.
 
 An effect formula `cl ~ wt + (1 + dose | p | ID)` replaces the symbol
 `cl` wherever it occurs in a branch by a linear predictor. The scale of
-the symbol is the one the transformation gives it: after
+the symbol is determined by the transformation: after
 `insert(trafo, "x <- exp(x)", x = "cl")` the random effects are normal
 on the log scale. The parts of an effect formula:
 
@@ -27,7 +28,7 @@ on the log scale. The parts of an effect formula:
   the terms outside the bars, coded as by
   [`stats::model.matrix()`](https://rdrr.io/r/stats/model.matrix.html)
   (treatment contrasts) over the columns of the branch table. The
-  intercept keeps the name of the symbol (`cl`), the other columns are
+  intercept retains the name of the symbol (`cl`), the other columns are
   `cl_<column>` (`cl_wt`, `cl_log_wt`).
 
 - random terms:
@@ -38,13 +39,13 @@ on the log scale. The parts of an effect formula:
   independent. `gr(ID, dist = spikeSlab())` instead of `ID` sets the
   distribution, see
   [`normal()`](https://dmodverse.github.io/dMod2/reference/normal.md);
-  `gr(dist = )` without a grouping makes one group `all` of all
-  conditions, so that with `0 +` the random effect is the parameter
+  `gr(dist = )` without a grouping combines all conditions into one
+  group `all`, so that with `0 +` the random effect is the parameter
   itself, as in `k1 + k2 ~ 0 + (1 | gr(dist = spikeSlab(spike = -Inf)))`
   for the selection of reaction rates on the log scale. The random
   effect of a group is `eta_<symbol>_<group>` for the intercept and
   `eta_<symbol>_<column>_<group>` for a slope; a symbol with random
-  terms in a second grouping gets the grouping name in the stem,
+  terms in a second grouping has the grouping name in the stem,
   `eta_cl_center_<group>`.
 
 ## Usage
@@ -84,11 +85,11 @@ random effect column: `symbol`, `origin` (the formula), `term`,
 `blocks` (groups of rows: the normal rows of a block are correlated, the
 rows of a spike-and-slab or Dirichlet-process block share the
 hyperparameters), `subjects` (the groups of each grouping and the
-conditions they own), `fixed` (the parameters the formulas created),
-`etas` (eta names, one row per condition, one column per term row),
-`groups` (per stem the group of each condition), `fixedDesign` (per
-symbol the model matrix of the fixed effects, one row per condition) and
-`etaNames` (`NULL` for random effects from
+associated conditions), `fixed` (the parameters created by the
+formulas), `etas` (eta names, one row per condition, one column per term
+row), `groups` (per stem the group of each condition), `fixedDesign`
+(per symbol the model matrix of the fixed effects, one row per
+condition) and `etaNames` (`NULL` for random effects from
 [`insert()`](https://dmodverse.github.io/dMod2/reference/define.md)).
 
 ## See also

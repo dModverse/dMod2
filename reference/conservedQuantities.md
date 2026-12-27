@@ -1,10 +1,10 @@
 # Conserved Quantities of an Equation List
 
-The linear combinations of the states that the reactions leave
-unchanged. Every vector \\w\\ of the null space of the stoichiometric
-matrix conserves the amount \\\sum_s w_s V_s x_s\\, written on the
-concentrations \\x_s\\ with the volumes \\V_s\\ of their compartments, 1
-for a state held as an amount. Totals set by
+Computes the linear combinations of the states that are invariant under
+the reactions. Every vector \\w\\ of the null space of the
+stoichiometric matrix conserves the amount \\\sum_s w_s V_s x_s\\,
+written in the concentrations \\x_s\\ with the volumes \\V_s\\ of their
+compartments, 1 for a state given as an amount. Totals set by
 [`customTotals()`](https://dmodverse.github.io/dMod2/reference/customTotals.md)
 replace the detected ones.
 
@@ -25,8 +25,8 @@ conservedQuantities(eqnlist)
 
 Named list of expressions, one per conserved quantity, named after their
 species: a single species by the species name, several by `totalXxx`
-from the name part they share, else `total_<i>`; an empty list when
-nothing is conserved.
+from the common part of the names, else `total_<i>`; an empty list if
+there is no conserved quantity.
 
 ## See also
 

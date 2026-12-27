@@ -34,9 +34,9 @@ objective value is the full `-2 log` density.
 ## Details
 
 Computes the Rayleigh prior on the `-2 log` scale, \$\$-2\log p +
-4\log\sigma + p^2/\sigma^2.\$\$ Unlike the exponential it vanishes at 0,
-so it keeps a parameter away from both 0 and large values. The value is
-`Inf` for a non-positive parameter.
+4\log\sigma + p^2/\sigma^2.\$\$ Unlike the exponential density, the
+Rayleigh density vanishes at 0, so both values near 0 and large values
+are penalized. The value is `Inf` for a non-positive parameter.
 
 ## See also
 

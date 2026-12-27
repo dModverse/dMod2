@@ -17,7 +17,7 @@ the data."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -25,8 +25,7 @@ the data."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -59,19 +58,6 @@ the data."></head><body>
     <li><a class="dropdown-item" href="../articles/methods-sparsity-priors.html">Sparsity priors</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
-  </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -132,21 +118,21 @@ defined only for a subset of conditions.</p></dd>
 <dt id="arg-times">times<a class="anchor" aria-label="anchor" href="#arg-times"></a></dt>
 <dd><p>Optional time points at which the prediction is evaluated in
 addition to the data times: a numeric vector for all conditions, which then
-share one grid, or a list named by condition, which gives each condition
-a separate grid. The prediction of a condition starts at the first time of
-the grid, where the initial values take effect, so a single time per condition
+share one grid, or a list named by condition, which defines a separate
+grid per condition. The prediction of a condition starts at the first time of
+the grid, where the initial values apply, so a single time per condition
 sets the start of that condition. A model built with <code>odemodel(..., includeTimeZero = TRUE)</code>,
-the default, has 0 in every grid and so starts at 0 at the latest.
-Fixed-time events before the start do not fire. Event times should be
+the default, includes 0 in every grid and thus starts at 0 at the latest.
+Fixed-time events before the start are not executed. Event times should be
 included if the model uses events.</p></dd>
 
 
 <dt id="arg-attrname">attrName<a class="anchor" aria-label="anchor" href="#arg-attrname"></a></dt>
 <dd><p>Character string. The objective value is additionally
-returned as an attribute of this name, and the sum of squares behind it
-under <code>chi2</code>. Adding objectives pools the terms sharing an <code>attrName</code>,
-so <code>chi2</code> stays one number; where two <code>attrName</code>s meet it splits into
-<code>chi2_&lt;attrName&gt;</code> per contribution.</p></dd>
+returned as an attribute of this name, and the corresponding sum of squares
+as <code>chi2</code>. In a sum of objectives the terms with the same <code>attrName</code> are
+pooled into a single <code>chi2</code>; with different <code>attrName</code>s one
+<code>chi2_&lt;attrName&gt;</code> is returned per contribution.</p></dd>
 
 
 <dt id="arg-optbloq">optBLOQ<a class="anchor" aria-label="anchor" href="#arg-optbloq"></a></dt>
@@ -158,18 +144,18 @@ or <code>"M4BEAL"</code> (truncated variants; require non-negative LOQ).</p></dd
 
 <dt id="arg-multipleshootingcontrol">multipleShootingControl<a class="anchor" aria-label="anchor" href="#arg-multipleshootingcontrol"></a></dt>
 <dd><p><code>NULL</code> (default), <code>TRUE</code> or a list, which
-turns on multiple shooting in <code><a href="trust.html">trust()</a></code>; <code>TRUE</code> is <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code>, every entry
-at the default. Can be changed, or switched off with <code>NULL</code>, by
-<code>controls(obj, "multipleShootingControl") &lt;-</code>, also on a sum holding the
+enables multiple shooting in <code><a href="trust.html">trust()</a></code>; <code>TRUE</code> is <code><a href="https://rdrr.io/r/base/list.html" class="external-link">list()</a></code>, every entry
+at the default. Can be changed, or disabled with <code>NULL</code>, by
+<code>controls(obj, "multipleShootingControl") &lt;-</code>, also on a sum containing the
 objective. An unknown entry is an error. Entries:</p><ul><li><p><code>nodes</code>: <code>"auto"</code> (default), <code>"transitions"</code>, or node times, a numeric
-vector for all conditions or a list named by condition. <code>"auto"</code> cuts
-segments where they grow, fail or miss their data; <code>"transitions"</code>
-places a node before every fast change of the data and keeps the
-layout fixed, and without a fast change in the data it is <code>"auto"</code>.</p></li>
+vector for all conditions or a list named by condition. <code>"auto"</code> splits
+a segment that exceeds <code>growth</code> or <code>misfit</code> or whose integration fails;
+<code>"transitions"</code> places a node before every fast change of the data with
+a fixed layout, and is equivalent to <code>"auto"</code> without a fast change.</p></li>
 <li><p><code>growth</code>: largest spectral radius of a segment's propagation matrix
 that <code>"auto"</code> accepts, default <code>10</code>.</p></li>
 <li><p><code>misfit</code>: root mean square of a segment's weighted residuals above
-which <code>"auto"</code> cuts it, default <code>3</code>.</p></li>
+which <code>"auto"</code> splits it, default <code>3</code>.</p></li>
 <li><p><code>charts</code>: named character, <code>"log10"</code>, <code>"linear"</code> or <code>"angle"</code> per
 state, the coordinate of the node values. Default <code>NULL</code>, all linear.</p></li>
 <li><p><code>scale</code>: named numeric, the scale of each state's gaps and node steps.
@@ -177,11 +163,11 @@ Default <code>1</code> on a log10 or angle chart, else the range of the state in
 the data or, unobserved, in a simulation at the start.</p></li>
 <li><p><code>init</code>: start of the node values, <code>"data"</code> (default), <code>"spline"</code>,
 <code>"simulation"</code>, or a list as <code>fit$multipleShooting$nodes</code> returns it,
-which needs explicit <code>nodes</code>.</p></li>
-<li><p><code>minPoints</code>: fewest data points either half of a cut segment keeps.
-Default one more than the number of states.</p></li>
+which requires explicit <code>nodes</code>.</p></li>
+<li><p><code>minPoints</code>: minimum number of data points in either half of a split
+segment. Default one more than the number of states.</p></li>
 <li><p><code>breaks</code>: node times at which continuity is not enforced, for all
-conditions or a list named by condition. Default <code>NULL</code>. Needs
+conditions or a list named by condition. Default <code>NULL</code>. Requires
 <code>hessianMethod = "gn"</code> in <code><a href="trust.html">trust()</a></code>.</p></li>
 </ul><p><code>x</code> has to be a chain <code>g * x * p</code> with one prediction function from
 <code><a href="Xs.html">Xs()</a></code>, built on <code>odemodel(..., includeTimeZero = FALSE)</code>. The method
@@ -195,18 +181,18 @@ and the node layout are described in the methods article
 section Calling a dMod function. It returns an <a href="objlist.html">objlist</a> whose value is
 the sum of the weighted squared residuals and, for error models and
 censored data, of the further terms of <code>-2 log</code> likelihood. With
-<code>multipleShootingControl</code> the objective called as a function is still the
-single-shooting one; <code><a href="trust.html">trust()</a></code> and <code><a href="mstrust.html">mstrust()</a></code> optimize it by multiple
-shooting, also as a summand.</p>
+<code>multipleShootingControl</code> a direct call still evaluates the single-shooting
+objective; <code><a href="trust.html">trust()</a></code> and <code><a href="mstrust.html">mstrust()</a></code> optimize it by multiple shooting, also
+as a summand.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Combine objectives with <code>+</code>, see <a href="plus-.objfn.html">sumobjfn</a>.</p>
+    <p>Objectives are combined with <code>+</code>, see <a href="plus-.objfn.html">sumobjfn</a>.</p>
 <p>A chain <code>g * x * p</code> with <code>x</code> from <code><a href="Xs.html">Xs()</a></code> of the cppDE backend, <code><a href="Xt.html">Xt()</a></code> or,
 for values alone, <code><a href="Xf.html">Xf()</a></code>, <code>g</code> and <code>errmodel</code> from <code><a href="Y.html">Y()</a></code>, and <code>p</code> a product
 of <code><a href="Pexpl.html">Pexpl()</a></code> and <code><a href="Pimpl.html">Pimpl()</a></code> transformations or absent is evaluated in C++,
-in parallel over the conditions on <code>getOption("dMod2.cores")</code>, to the
-values and derivatives of the evaluation in R. Any other model is
+in parallel over the conditions on <code>getOption("dMod2.cores")</code> cores, with the
+same values and derivatives as the evaluation in R. Any other model is
 evaluated in R, as is every model under <code>options(dMod2.evaluation = "R")</code>.</p>
     </div>
     <div class="section level2">
@@ -222,8 +208,8 @@ returning a <a href="prdlist.html">prdlist</a>;</p></li>
 <li><p>objective function: <code>obj(pars, ...)</code>, returning an <a href="objlist.html">objlist</a>.</p></li>
 </ul><p><code>pars</code> is a named numeric vector. If it has a <code>deriv</code> attribute, as the
 output of a parameter transformation does, the derivatives are taken with
-respect to the parameters behind it. A composition is called according to
-the resulting class:
+respect to the parameters of that attribute. A composition is called
+according to the resulting class:
 <code>g * x * p</code> is a prediction function, <code>(g * x * p)(times, pars)</code>.</p>
 <p>The other arguments are named:</p><ul><li><p><code>fixed</code>: named numeric vector of parameters that enter the evaluation
 without derivatives. Default <code>NULL</code>.</p></li>
@@ -238,9 +224,9 @@ Every function of the chain has to be built with
 <li><p><code>sweep</code>: objective functions only. <code>"forward"</code> (default) propagates the
 sensitivities through the chain; <code>"reverse"</code> computes the gradient in one
 backward pass, whose cost does not grow with the number of parameters.
-<code>"reverse"</code> needs every function of the chain built with
+<code>"reverse"</code> requires every function of the chain to be built with
 <code>derivMode = "reverse"</code>, and with <code>"forward-reverse"</code> for <code>deriv2 = TRUE</code>.</p></li>
-<li><p><code>conditions</code>: character vector, the conditions to evaluate. Default all
+<li><p><code>conditions</code>: character vector, the conditions to evaluate. Default: all
 conditions of the function.</p></li>
 <li><p><code>env</code>: environment for intermediate results. Default <code>NULL</code>, a new one.
 An objective function stores the prediction there as <code>prediction</code> and
@@ -248,20 +234,20 @@ returns the environment as attribute <code>env</code>.</p></li>
 <li><p><code>cores</code>: number of threads for the ODE solves and the residual kernel.
 Default <code>getOption("dMod2.cores", 1L)</code>.</p></li>
 </ul><p>Prediction, observation and parameter functions accept <code>hessian</code> and
-<code>sweep</code> and ignore them. With <code>deriv = TRUE</code> an objective function returns
-this Hessian:</p>
+<code>sweep</code> without effect. With <code>deriv = TRUE</code>, the Hessian returned by an
+objective function is:</p>
 <table class="table table"><tr><td><code>sweep</code></td><td><code>hessian</code></td><td><code>deriv2 = FALSE</code></td><td><code>deriv2 = TRUE</code></td></tr><tr><td><code>"forward"</code></td><td><code>NULL</code>, <code>TRUE</code></td><td>Gauss-Newton</td><td>exact</td></tr><tr><td><code>"forward"</code></td><td><code>FALSE</code></td><td>none</td><td>none, with a warning</td></tr><tr><td><code>"reverse"</code></td><td><code>NULL</code></td><td>none</td><td>exact</td></tr><tr><td><code>"reverse"</code></td><td><code>TRUE</code></td><td>none, with a warning</td><td>exact</td></tr><tr><td><code>"reverse"</code></td><td><code>FALSE</code></td><td>none</td><td>none, with a warning</td></tr></table><p><code>hessian = "sparse"</code> returns the Gauss-Newton Hessian of the forward sweep
 as a sparse <code>Matrix</code>, assembled from the blocks of the conditions; <code><a href="trust.html">trust()</a></code>
-factorizes it where the argument <code>sparse</code> takes the sparse path, and <code><a href="vcov.objlist.html">vcov()</a></code>
+factorizes it where the argument <code>sparse</code> selects the sparse path, and <code><a href="vcov.objlist.html">vcov()</a></code>
 solves it for the columns of <code>which</code>.</p>
 <p><code>hessian = "expected"</code> returns, in place of the Gauss-Newton Hessian of the
 forward sweep, the expected (Fisher) information of the likelihood:
 <code>2 / sigma^2</code> in the prediction and <code>4 / sigma^2</code> in sigma per data point,
 positive semidefinite also where an error model depends on the parameters.
-The Gauss-Newton Hessian keeps the exact curvature of the loss in the
-prediction and sigma, which is indefinite there and shows the optimizer a
-saddle.</p>
-<p>With <code>deriv = FALSE</code> it returns the value alone.</p>
+The Gauss-Newton Hessian contains the exact curvature of the loss in the
+prediction and sigma, which is indefinite in this case and exposes saddle
+points to the optimizer.</p>
+<p>With <code>deriv = FALSE</code>, an objective function returns the value only.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

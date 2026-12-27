@@ -52,8 +52,7 @@ datalist(...)
 
 - names:
 
-  character, the condition names. Default `NULL` takes them from
-  `names(x)`.
+  character, the condition names. Default `NULL` uses `names(x)`.
 
 - condition.grid:
 
@@ -78,10 +77,10 @@ The standard columns of the data frames are "name" (observable name),
 "time", "value", "sigma" (uncertainty, can be `NA`) and "lloq" (lower
 limit of quantification, `-Inf` by default; `NA` means no limit).
 
-The attribute `condition.grid` holds one row per condition with further
-information such as doses; see
+The attribute `condition.grid` contains one row per condition with
+further information such as doses; see
 [`covariates()`](https://dmodverse.github.io/dMod2/reference/covariates.md).
-Renaming a datalist renames the rows of the condition grid.
+Renaming a datalist also renames the rows of the condition grid.
 
 ## See also
 

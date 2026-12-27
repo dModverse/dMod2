@@ -1,4 +1,4 @@
-// A code block of more than 15 lines folds into a details element; its summary says whether the
+// A code block of more than 15 lines folds into a details element; the summary says whether the
 // block holds code, output (lines starting with #>) or both, and how many lines.
 document.addEventListener("DOMContentLoaded", () => {
   const limit = 15;

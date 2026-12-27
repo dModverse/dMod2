@@ -4,8 +4,8 @@ Writes a problem returned by
 [`importPEtab()`](https://dmodverse.github.io/dMod2/reference/importPEtab.md)
 back to PEtab: the parameter, observable, condition and measurement
 tables, for v2 also the experiment table, the SBML model and a YAML
-file. Conditions the importer split are merged again. For a problem
-built in dMod, use
+file. Conditions split by the import are merged again. Problems built in
+dMod are exported with
 [`exportPEtab()`](https://dmodverse.github.io/dMod2/reference/exportPEtab.md).
 
 ## Usage
@@ -70,8 +70,8 @@ Limits:
   `"log-normal"` noise, with a warning.
 
 - Initial values set per condition only in the parameter transformation
-  are not written to a v2 condition table; use `formatVersion = "1"` to
-  keep them.
+  are not written to a v2 condition table; they are preserved with
+  `formatVersion = "1"`.
 
 - SBML `<algebraicRule>` elements are not imported and therefore not
   written.

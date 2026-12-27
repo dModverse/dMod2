@@ -2,8 +2,8 @@
 
 Draws, for each profiled parameter, the changes of all other parameters
 along the profile of that parameter in one panel. The `nPars` parameters
-with the largest change are colored and named, the others are gray.
-Requires the package cowplot.
+with the largest change are colored and named; the others are drawn in
+gray. Requires the package cowplot.
 
 ## Usage
 

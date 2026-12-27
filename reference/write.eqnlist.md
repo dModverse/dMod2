@@ -18,13 +18,13 @@ write.eqnlist(eqnlist, ...)
 
 - ...:
 
-  arguments going to
+  arguments passed to
   [`utils::write.csv()`](https://rdrr.io/r/utils/write.table.html).
   `row.names` defaults to `FALSE` and `na` to `""`.
 
 ## Value
 
-`NULL`, invisibly. Called for the file it writes.
+`NULL`, invisibly. Called for the side effect of writing the file.
 
 ## See also
 

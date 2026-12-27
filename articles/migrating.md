@@ -1,11 +1,11 @@
 # Migrating from dMod
 
-What a dMod [\[1\]](#ref-kaschek2019dmod) script has to change for
-dMod2.
+This article describes the changes required to run a dMod
+[\[1\]](#ref-kaschek2019dmod) script with dMod2.
 
 ## Unchanged interface
 
-Function objects and algebra are the same:
+The function objects and their algebra are unchanged:
 [`Xs()`](https://dmodverse.github.io/dMod2/reference/Xs.md),
 [`Xf()`](https://dmodverse.github.io/dMod2/reference/Xf.md),
 [`Y()`](https://dmodverse.github.io/dMod2/reference/Y.md),
@@ -25,18 +25,19 @@ with `*` for concatenation, `+` for conditions or objective terms, and
 [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md),
 [`mstrust()`](https://dmodverse.github.io/dMod2/reference/mstrust.md),
 [`profile()`](https://dmodverse.github.io/dMod2/reference/profile.md)
-and `plot*()` keep names and main arguments. dMod2 has
+and `plot*()` retain their names and main arguments. dMod2 provides
 [`getSymbols()`](https://dmodverse.github.io/dMod2/reference/getSymbols.md)
 and
 [`replaceSymbols()`](https://dmodverse.github.io/dMod2/reference/replaceSymbols.md),
-so [`library(cOde)`](https://rdrr.io/r/base/library.html) is not needed.
+so [`library(cOde)`](https://rdrr.io/r/base/library.html) is not
+required.
 
 ## Substitution syntax
 
 [`define()`](https://dmodverse.github.io/dMod2/reference/define.md) and
-[`insert()`](https://dmodverse.github.io/dMod2/reference/define.md) take
-`"lhs <- rhs"`; `"lhs ~ rhs"` is an error naming the new form. `repar()`
-is internal:
+[`insert()`](https://dmodverse.github.io/dMod2/reference/define.md)
+expect the form `"lhs <- rhs"`; `"lhs ~ rhs"` raises an error that
+states the new form. `repar()` is internal:
 [`define()`](https://dmodverse.github.io/dMod2/reference/define.md) sets
 an entry,
 [`insert()`](https://dmodverse.github.io/dMod2/reference/define.md)
@@ -51,11 +52,11 @@ replaces a symbol wherever it occurs.
 Placeholders in `...`, branch table columns in scope, unnamed logical
 condition selectors and `conditionMatch` are unchanged.
 
-`~` writes effect formulas: on a branched transformation,
+The operator `~` denotes effect formulas: on a branched transformation,
 [`insert()`](https://dmodverse.github.io/dMod2/reference/define.md)
-takes an unquoted formula and replaces the symbol by a linear predictor
-over the branch table columns, fixed and random effects in lme4
-notation:
+accepts an unquoted formula and replaces the symbol by a linear
+predictor over the branch table columns, with fixed and random effects
+in lme4 notation:
 
 ``` r
 
@@ -66,7 +67,7 @@ trafo <- insert(trafo, v ~ wt + (1 | gr(ID, dist = spikeSlab())))
 randomEffects(trafo)
 ```
 
-See [Sparse
+Details are given in [Sparse
 deviations](https://dmodverse.github.io/dMod2/articles/guide-sparse-deviations.md)
 and [Nonlinear mixed-effects
 models](https://dmodverse.github.io/dMod2/articles/guide-nlme.md).
@@ -77,7 +78,7 @@ The default `odemodel(backend = "cppDE")` generates C++ code through
 [cppDE](https://dmodverse.github.io/cppDE/); `"Sundials"` runs CVODES
 through
 [`cppDE::cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.html),
-`"deSolve"` keeps the dMod path with code compiled by cOde.
+`"deSolve"` retains the dMod implementation with code compiled by cOde.
 
 Every function object is compiled. With `compile = FALSE` only sources
 are written, and one
@@ -103,8 +104,8 @@ p <- P(trafo, condition = "C1", modelname = "p", compile = FALSE)
 compile(x, g, p, output = "model")
 ```
 
-Files go to `outdir`, default `getOption("dMod2.outdir")`, else the
-working directory.
+Files are written to `outdir`, by default `getOption("dMod2.outdir")`
+or, if unset, the working directory.
 
 | dMod | dMod2 |
 |----|----|
@@ -117,7 +118,7 @@ working directory.
 
 ## Renamed arguments
 
-Dotted argument names are lowerCamelCase.
+Dotted argument names have been converted to lowerCamelCase.
 
 | dMod | dMod2 | in |
 |----|----|----|
@@ -135,22 +136,23 @@ Dotted argument names are lowerCamelCase.
 
 ## Optimization
 
-[`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md) drops
-`parscale`, `fterm`, `mterm`; thresholds go to `tolControl`, step
-settings to `stepControl`.
+The arguments `parscale`, `fterm` and `mterm` of
+[`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md) have
+been removed; thresholds are specified in `tolControl`, step settings in
+`stepControl`.
 
 | dMod | dMod2 |
 |----|----|
 | `trust(..., fterm = , mterm = )` | `trust(..., tolControl = list(ftol = , mtol = , gtol = ))` |
 | `trust(parscale = )` | removed |
-| Gauss-Newton Hessian only | `hessianMethod = c("gn", "bfgs", "sr1", "exact")` |
+| Gauss-Newton Hessian only | `hessianMethod`, `phases`, see [trust region](https://dmodverse.github.io/dMod2/articles/methods-trust.md) |
 | `mstrust(..., studyname = "fits")` | `mstrust(..., name = "fits", resultPath = ".")` |
 | `mstrust(cores = )` | `cores = n`, or `c(fits = , conditions = )` |
 
 ## Profile likelihood
 
-`profile(obj, pars, whichPar)` keeps `method`, `stepControl`,
-`algoControl` and defaults. Changes:
+`profile(obj, pars, whichPar)` retains `method`, `stepControl`,
+`algoControl` and the defaults. The following table lists the changes:
 
 | dMod | dMod2 |
 |----|----|
@@ -164,18 +166,19 @@ settings to `stepControl`.
 | none | `sparse = "auto"`: sparse Hessian where available |
 
 [`confint()`](https://rdrr.io/r/stats/confint.html) uses the data term
-by default, `val.column = "value"` the whole objective; see [Profile
-likelihood](https://dmodverse.github.io/dMod2/articles/methods-profiles.md)
-for the method. Stop reasons in `"ends"` are threshold, limit, step
-limit or error.
+by default and the full objective with `val.column = "value"`; the
+method is described in [Profile
+likelihood](https://dmodverse.github.io/dMod2/articles/methods-profiles.md).
+Stop reasons in `"ends"` are threshold, limit, step limit or error.
 
 ## Steady states
 
-[`Pimpl()`](https://dmodverse.github.io/dMod2/reference/Pimpl.md) solves
-by pseudo-transient continuation in C++ instead of
-`rootSolve::multiroot()`. On an eqnlist, `flow = TRUE` (default) returns
-the stable steady state reached by the flow; settings such as `positive`
-go to `controlsPTC`. `P(eqnlist)` without `method` is implicit,
+[`Pimpl()`](https://dmodverse.github.io/dMod2/reference/Pimpl.md)
+computes steady states by pseudo-transient continuation in C++ instead
+of `rootSolve::multiroot()`. For an eqnlist, `flow = TRUE` (default)
+returns the stable steady state reached by the flow; settings such as
+`positive` are specified in `controlsPTC`. `P(eqnlist)` without `method`
+yields an implicit transformation,
 [`steadyStates()`](https://dmodverse.github.io/dMod2/reference/steadyStates.md)
 derives an analytic transformation.
 
@@ -192,7 +195,8 @@ derives an analytic transformation.
 
 ## Changed defaults
 
-These run without error but give results different from dMod.
+The following changes do not raise an error but yield results that
+differ from those of dMod.
 
 - [`odemodel()`](https://dmodverse.github.io/dMod2/reference/odemodel.md):
   cppDE (BDF) instead of deSolve `lsoda`; trajectories differ within
@@ -200,12 +204,14 @@ These run without error but give results different from dMod.
 - [`Y()`](https://dmodverse.github.io/dMod2/reference/Y.md):
   `attachInput = FALSE`, `g * x` returns observables only.
 - [`P()`](https://dmodverse.github.io/dMod2/reference/P.md): an eqnlist
-  as `trafo` gives an implicit transformation.
+  as `trafo` yields an implicit transformation.
 - [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md):
   `iterlim = 1000` instead of `100`, `tolControl` with
   `ftol = mtol = gtol = 1e-6`;
   [`mstrust()`](https://dmodverse.github.io/dMod2/reference/mstrust.md)
-  passes both on.
+  passes both on. Gauss-Newton is followed by BFGS once the radius has
+  remained unchanged for 20 iterations; `hessianMethod = "gn"` selects
+  Gauss-Newton alone.
 - [`mstrust()`](https://dmodverse.github.io/dMod2/reference/mstrust.md):
   `retry = TRUE` restarts a fit that errors, up to `nTries = 10`
   attempts.
@@ -219,8 +225,6 @@ These run without error but give results different from dMod.
 
 ## Further reading
 
-- [Get started](https://dmodverse.github.io/dMod2/articles/dMod2.md):
-  one small model end to end.
 - [Guide](https://dmodverse.github.io/dMod2/articles/guide-model.md): a
   published model from setup to
   [optimization](https://dmodverse.github.io/dMod2/articles/guide-optimization.md)

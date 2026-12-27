@@ -7,13 +7,13 @@
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Student-t likelihood between data and model prediction — normT"><meta name="description" content="Builds the objective of a fit whose residuals follow a Student-t
 distribution with df degrees of freedom and scale given by the error
-model or the data's sigma: the -2 log likelihood of the data, summed
-over the conditions. The tails are heavier than those of normL2(), so
-single outliers move the fit less; the limit of large df is normL2()."><meta property="og:description" content="Builds the objective of a fit whose residuals follow a Student-t
+model or the sigma of the data: the -2 log likelihood of the data, summed
+over the conditions. The tails are heavier than those of normL2(), which
+reduces the influence of single outliers; the limit of large df is normL2()."><meta property="og:description" content="Builds the objective of a fit whose residuals follow a Student-t
 distribution with df degrees of freedom and scale given by the error
-model or the data's sigma: the -2 log likelihood of the data, summed
-over the conditions. The tails are heavier than those of normL2(), so
-single outliers move the fit less; the limit of large df is normL2()."></head><body>
+model or the sigma of the data: the -2 log likelihood of the data, summed
+over the conditions. The tails are heavier than those of normL2(), which
+reduces the influence of single outliers; the limit of large df is normL2()."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -21,7 +21,7 @@ single outliers move the fit less; the limit of large df is normL2()."></head><b
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,8 +29,7 @@ single outliers move the fit less; the limit of large df is normL2()."></head><b
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -64,19 +63,6 @@ single outliers move the fit less; the limit of large df is normL2()."></head><b
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -99,9 +85,9 @@ single outliers move the fit less; the limit of large df is normL2()."></head><b
     <div class="ref-description section level2">
     <p>Builds the objective of a fit whose residuals follow a Student-t
 distribution with <code>df</code> degrees of freedom and scale given by the error
-model or the data's <code>sigma</code>: the <code>-2 log</code> likelihood of the data, summed
-over the conditions. The tails are heavier than those of <code><a href="normL2.html">normL2()</a></code>, so
-single outliers move the fit less; the limit of large <code>df</code> is <code><a href="normL2.html">normL2()</a></code>.</p>
+model or the <code>sigma</code> of the data: the <code>-2 log</code> likelihood of the data, summed
+over the conditions. The tails are heavier than those of <code><a href="normL2.html">normL2()</a></code>, which
+reduces the influence of single outliers; the limit of large <code>df</code> is <code><a href="normL2.html">normL2()</a></code>.</p>
     </div>
 
     <div class="section level2">
@@ -142,21 +128,21 @@ defined only for a subset of conditions.</p></dd>
 <dt id="arg-times">times<a class="anchor" aria-label="anchor" href="#arg-times"></a></dt>
 <dd><p>Optional time points at which the prediction is evaluated in
 addition to the data times: a numeric vector for all conditions, which then
-share one grid, or a list named by condition, which gives each condition
-a separate grid. The prediction of a condition starts at the first time of
-the grid, where the initial values take effect, so a single time per condition
+share one grid, or a list named by condition, which defines a separate
+grid per condition. The prediction of a condition starts at the first time of
+the grid, where the initial values apply, so a single time per condition
 sets the start of that condition. A model built with <code>odemodel(..., includeTimeZero = TRUE)</code>,
-the default, has 0 in every grid and so starts at 0 at the latest.
-Fixed-time events before the start do not fire. Event times should be
+the default, includes 0 in every grid and thus starts at 0 at the latest.
+Fixed-time events before the start are not executed. Event times should be
 included if the model uses events.</p></dd>
 
 
 <dt id="arg-attrname">attrName<a class="anchor" aria-label="anchor" href="#arg-attrname"></a></dt>
 <dd><p>Character string. The objective value is additionally
-returned as an attribute of this name, and the sum of squares behind it
-under <code>chi2</code>. Adding objectives pools the terms sharing an <code>attrName</code>,
-so <code>chi2</code> stays one number; where two <code>attrName</code>s meet it splits into
-<code>chi2_&lt;attrName&gt;</code> per contribution.</p></dd>
+returned as an attribute of this name, and the corresponding sum of squares
+as <code>chi2</code>. In a sum of objectives the terms with the same <code>attrName</code> are
+pooled into a single <code>chi2</code>; with different <code>attrName</code>s one
+<code>chi2_&lt;attrName&gt;</code> is returned per contribution.</p></dd>
 
 
 <dt id="arg-optbloq">optBLOQ<a class="anchor" aria-label="anchor" href="#arg-optbloq"></a></dt>

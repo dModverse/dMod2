@@ -2,10 +2,6 @@ pandoc: 3.8.3
 pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
-  articles/bachmannMSB2011: bachmannMSB2011.html
-  articles/bileAcidTransport: bileAcidTransport.html
-  articles/boehmJProteomeRes2014: boehmJProteomeRes2014.html
-  articles/dMod2: dMod2.html
   articles/guide-alignment: guide-alignment.html
   articles/guide-model: guide-model.html
   articles/guide-nlme: guide-nlme.html
@@ -19,7 +15,6 @@ articles:
   articles/guide-symmetries: guide-symmetries.html
   articles/index-terms: index-terms.html
   articles/installation: installation.html
-  articles/kokMSB2020: kokMSB2020.html
   articles/methods-multiple-shooting: methods-multiple-shooting.html
   articles/methods-nlme: methods-nlme.html
   articles/methods-objective: methods-objective.html
@@ -30,10 +25,7 @@ articles:
   articles/methods-symmetries: methods-symmetries.html
   articles/methods-trust: methods-trust.html
   articles/migrating: migrating.html
-  articles/oppeltNPJSystBiolAppl2018: oppeltNPJSystBiolAppl2018.html
-  articles/pharmacometrics: pharmacometrics.html
-  articles/TMDD: TMDD.html
-last_built: 2026-12-03T13:43Z
+last_built: 2026-12-27T21:00Z
 urls:
   reference: https://dmodverse.github.io/dMod2/reference
   article: https://dmodverse.github.io/dMod2/articles

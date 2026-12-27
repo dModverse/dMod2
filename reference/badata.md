@@ -13,7 +13,7 @@ A data frame with 32 rows and the columns `name`, `time`, `value`,
 ## See also
 
 The example project [Bile acid
-transport](https://dmodverse.github.io/dMod2/articles/bileAcidTransport.html)
+transport](https://github.com/dModverse/dMod2/tree/master/examples/bileAcidTransport)
 builds and fits the model.
 
 ## Examples

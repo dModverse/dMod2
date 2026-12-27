@@ -40,19 +40,20 @@ vcov(object, parupper = NULL, parlower = NULL, which = NULL, ...)
 
 - parupper, parlower:
 
-  Named upper and lower bounds. Parameters at or beyond a bound count as
-  fixed, as do those that `object$atBound` marks. Default `NULL`.
+  Named upper and lower bounds. Parameters at or beyond a bound are
+  treated as fixed, as are those marked by `object$atBound`. Default
+  `NULL`.
 
 ## Value
 
 Square matrix with the parameter names as dimnames: the inverse of half
 the Hessian of `object` (pseudo-inverse when singular), with rows and
 columns of fixed parameters set to zero. A sparse Hessian is factorized
-by sparse Cholesky; when singular, a pseudo-inverse is taken up to 5000
-free parameters and an error raised beyond. For a `trustfit`, `NULL`
-when it has no `argument`, and an error when it has no Hessian; the fits
-of [`mstrust()`](https://dmodverse.github.io/dMod2/reference/mstrust.md)
-have none, use `vcov(obj(fit$argument))` for them.
+by sparse Cholesky; if singular, a pseudo-inverse is computed for up to
+5000 free parameters and an error is raised beyond. For a `trustfit`,
+`NULL` without `argument`, and an error without a Hessian; the fits of
+[`mstrust()`](https://dmodverse.github.io/dMod2/reference/mstrust.md)
+contain no Hessian and require `vcov(obj(fit$argument))`.
 
 ## See also
 

@@ -1,8 +1,8 @@
 # Normalize steady-state inputs
 
 Coerces `trafo` to an `eqnvec`, zeroes and removes forcings, removes
-states that are structurally zero at steady state and promotes states
-with a zero right-hand side to parameters; the resting ones among them
+states that are structurally zero at steady state and converts states
+with a zero right-hand side to parameters; resting states among them
 default to 0.
 
 ## Usage

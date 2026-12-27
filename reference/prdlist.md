@@ -1,6 +1,6 @@
 # Prediction List
 
-A prediction list holds model predictions, one
+A prediction list contains model predictions, one
 [prdframe](https://dmodverse.github.io/dMod2/reference/prdframe.md) per
 condition or parameter set. Prediction functions return prediction
 lists.
@@ -20,7 +20,7 @@ prdlist(...)
 
 - x:
 
-  list of prediction frames. Default `NULL` gives an empty list.
+  list of prediction frames. Default `NULL` yields an empty list.
 
 - ...:
 
@@ -32,7 +32,7 @@ prdlist(...)
 - names:
 
   character, the list names, e.g. the condition names. Default `NULL`
-  keeps `names(x)`.
+  retains `names(x)`.
 
 ## Value
 

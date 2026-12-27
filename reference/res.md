@@ -14,7 +14,8 @@ res(data, out, err = NULL)
 - data:
 
   `data.frame` with columns `time`, `name`, `value`, `sigma` and `lloq`,
-  one row per data point. Rows with `sigma = NA` take it from `err`.
+  one row per data point. For rows with `sigma = NA` the value is taken
+  from `err`.
 
 - out:
 
@@ -37,8 +38,8 @@ with one row per data point and columns `time`, `name`, `value`,
 `weighted.0`. Attributes `"deriv"` and `"deriv.err"` are the derivatives
 of the prediction and of `sigma`, `[data point, parameter]`; `"deriv2"`
 and `"deriv2.err"`, `[data point, parameter, parameter]`, the second
-derivatives when `out` or `err` have them. Each is `NULL` when missing
-on the input.
+derivatives if `out` or `err` provide them. Each is `NULL` if missing in
+the input.
 
 ## See also
 

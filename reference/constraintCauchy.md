@@ -39,11 +39,9 @@ objective value is the full `-2 log` density.
 ## Details
 
 Computes the Cauchy prior on the `-2 log` scale, \$\$2\log(\pi\sigma) +
-2\log(1 + ((p-\mu)/\sigma)^2).\$\$ The heavy tails make it the tolerant
-alternative to
-[constraintL2](https://dmodverse.github.io/dMod2/reference/constraintL2.md):
-a parameter far from `mu` is pulled far more weakly than a Gaussian
-would pull it.
+2\log(1 + ((p-\mu)/\sigma)^2).\$\$ Due to the heavy tails, a parameter
+far from `mu` is penalized far more weakly than by the Gaussian prior
+[constraintL2](https://dmodverse.github.io/dMod2/reference/constraintL2.md).
 
 ## See also
 

@@ -29,7 +29,10 @@ getEquations(x, conditions = NULL)
 
 A list of `eqnvec` objects, one per condition. If `conditions` has
 length one, the `eqnvec` itself. For an `odemodel`, the `eqnvec` of the
-model.
+model. For a product `p1 * p2` of two `parfn`, the equations of `p1`
+with those of `p2` inserted, `NULL` if an operand has no explicit
+equations (an implicit steady state); for a product with a `prdfn`, the
+equations of the `prdfn`, otherwise those of `p2`.
 
 ## Examples
 
@@ -37,7 +40,7 @@ model.
 ## Accessors read the generated objects, no compiled code is needed
 g <- Y(c(Aobs = "s*A"), states = "A", parameters = "s", compile = FALSE,
        modelname = "accessors_obs", outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/accessors_obs.cpp
+#> Overwriting: /tmp/RtmplzC3eK/accessors_obs.cpp
 p <- P(list(C1 = eqnvec(A = "A0", s = "s"), C2 = eqnvec(A = "2*A0", s = "s")),
        compile = FALSE, modelname = "accessors_p", outdir = tempdir())
 

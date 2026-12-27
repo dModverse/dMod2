@@ -1,6 +1,6 @@
 # Parameter List
 
-A parameter list holds the results of several optimization runs, as
+A parameter list contains the results of several optimization runs, as
 returned by
 [`mstrust()`](https://dmodverse.github.io/dMod2/reference/mstrust.md).
 [`c()`](https://rdrr.io/r/base/c.html) concatenates parameter lists.

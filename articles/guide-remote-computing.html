@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -74,21 +73,6 @@
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -120,24 +104,14 @@
 
     
     
-<p>Conditions of one evaluation run in threads, independent fits and <a href="methods-profiles.html#def-profile">profiles</a> in processes.
-<code><a href="../reference/distributedComputing.html">distributedComputing()</a></code> runs R code as tasks in detached
-processes, locally, over ssh or as a SLURM array job. Only the local job
-below runs at page build.</p>
+<p>The conditions of one evaluation are computed in parallel threads,
+independent fits and <a href="methods-profiles.html#def-profile">profiles</a> in parallel
+processes. <code><a href="../reference/distributedComputing.html">distributedComputing()</a></code> executes R code as tasks
+in detached processes, locally, over ssh or as a SLURM array job. Only
+the local job below is executed at page build.</p>
 <div class="section level2">
 <h2 id="threads-and-processes">Threads and processes<a class="anchor" aria-label="anchor" href="#threads-and-processes"></a>
 </h2>
-<p><code>options(dMod2.cores = n)</code>, or
-<code>obj(pars, cores = n)</code> for one call, solves the conditions of
-an evaluation in <code>n</code> OpenMP threads inside cppDE; a single
-condition uses one.</p>
-<p><code><a href="../reference/mstrust.html">mstrust()</a></code>, <code><a href="../reference/msem.html">msem()</a></code> and
-<code><a href="../reference/profile.html">profile()</a></code> run fits as processes through <code>cores</code>.
-With one number, fits are forks of the session with one thread each.
-<code>cores = c(fits = 4, conditions = 2)</code> runs four fits with two
-threads each in fresh R processes (a PSOCK cluster, always on Windows).
-Memory grows with the process count; keep the product of both below the
-core count.</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -188,6 +162,9 @@ core count.</p>
 </tr>
 </tbody>
 </table>
+<p><code>cores = c(fits = 4, conditions = 2)</code> runs four fits with
+two threads each; the product should remain below the number of cores. A
+single condition uses one thread.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>dMod2.cores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mstrust.html">mstrust</a></span><span class="op">(</span><span class="va">obj</span>, <span class="va">mu</span><span class="op">[</span><span class="va">free</span><span class="op">]</span>, fixed <span class="op">=</span> <span class="va">gauge</span>, sd <span class="op">=</span> <span class="va">sigma</span><span class="op">[</span><span class="va">free</span><span class="op">]</span>, fits <span class="op">=</span> <span class="fl">20</span>,</span>
@@ -210,18 +187,14 @@ count,</li>
 <li>
 <code>taskId</code>: the position in <code>tasks</code>,</li>
 <li>
-<code>cores</code>: cores available to the task, e.g. for
-<code>mstrust(cores = cores)</code>,
-<code>parallel::mclapply(mc.cores = cores)</code> or
-<code>options(dMod2.cores = cores)</code>,</li>
-<li>
-<code>jobname</code>: the job name.</li>
+<code>cores</code>: the cores of the task, e.g. for
+<code>mstrust(cores = cores)</code>.</li>
 </ul>
-<p><code>input</code> names the session objects the code reads, by
-default all objects of the calling environment. The process attaches
-dMod2 and the R defaults; session options do not reach it.</p>
-<p>Example: coverage of the 95% t interval for exponential samples, one
-task per sample size:</p>
+<p><code>input</code> names the session objects required by the code, by
+default all objects of the calling environment. dMod2 is attached in the
+process; session options are not transferred.</p>
+<p>The following example computes the coverage of the 95% t interval for
+exponential samples, with one task per sample size:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">interval</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">y</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/t.test.html" class="external-link">t.test</a></span><span class="op">(</span><span class="va">y</span><span class="op">)</span><span class="op">$</span><span class="va">conf.int</span></span>
 <span><span class="va">sizes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">20</span>, <span class="fl">50</span><span class="op">)</span><span class="op">)</span></span>
@@ -240,8 +213,8 @@ task per sample size:</p>
 <span><span class="va">job</span></span>
 <span><span class="co">#&gt; Job coverage: 4 tasks on localhost (1 core)</span></span>
 <span><span class="co">#&gt; check(), wait(), get(combine = TRUE, all = FALSE), log(i), purge(local = FALSE), terminate()</span></span></code></pre></div>
-<p>The call returns once tasks have started. <code>job</code> is a list
-of functions:</p>
+<p>The call returns once the tasks have started. <code>job</code> is a
+list of functions:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">job</span><span class="op">$</span><span class="fu">check</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; coverage: 0 of 4 tasks done, 4 running</span></span>
@@ -257,177 +230,12 @@ of functions:</p>
 <span><span class="co">#&gt; 2 10   0.8960</span></span>
 <span><span class="co">#&gt; 3 20   0.9285</span></span>
 <span><span class="co">#&gt; 4 50   0.9445</span></span></code></pre></div>
-<p>Task <code>i</code> uses seed <code>seed + i</code>. A task that
-errors returns the <code>try-error</code>, the others go on.</p>
-</div>
-<div class="section level2">
-<h2 id="job-folder-layout">Job folder layout<a class="anchor" aria-label="anchor" href="#job-folder-layout"></a>
-</h2>
-<p>The job files go to <code>&lt;jobname&gt;_folder/&lt;k&gt;</code> in
-the home directory of node <code>k</code>, on <code>"localhost"</code>
-in the working directory. The local <code>&lt;jobname&gt;_folder</code>
-also holds the manifest <code>job.rds</code>:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="st">"coverage_folder"</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt;  [1] "1/job.R"           "1/slot_1.pid"      "1/slot_1.sh"      </span></span>
-<span><span class="co">#&gt;  [4] "1/task_1.out"      "1/task_1.rds"      "1/task_2.out"     </span></span>
-<span><span class="co">#&gt;  [7] "1/task_2.rds"      "1/task_3.out"      "1/task_3.rds"     </span></span>
-<span><span class="co">#&gt; [10] "1/task_4.out"      "1/task_4.rds"      "1/tasks.rds"      </span></span>
-<span><span class="co">#&gt; [13] "1/workspace.RData" "job.rds"</span></span></code></pre></div>
+<p>Task <code>i</code> uses the seed <code>seed + i</code>. A task that
+fails returns the <code>try-error</code>; the other tasks continue.</p>
 <table class="table">
 <colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr class="header">
-<th>file</th>
-<th>content</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code>workspace.RData</code></td>
-<td>objects of <code>input</code>; <code>zstd</code>-compressed when
-available locally</td>
-</tr>
-<tr class="even">
-<td><code>tasks.rds</code></td>
-<td>tasks as a list, one entry per data frame row</td>
-</tr>
-<tr class="odd">
-<td><code>job.R</code></td>
-<td>R script of a task</td>
-</tr>
-<tr class="even">
-<td>model files</td>
-<td>sources, objects or shared objects, see <a href="#model-files-and-builds">Model files and builds</a>
-</td>
-</tr>
-<tr class="odd">
-<td>
-<code>build.sh</code>, <code>files.txt</code>,
-<code>build.log</code>
-</td>
-<td>model build on the node, build output</td>
-</tr>
-<tr class="even">
-<td>
-<code>slot_&lt;k&gt;.sh</code>, <code>.pid</code>,
-<code>.run</code>
-</td>
-<td>runner script of node <code>k</code>, process ID of the script and
-of the running task</td>
-</tr>
-<tr class="odd">
-<td>
-<code>job.sh</code>, <code>env.sh</code>
-</td>
-<td>SLURM only: job script from the template, job environment</td>
-</tr>
-<tr class="even">
-<td>
-<code>task_&lt;i&gt;.out</code>,
-<code>task_&lt;i&gt;.rds</code>
-</td>
-<td>output and result of task <code>i</code>
-</td>
-</tr>
-</tbody>
-</table>
-<p>Every task runs
-<code>Rscript job.R &lt;taskId&gt; &lt;cores&gt;</code>:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html" class="external-link">readLines</a></span><span class="op">(</span><span class="st">"coverage_folder/1/job.R"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; library(dMod2)</span></span>
-<span><span class="co">#&gt; load('workspace.RData')</span></span>
-<span><span class="co">#&gt; for (so in list.files(pattern = paste0('[.]', substring(.Platform$dynlib.ext, 2L), '$'))) dyn.load(so)</span></span>
-<span><span class="co">#&gt; taskId &lt;- as.integer(commandArgs(TRUE)[1L])</span></span>
-<span><span class="co">#&gt; cores &lt;- as.integer(commandArgs(TRUE)[2L])</span></span>
-<span><span class="co">#&gt; task &lt;- readRDS('tasks.rds')[[taskId]]</span></span>
-<span><span class="co">#&gt; jobname &lt;- 'coverage'</span></span>
-<span><span class="co">#&gt; set.seed(1 + taskId)</span></span>
-<span><span class="co">#&gt; result &lt;- try({</span></span>
-<span><span class="co">#&gt; {</span></span>
-<span><span class="co">#&gt;     message("task ", taskId, ": samples of size ", task$n)</span></span>
-<span><span class="co">#&gt;     covered &lt;- replicate(2000, {</span></span>
-<span><span class="co">#&gt;         ci &lt;- interval(rexp(task$n))</span></span>
-<span><span class="co">#&gt;         ci[1] &lt; 1 &amp;&amp; 1 &lt; ci[2]</span></span>
-<span><span class="co">#&gt;     })</span></span>
-<span><span class="co">#&gt;     data.frame(n = task$n, coverage = mean(covered))</span></span>
-<span><span class="co">#&gt; }</span></span>
-<span><span class="co">#&gt; })</span></span>
-<span><span class="co">#&gt; saveRDS(result, paste0('task_', taskId, '.part'))</span></span>
-<span><span class="co">#&gt; invisible(file.rename(paste0('task_', taskId, '.part'), paste0('task_', taskId, '.rds')))</span></span></code></pre></div>
-<p>The code runs in the job folder of the node; files written there come
-back with <code>get(all = TRUE)</code>.</p>
-</div>
-<div class="section level2">
-<h2 id="nodes-and-workers">Nodes and workers<a class="anchor" aria-label="anchor" href="#nodes-and-workers"></a>
-</h2>
-<p><code>on</code> says where tasks run:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">on</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/localNode.html">localNode</a></span><span class="op">(</span><span class="op">)</span>                                        <span class="co"># the local machine, with the free cores</span></span>
-<span><span class="va">on</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/localNode.html">localNode</a></span><span class="op">(</span>cores <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span>
-<span><span class="va">on</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/localNode.html">sshNodes</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"server1"</span>, <span class="st">"server2"</span><span class="op">)</span><span class="op">)</span>                  <span class="co"># each node with the free cores there</span></span>
-<span><span class="va">on</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/localNode.html">sshNodes</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"server1"</span>, <span class="st">"server2"</span><span class="op">)</span>, cores <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
-<span><span class="va">on</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/localNode.html">sshNodes</a></span><span class="op">(</span>cores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>server1 <span class="op">=</span> <span class="fl">24</span>, server2 <span class="op">=</span> <span class="fl">20</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">on</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/localNode.html">sshNodes</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"localhost"</span>, <span class="st">"server1"</span><span class="op">)</span><span class="op">)</span>                <span class="co"># the local machine and one more</span></span>
-<span><span class="va">on</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/localNode.html">slurmCluster</a></span><span class="op">(</span><span class="st">"mycluster"</span>, cores <span class="op">=</span> <span class="fl">8</span>, walltime <span class="op">=</span> <span class="st">"12:00:00"</span><span class="op">)</span></span></code></pre></div>
-<p>A node is an ssh destination (<code>"host"</code>,
-<code>"user@host"</code>) with key authentication.
-<code>"localhost"</code> runs without ssh, with the R and library paths
-of the session; <code><a href="../reference/localNode.html">localNode()</a></code> is
-<code>sshNodes("localhost")</code>.</p>
-<p>Each node is one worker. Task <code>i</code> goes to worker
-<code>(i - 1) %% W + 1</code> of <code>W</code>; a worker runs the
-assigned tasks in sequence with the <code>cores</code> of the node.
-<code>tasks = NULL</code>, the default, gives one task per worker.
-<code>cores</code> is one number, a vector named by node, or
-<code>NULL</code> for the free cores, which
-<code><a href="../reference/detectFreeCores.html">detectFreeCores()</a></code> counts as cores minus the load
-average.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/detectFreeCores.html">detectFreeCores</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"localhost"</span>, <span class="st">"server1"</span>, <span class="st">"server2"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Tasks survive the end of the ssh connection and the session, and run
-with <code>OMP_NUM_THREADS=1</code>, <code>MKL_NUM_THREADS=1</code>,
-<code>MKL_CBWR=COMPATIBLE</code> unless the host sets
-<code>MKL_CBWR</code>, and <code>libs</code> first in the library
-paths.</p>
-</div>
-<div class="section level2">
-<h2 id="model-files-and-builds">Model files and builds<a class="anchor" aria-label="anchor" href="#model-files-and-builds"></a>
-</h2>
-<p>The model files of a job are those of the model objects in
-<code>input</code>; without any, all model files of
-<code>getOption("dMod2.outdir")</code>, else of the working directory.
-<code>build</code>:</p>
-<ul>
-<li>
-<code>"compile"</code>: sources are compiled on the node into one
-shared object against the cppDE installed there, with
-<code>buildCores</code> compilers (default the node cores, at most 16)
-and <code>buildBundle</code> sources per translation unit.</li>
-<li>
-<code>"link"</code>: object files are copied and linked, which needs
-a compatible compiler on the node.</li>
-<li>
-<code>"copy"</code>: shared objects are copied, which needs a
-compatible node.</li>
-<li>
-<code>"auto"</code>, the default: <code>"copy"</code> when all nodes
-are <code>"localhost"</code>, else <code>"compile"</code>.</li>
-</ul>
-<p>The build runs once per node, on SLURM once on the login node. A
-failed build stops the submission and shows the end of
-<code>build.log</code>. <code>libs</code> prepends library paths on the
-nodes; <code>~</code> is the remote home.</p>
-</div>
-<div class="section level2">
-<h2 id="job-monitoring-and-recovery">Job monitoring and recovery<a class="anchor" aria-label="anchor" href="#job-monitoring-and-recovery"></a>
-</h2>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
+<col width="25%">
+<col width="75%">
 </colgroup>
 <thead><tr class="header">
 <th>function</th>
@@ -436,61 +244,114 @@ nodes; <code>~</code> is the remote home.</p>
 <tbody>
 <tr class="odd">
 <td><code>check()</code></td>
-<td>counts done, running, failed; <code>TRUE</code> once none runs,
-warns on failures</td>
+<td>reports the number of completed, running and failed tasks;
+<code>TRUE</code> once no task is running</td>
 </tr>
 <tr class="even">
-<td><code>wait(interval = 10)</code></td>
-<td>polls until none runs, reports changes; <code>TRUE</code> if all
-done</td>
+<td><code>wait()</code></td>
+<td>polls until no task is running</td>
 </tr>
 <tr class="odd">
-<td><code>get(combine = TRUE, all = FALSE)</code></td>
-<td>returns the results</td>
+<td><code><a href="https://rdrr.io/r/base/get.html" class="external-link">get()</a></code></td>
+<td>returns the results: parlists joined by <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code>, data
+frames by <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code>, others as a list;
+<code>combine = FALSE</code> one entry per task</td>
 </tr>
 <tr class="even">
-<td><code>log(i, lines = 20)</code></td>
+<td><code>log(i)</code></td>
 <td>last output lines of task <code>i</code>
 </td>
 </tr>
 <tr class="odd">
-<td><code>purge(local = FALSE)</code></td>
-<td>deletes the job folders on the nodes, on <code>"localhost"</code>
-the local <code>&lt;jobname&gt;_folder/&lt;k&gt;</code>, with
-<code>local = TRUE</code> also local folder and registry entry</td>
-</tr>
-<tr class="even">
 <td><code>terminate()</code></td>
 <td>stops the tasks</td>
 </tr>
+<tr class="even">
+<td><code>purge(local = TRUE)</code></td>
+<td>deletes the job on the nodes and on the local machine</td>
+</tr>
 </tbody>
 </table>
-<p>A task is failed when the worker ended without a result.
-<code><a href="https://rdrr.io/r/base/get.html" class="external-link">get()</a></code> copies remote results into the local
-<code>&lt;jobname&gt;_folder/&lt;k&gt;</code>, with
-<code>all = TRUE</code> all files. It joins parlists with
-<code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> and data frames with <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code>, which merges
-the two sides of a profile; other results come as a list.
-<code>get(combine = FALSE)</code> returns one entry per task:
-<code>NULL</code> if not done, the <code>try-error</code> if failed.</p>
-<p>Output of the second task, then deletion:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">job</span><span class="op">$</span><span class="fu">log</span><span class="op">(</span><span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt; task 2: samples of size 10</span></span>
 <span><span class="va">job</span><span class="op">$</span><span class="fu">purge</span><span class="op">(</span>local <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p><code>distributedComputing(wait = TRUE)</code> waits, returns
-<code><a href="https://rdrr.io/r/base/get.html" class="external-link">get()</a></code> and deletes the job; a job with failed tasks is kept
-for <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log()</a></code>.</p>
-<p>A job outlives the session. The manifest is in the local and remote
-<code>&lt;jobname&gt;_folder</code> and in the registry
-<code>tools::R_user_dir("dMod2", "data")</code>;
-<code><a href="../reference/dMod2Jobs.html">dMod2Jobs()</a></code> lists registered jobs.
-<code>recover = TRUE</code> with a job name returns the job functions
-without resubmitting, from the working directory, the registry or, with
-<code>on</code>, the remote nodes, also for a job from another machine.
-A new job of the same name is an error while the old one runs in the
-same folders.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<p>With <code>wait = TRUE</code>, <code><a href="../reference/distributedComputing.html">distributedComputing()</a></code>
+waits for completion, returns the results and deletes the job. The code
+is executed in the job folder
+<code>&lt;jobname&gt;_folder/&lt;k&gt;</code> of node <code>k</code>, in
+the working directory for the local machine and in the home directory of
+a remote node; <code>get(all = TRUE)</code> copies the files written
+there back to the local machine.</p>
+</div>
+<div class="section level2">
+<h2 id="nodes-and-workers">Nodes and workers<a class="anchor" aria-label="anchor" href="#nodes-and-workers"></a>
+</h2>
+<p><code>on</code> specifies where the tasks are executed:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">on</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/localNode.html">localNode</a></span><span class="op">(</span><span class="op">)</span>                                        <span class="co"># the local machine</span></span>
+<span><span class="va">on</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/localNode.html">sshNodes</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"server1"</span>, <span class="st">"server2"</span><span class="op">)</span>, cores <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span><span class="va">on</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/localNode.html">sshNodes</a></span><span class="op">(</span>cores <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>server1 <span class="op">=</span> <span class="fl">24</span>, server2 <span class="op">=</span> <span class="fl">20</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">on</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/localNode.html">slurmCluster</a></span><span class="op">(</span><span class="st">"mycluster"</span>, cores <span class="op">=</span> <span class="fl">8</span>, walltime <span class="op">=</span> <span class="st">"12:00:00"</span><span class="op">)</span></span></code></pre></div>
+<p>A node is an ssh destination (<code>"host"</code>,
+<code>"user@host"</code>) with key authentication, or
+<code>"localhost"</code>. Each node is one worker. The tasks are
+assigned to the workers in turn, and a worker processes the assigned
+tasks sequentially with the <code>cores</code> of the node, by default
+the free cores reported by <code><a href="../reference/detectFreeCores.html">detectFreeCores()</a></code>. The default
+<code>tasks = NULL</code> creates one task per worker. The tasks
+continue after the end of the ssh connection and of the session.</p>
+</div>
+<div class="section level2">
+<h2 id="model-files-and-builds">Model files and builds<a class="anchor" aria-label="anchor" href="#model-files-and-builds"></a>
+</h2>
+<p>The model files of a job are those of the model objects in
+<code>input</code>. <code>build</code> specifies how they are provided
+on the nodes:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th><code>build</code></th>
+<th>on the node</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>"compile"</code></td>
+<td>sources compiled against the cppDE installed there</td>
+</tr>
+<tr class="even">
+<td><code>"link"</code></td>
+<td>object files copied and linked, requires a compatible compiler</td>
+</tr>
+<tr class="odd">
+<td><code>"copy"</code></td>
+<td>shared objects copied, requires a compatible node</td>
+</tr>
+<tr class="even">
+<td>
+<code>"auto"</code> (default)</td>
+<td>
+<code>"copy"</code> on the local machine, otherwise
+<code>"compile"</code>
+</td>
+</tr>
+</tbody>
+</table>
+<p>The build is executed once per node, on SLURM once on the login node.
+A failed build aborts the submission and prints the end of the build
+log. <code>libs</code> prepends library paths on the nodes.</p>
+</div>
+<div class="section level2">
+<h2 id="recovery">Recovery<a class="anchor" aria-label="anchor" href="#recovery"></a>
+</h2>
+<p>A job persists beyond the session. <code><a href="../reference/dMod2Jobs.html">dMod2Jobs()</a></code> lists the
+registered jobs, and <code>recover = TRUE</code> with a job name returns
+the job functions without resubmitting. With <code>on</code>, a job
+submitted from another machine is also located on the remote nodes:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/dMod2Jobs.html">dMod2Jobs</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">job</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/distributedComputing.html">distributedComputing</a></span><span class="op">(</span>jobname <span class="op">=</span> <span class="st">"fits"</span>, recover <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">job</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/distributedComputing.html">distributedComputing</a></span><span class="op">(</span>jobname <span class="op">=</span> <span class="st">"fits"</span>, on <span class="op">=</span> <span class="fu"><a href="../reference/localNode.html">sshNodes</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"server1"</span>, <span class="st">"server2"</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -499,24 +360,17 @@ same folders.</p>
 <div class="section level2">
 <h2 id="slurm-clusters">SLURM clusters<a class="anchor" aria-label="anchor" href="#slurm-clusters"></a>
 </h2>
-<p><code><a href="../reference/localNode.html">slurmCluster()</a></code> names the login node and the resources
-per array task: <code>cores</code>, <code>walltime</code>,
-<code>memPerCore</code> in GB. Workers are the <code>array</code> array
-tasks, by default one per task. The job folder is
-<code>~/&lt;jobname&gt;_folder/1</code> on the login node, where the
-model files are built once and <code>sbatch</code> submits, so compute
-nodes must see that home directory. <code>partition</code>,
-<code>account</code>, <code>maxRunning</code> and <code>sbatch</code>
-(further options) override the <code>#SBATCH</code> lines of the
-template.</p>
-<p><code><a href="../reference/slurmTemplate.html">slurmTemplate()</a></code> sets up the job script template once per
-login node. A template is a job script with placeholders
-<code>{{ jobname }}</code>, <code>{{ ntasks }}</code>,
-<code>{{ cores }}</code>, <code>{{ memPerCore }}</code>,
-<code>{{ walltime }}</code> and one line <code>{{ run }}</code>; lines
-before <code>{{ run }}</code> set up the environment, also for the
-build. The shipped template for the bwForCluster Helix:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<p><code><a href="../reference/localNode.html">slurmCluster()</a></code> specifies the login node and the
+resources per array task: <code>cores</code>, <code>walltime</code>,
+<code>memPerCore</code> in GB. By default every task is one array task.
+The job folder lies in the home directory of the login node, which must
+be accessible from the compute nodes.</p>
+<p><code><a href="../reference/slurmTemplate.html">slurmTemplate()</a></code> configures the job script once per login
+node. A template is a job script with placeholders <code>{{ }}</code>
+for the resources and one line <code>{{ run }}</code>; the lines before
+<code>{{ run }}</code> set up the environment, also for the build. The
+shipped template for the bwForCluster Helix:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readLines.html" class="external-link">readLines</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"slurm"</span>, <span class="st">"helix.sh"</span>, package <span class="op">=</span> <span class="st">"dMod2"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; #!/bin/bash</span></span>
 <span><span class="co">#&gt; # Job script template of distributedComputing() on slurmCluster("helix", ...) for</span></span>
@@ -535,20 +389,17 @@ build. The shipped template for the bwForCluster Helix:</p>
 <span><span class="co">#&gt; module load math/R</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; {{ run }}</span></span></code></pre></div>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/slurmTemplate.html">slurmTemplate</a></span><span class="op">(</span><span class="st">"mycluster"</span>, from <span class="op">=</span> <span class="st">"~/mycluster.sh"</span><span class="op">)</span>   <span class="co"># once, from a job script, for editing</span></span>
 <span><span class="fu"><a href="../reference/slurmTemplate.html">slurmTemplate</a></span><span class="op">(</span><span class="st">"helix"</span><span class="op">)</span>                                 <span class="co"># the template dMod2 ships for Helix</span></span>
-<span><span class="fu"><a href="../reference/slurmTemplate.html">slurmTemplate</a></span><span class="op">(</span><span class="op">)</span>                                        <span class="co"># the templates set up</span></span>
 <span><span class="va">cluster</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/localNode.html">slurmCluster</a></span><span class="op">(</span><span class="st">"helix"</span>, cores <span class="op">=</span> <span class="fl">1</span>, walltime <span class="op">=</span> <span class="st">"12:00:00"</span><span class="op">)</span></span></code></pre></div>
-<p><code>slurmCluster(jobscript = )</code> takes another template for
-one job.</p>
 </div>
 <div class="section level2">
 <h2 id="fits-and-profiles-of-the-guide-project">Fits and profiles of the guide project<a class="anchor" aria-label="anchor" href="#fits-and-profiles-of-the-guide-project"></a>
 </h2>
-<p>The 200 fits of <a href="guide-optimization.html">Optimization</a> as
-200 one-fit tasks:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<p>The 200 fits of <a href="guide-optimization.html">Optimization</a>
+are submitted as 200 tasks with one fit each:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">free</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">mu</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">gauge</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fitsJob</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/distributedComputing.html">distributedComputing</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/mstrust.html">mstrust</a></span><span class="op">(</span><span class="va">obj</span>, <span class="va">mu</span><span class="op">[</span><span class="va">free</span><span class="op">]</span>, fixed <span class="op">=</span> <span class="va">gauge</span>, sd <span class="op">=</span> <span class="va">sigma</span><span class="op">[</span><span class="va">free</span><span class="op">]</span>, fits <span class="op">=</span> <span class="fl">1</span>, iterlim <span class="op">=</span> <span class="fl">1000</span>, tolControl <span class="op">=</span> <span class="va">tolerances</span><span class="op">)</span>,</span>
@@ -558,13 +409,10 @@ one job.</p>
 <span><span class="va">fitsJob</span><span class="op">$</span><span class="fu">wait</span><span class="op">(</span>interval <span class="op">=</span> <span class="fl">60</span><span class="op">)</span></span>
 <span><span class="va">fits</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as.parframe.html">as.parframe</a></span><span class="op">(</span><span class="va">fitsJob</span><span class="op">$</span><span class="fu">get</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fitsJob</span><span class="op">$</span><span class="fu">purge</span><span class="op">(</span>local <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p>A later session takes up the job by name:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fitsJob</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/distributedComputing.html">distributedComputing</a></span><span class="op">(</span>jobname <span class="op">=</span> <span class="st">"oppelt_fits"</span>, recover <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p>The profiles of <a href="guide-profiles.html">Profile likelihood</a>,
-one side of one parameter per task; <code><a href="https://rdrr.io/r/base/get.html" class="external-link">get()</a></code> binds both sides
-into one profile:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<p>The profiles of <a href="guide-profiles.html">Profile likelihood</a>
+are computed with one side of one parameter per task; <code><a href="https://rdrr.io/r/base/get.html" class="external-link">get()</a></code>
+combines both sides into one profile:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sides</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>par <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">best</span><span class="op">)</span>, side <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"left"</span>, <span class="st">"right"</span><span class="op">)</span>, stringsAsFactors <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">profilesJob</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/distributedComputing.html">distributedComputing</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/profile.html">profile</a></span><span class="op">(</span><span class="va">obj</span>, <span class="va">best</span>, <span class="va">task</span><span class="op">$</span><span class="va">par</span>, side <span class="op">=</span> <span class="va">task</span><span class="op">$</span><span class="va">side</span>, fixed <span class="op">=</span> <span class="va">gauge</span>,</span>
@@ -574,11 +422,10 @@ into one profile:</p>
 <span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"obj"</span>, <span class="st">"best"</span>, <span class="st">"gauge"</span>, <span class="st">"tolerances"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">profilesJob</span><span class="op">$</span><span class="fu">wait</span><span class="op">(</span>interval <span class="op">=</span> <span class="fl">60</span><span class="op">)</span></span>
 <span><span class="va">profiles</span> <span class="op">&lt;-</span> <span class="va">profilesJob</span><span class="op">$</span><span class="fu">get</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>An <code><a href="../reference/msem.html">msem()</a></code> multistart splits by <code>which</code>: every
-task draws all starts from the same seed and fits those it names. The
-200 starts of <a href="guide-sparse-deviations.html">Sparse
-deviations</a>:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<p>An <code><a href="../reference/msem.html">msem()</a></code> multistart is divided by <code>which</code>:
+every task draws all starts from the same seed and fits only those
+specified in <code>which</code>. The 200 starts of <a href="guide-sparse-deviations.html">Sparse deviations</a>:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dcfJob</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/distributedComputing.html">distributedComputing</a></span><span class="op">(</span><span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="../reference/msem.html">msem</a></span><span class="op">(</span><span class="va">objSS</span>, <span class="va">randomSS</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">initDCF</span>, prob_compound <span class="op">=</span> <span class="fl">0.2</span>, tau_compound <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span>,</span>
@@ -586,17 +433,17 @@ deviations</a>:</p>
 <span><span class="op">}</span>, tasks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">as.list</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">200</span><span class="op">)</span>, on <span class="op">=</span> <span class="va">cluster</span>, jobname <span class="op">=</span> <span class="st">"oppelt_dcf"</span>,</span>
 <span>input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"objSS"</span>, <span class="st">"randomSS"</span>, <span class="st">"initDCF"</span>, <span class="st">"gaugeReduced"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">fitDCF</span> <span class="op">&lt;-</span> <span class="va">dcfJob</span><span class="op">$</span><span class="fu">get</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="https://rdrr.io/r/base/get.html" class="external-link">get()</a></code> returns the best <code><a href="../reference/msem.html">msem()</a></code> fit with all
-starts. Over ssh, one task per node:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<p><code><a href="https://rdrr.io/r/base/get.html" class="external-link">get()</a></code> returns the best <code><a href="../reference/msem.html">msem()</a></code> fit together
+with all starts. Over ssh, one task is created per node:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fitsJob</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/distributedComputing.html">distributedComputing</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="../reference/mstrust.html">mstrust</a></span><span class="op">(</span><span class="va">obj</span>, <span class="va">mu</span><span class="op">[</span><span class="va">free</span><span class="op">]</span>, fixed <span class="op">=</span> <span class="va">gauge</span>, sd <span class="op">=</span> <span class="va">sigma</span><span class="op">[</span><span class="va">free</span><span class="op">]</span>, fits <span class="op">=</span> <span class="fl">10</span> <span class="op">*</span> <span class="va">cores</span>, iterlim <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>          tolControl <span class="op">=</span> <span class="va">tolerances</span>, cores <span class="op">=</span> <span class="va">cores</span><span class="op">)</span>,</span>
 <span>  on <span class="op">=</span> <span class="fu"><a href="../reference/localNode.html">sshNodes</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"server1"</span>, <span class="st">"server2"</span><span class="op">)</span><span class="op">)</span>, jobname <span class="op">=</span> <span class="st">"oppelt_fits"</span>, seed <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  input <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"obj"</span>, <span class="st">"mu"</span>, <span class="st">"sigma"</span>, <span class="st">"free"</span>, <span class="st">"gauge"</span>, <span class="st">"tolerances"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><a href="bileAcidTransport.html">Bile acid transport</a> runs the
-multistarts as a local job, <a href="kokMSB2020.html">Kok 2020</a> the
-200 fits as a SLURM array job.</p>
+<p><a href="https://github.com/dModverse/dMod2/tree/master/examples/bileAcidTransport" class="external-link">Bile
+acid transport</a> computes the multistarts as a local job, <a href="https://github.com/dModverse/dMod2/tree/master/examples/kokMSB2020" class="external-link">Kok
+2020</a> the 200 fits as a SLURM array job.</p>
 </div>
 <div class="section level2">
 <h2 id="system-requirements">System requirements<a class="anchor" aria-label="anchor" href="#system-requirements"></a>
@@ -608,12 +455,9 @@ on every remote node, bash on remote nodes for
 <li>Remote nodes: ssh with key authentication, dMod2 and cppDE for the R
 on the node <code>PATH</code> or in <code>libs</code>, a compiler for
 <code>build = "compile"</code>.</li>
-<li>SLURM: an account on the login node, a template from
-<code><a href="../reference/slurmTemplate.html">slurmTemplate()</a></code>, a home directory visible to the compute
-nodes.</li>
 <li>
-<code>zstd</code> on every remote node if the local machine has it,
-since it then compresses the workspace.</li>
+<code>zstd</code> on every remote node if the local machine has
+it.</li>
 </ul>
 <p>Reference: <code><a href="../reference/distributedComputing.html">distributedComputing()</a></code>,
 <code><a href="../reference/localNode.html">localNode()</a></code>, <code><a href="../reference/localNode.html">sshNodes()</a></code>,

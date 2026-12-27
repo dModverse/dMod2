@@ -1,7 +1,7 @@
 # Construct and Modify Parameter Transformations
 
-Build, change and branch the symbolic transformations that
-[`P()`](https://dmodverse.github.io/dMod2/reference/P.md) turns into a
+Build, modify and branch the symbolic transformations from which
+[`P()`](https://dmodverse.github.io/dMod2/reference/P.md) builds a
 [parfn](https://dmodverse.github.io/dMod2/reference/parfn.md).
 
 - `define()` sets the entry named by the left-hand side of `expr` to the
@@ -10,7 +10,7 @@ Build, change and branch the symbolic transformations that
 - `insert()` replaces the left-hand side by the right-hand side wherever
   it occurs in the expressions.
 
-- `branch()` copies `trafo` once per condition and keeps `table` as
+- `branch()` copies `trafo` once per condition and stores `table` as
   attribute `tree`.
 
 ## Usage
@@ -34,8 +34,8 @@ branch(
 
   Named character or
   [eqnvec](https://dmodverse.github.io/dMod2/reference/eqnvec.md), or a
-  list of those named by condition as `branch()` returns it. `NULL`
-  starts a new one.
+  list of those named by condition as returned by `branch()`. `NULL`
+  creates a new transformation.
 
 - expr:
 
@@ -60,20 +60,21 @@ branch(
   columns of `attr(trafo, "tree")`, `.currentTrafo` (the transformation
   of the condition) and `.currentSymbols` (the symbols of that
   transformation) in scope. An unnamed logical argument of `insert()`
-  selects the conditions where it is `TRUE`. Next to effect formulas
-  they are more formulas and placeholders, evaluated once in the calling
-  environment.
+  selects the conditions where it is `TRUE`. In combination with effect
+  formulas, the arguments are further formulas and placeholders,
+  evaluated once in the calling environment.
 
 - conditionMatch:
 
   Regular expression; only the conditions whose names match are changed.
-  Default `NULL`, all. Needs the tree of a transformation built by
+  Default `NULL`, all. Requires the tree of a transformation built by
   `branch()`.
 
 - table:
 
   `data.frame` with one row per condition, row names the conditions.
-  Kept as attribute `tree`; the columns can be read in `...` by name.
+  Stored as attribute `tree`; the columns are available in `...` by
+  name.
 
 - conditions:
 
@@ -81,9 +82,9 @@ branch(
 
 - apply:
 
-  One of `"nothing"` (default), `"insert"` and `"define"`: what is done
-  with every non-missing entry `table[condition, column]`, with the
-  column name as left-hand side and the entry as right-hand side.
+  One of `"nothing"` (default), `"insert"` and `"define"`: the operation
+  applied to every non-missing entry `table[condition, column]`, with
+  the column name as left-hand side and the entry as right-hand side.
   Columns named `condition` or `conditions` are skipped.
 
 ## Value

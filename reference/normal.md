@@ -65,8 +65,8 @@ dirichletProcess(concentration = NULL, tau = NULL)
 - spike:
 
   Value of the spike, one finite number or `-Inf`, not estimated. `-Inf`
-  needs the random effect as a summand in the exponent of a numeric base
-  greater than 1, as after `insert(trafo, "x <- exp(x)")`.
+  requires the random effect to be a summand in the exponent of a
+  numeric base greater than 1, as after `insert(trafo, "x <- exp(x)")`.
 
 - concentration:
 

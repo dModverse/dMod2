@@ -38,16 +38,16 @@ plotResiduals(parframe, x, data, split = "condition", errmodel = NULL, ...)
 
 - split:
 
-  Character vector of the variables to keep, from `"time"`, `"name"`,
-  `"condition"` and `"index"`. `split[1]` is the x-axis, `split[2]` the
-  color grouping (defaults to `split[1]`), further entries are facets.
-  Defaults to `"condition"`.
+  Character vector of the variables not summed over, from `"time"`,
+  `"name"`, `"condition"` and `"index"`. `split[1]` is the x-axis,
+  `split[2]` the color grouping (defaults to `split[1]`), further
+  entries are facets. Defaults to `"condition"`.
 
 - errmodel:
 
   Optional error model, an
-  [obsfn](https://dmodverse.github.io/dMod2/reference/obsfn.md). With it
-  the sums include `log(sigma^2)` of each data point.
+  [obsfn](https://dmodverse.github.io/dMod2/reference/obsfn.md). If
+  given, the sums include `log(sigma^2)` of each data point.
 
 ## Value
 

@@ -83,8 +83,8 @@ plotValues(
   [`msem()`](https://dmodverse.github.io/dMod2/reference/msem.md) or an
   alignment from
   [`align()`](https://dmodverse.github.io/dMod2/reference/align.md),
-  whose starts are plotted. Or a named list of collections, one panel
-  each.
+  whose starts are plotted. Or a named list of collections, one square
+  panel each.
 
 - ...:
 
@@ -93,7 +93,7 @@ plotValues(
 - tol:
 
   A value more than `tol` above the lowest value of the current step
-  starts a new step. Defaults to 1.
+  defines the start of a new step. Defaults to 1.
 
 - showSteps:
 
@@ -110,8 +110,8 @@ plotValues(
 
   `TRUE` draws every value above the best value in the same collection,
   as for collections whose objectives differ by a constant; a number
-  draws every value above that number, as the best of all collections.
-  Defaults to `FALSE`.
+  draws every value above that number, for example the best value of all
+  collections. Defaults to `FALSE`.
 
 ## Value
 

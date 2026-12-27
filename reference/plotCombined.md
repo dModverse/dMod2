@@ -72,7 +72,7 @@ plot(
 
 - facet:
 
-  `"wrap"` (default), `"grid"` or `"wrap_plain"`. `"wrap_plain"` gives
+  `"wrap"` (default), `"grid"` or `"wrap_plain"`. `"wrap_plain"` yields
   one panel per combination of name and condition.
 
 - transform:
@@ -90,7 +90,7 @@ plot(
 
   Optional
   [obsfn](https://dmodverse.github.io/dMod2/reference/obsfn.md), the
-  error model. The `sigma` it predicts is drawn as a band around the
+  error model. The predicted `sigma` is drawn as a band around the
   prediction. Default `NULL`.
 
 ## Value
@@ -117,7 +117,7 @@ fn <- eqnvec(
   cosine = "cos(6.28*omega*time)"
 )
 g <- Y(fn, parameters = "omega", outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/obsfn.cpp
+#> Overwriting: /tmp/RtmplzC3eK/obsfn.cpp
 x <- Xt()
 trafo <- lapply(1:3, function(i) eqnvec(omega = paste0("omega_", i)))
 names(trafo) <- paste0("frequency_", 1:3)

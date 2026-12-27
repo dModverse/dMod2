@@ -5,8 +5,8 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Discrete Symmetries — discreteSymmetries"><meta name="description" content="Searches the discrete symmetries of a symmetryDetection() result: other points
-of the domain with the output of a given one. The Taylor coefficients of the
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Discrete Symmetries — discreteSymmetries"><meta name="description" content="Determines the discrete symmetries of a symmetryDetection() result: maps to other points
+of the domain with identical output. The Taylor coefficients of the
 observables up to order are equated with their values at a point; msolve counts
 the solutions over the algebraic closure modulo a prime, and over the reals and in
 the declared domain at points random rational points, where the number in the domain
@@ -14,11 +14,11 @@ may differ between regions. Where the other points are rational functions
 \(\sigma\) of the coordinates, \(\sigma\) is reconstructed, checked on the output
 at random points (&quot;checked&quot;) and, where every state has a free initial value,
 proven by a map of the states (&quot;exact&quot;). A model with directions is reduced by
-symmetryReduction() first and the reduced model is analyzed. The search stops on work
-limits, never on a clock, so the result is the same on every machine; a count or proof
-that reaches a limit ends without a result and names the limit in limits or in the
-certificate."><meta property="og:description" content="Searches the discrete symmetries of a symmetryDetection() result: other points
-of the domain with the output of a given one. The Taylor coefficients of the
+symmetryReduction() first and the reduced model is analyzed. The search is bounded by work
+limits, not by computation time, so the result is independent of the machine; a count or
+proof that reaches a limit ends without a result, and the limit is recorded in limits or
+in the certificate."><meta property="og:description" content="Determines the discrete symmetries of a symmetryDetection() result: maps to other points
+of the domain with identical output. The Taylor coefficients of the
 observables up to order are equated with their values at a point; msolve counts
 the solutions over the algebraic closure modulo a prime, and over the reals and in
 the declared domain at points random rational points, where the number in the domain
@@ -26,10 +26,10 @@ may differ between regions. Where the other points are rational functions
 \(\sigma\) of the coordinates, \(\sigma\) is reconstructed, checked on the output
 at random points (&quot;checked&quot;) and, where every state has a free initial value,
 proven by a map of the states (&quot;exact&quot;). A model with directions is reduced by
-symmetryReduction() first and the reduced model is analyzed. The search stops on work
-limits, never on a clock, so the result is the same on every machine; a count or proof
-that reaches a limit ends without a result and names the limit in limits or in the
-certificate."></head><body>
+symmetryReduction() first and the reduced model is analyzed. The search is bounded by work
+limits, not by computation time, so the result is independent of the machine; a count or
+proof that reaches a limit ends without a result, and the limit is recorded in limits or
+in the certificate."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -37,7 +37,7 @@ certificate."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,8 +45,7 @@ certificate."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -80,19 +79,6 @@ certificate."></head><body>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -113,8 +99,8 @@ certificate."></head><body>
     </div>
 
     <div class="ref-description section level2">
-    <p>Searches the discrete symmetries of a <code><a href="symmetryDetection.html">symmetryDetection()</a></code> result: other points
-of the domain with the output of a given one. The Taylor coefficients of the
+    <p>Determines the discrete symmetries of a <code><a href="symmetryDetection.html">symmetryDetection()</a></code> result: maps to other points
+of the domain with identical output. The Taylor coefficients of the
 observables up to <code>order</code> are equated with their values at a point; msolve counts
 the solutions over the algebraic closure modulo a prime, and over the reals and in
 the declared domain at <code>points</code> random rational points, where the number in the domain
@@ -122,10 +108,10 @@ may differ between regions. Where the other points are rational functions
 \(\sigma\) of the coordinates, \(\sigma\) is reconstructed, checked on the output
 at random points (<code>"checked"</code>) and, where every state has a free initial value,
 proven by a map of the states (<code>"exact"</code>). A model with directions is reduced by
-<code><a href="symmetryReduction.html">symmetryReduction()</a></code> first and the reduced model is analyzed. The search stops on work
-limits, never on a clock, so the result is the same on every machine; a count or proof
-that reaches a limit ends without a result and names the limit in <code>limits</code> or in the
-certificate.</p>
+<code><a href="symmetryReduction.html">symmetryReduction()</a></code> first and the reduced model is analyzed. The search is bounded by work
+limits, not by computation time, so the result is independent of the machine; a count or
+proof that reaches a limit ends without a result, and the limit is recorded in <code>limits</code> or
+in the certificate.</p>
     </div>
 
     <div class="section level2">
@@ -167,35 +153,35 @@ points, each a named list of the coordinates. Defaults to 5.</p></dd>
 
 
 <dt id="arg-memory">memory<a class="anchor" aria-label="anchor" href="#arg-memory"></a></dt>
-<dd><p>GiB of address space one call of msolve may take; past it the call
-fails. <code>NULL</code> (default) keeps the value of symident (8).</p></dd>
+<dd><p>Maximum address space in GiB of one call of msolve; a call that exceeds
+it fails. <code>NULL</code> (default) uses the value of symident (8).</p></dd>
 
 
 <dt id="arg-experiments">experiments<a class="anchor" aria-label="anchor" href="#arg-experiments"></a></dt>
 <dd><p>Count on several experiments with shared parameters and free
 starts, which bounds the fiber of a model with free starts and no rational first
-integral: <code>NULL</code> (default) where a short count of one experiment finds none, <code>TRUE</code>
-first with the number of experiments from the rank criterion, a number <code>K</code> with <code>K</code>
+integral: <code>NULL</code> (default) if a short count of one experiment detects none, <code>TRUE</code>
+first, with the number of experiments from the rank criterion, a number <code>K</code> with <code>K</code>
 experiments, <code>FALSE</code> never.</p></dd>
 
 
 <dt id="arg-msolvework">msolveWork<a class="anchor" aria-label="anchor" href="#arg-msolvework"></a></dt>
-<dd><p>Work of the F4 rounds one call of msolve may do, read from the output of
-msolve; the calls of one count share twice this cap.</p></dd>
+<dd><p>Maximum work of the F4 rounds of one call of msolve, read from the output of
+msolve; all calls of one count together are limited to twice this cap.</p></dd>
 
 
 <dt id="arg-msolveterms">msolveTerms<a class="anchor" aria-label="anchor" href="#arg-msolveterms"></a></dt>
-<dd><p>Terms of the largest system given to msolve.</p></dd>
+<dd><p>Maximum number of terms of a system passed to msolve.</p></dd>
 
 
 <dt id="arg-searchentries">searchEntries<a class="anchor" aria-label="anchor" href="#arg-searchentries"></a></dt>
-<dd><p>Entries of the matrices over finite fields the exact count may
-reduce.</p></dd>
+<dd><p>Maximum number of entries of the matrices over finite fields reduced in
+the exact count.</p></dd>
 
 
 <dt id="arg-eliminationterms">eliminationTerms<a class="anchor" aria-label="anchor" href="#arg-eliminationterms"></a></dt>
-<dd><p>Terms of the largest polynomial of the elimination of the
-states in the exact count.</p></dd>
+<dd><p>Maximum number of terms of a polynomial in the elimination of
+the states in the exact count.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -206,24 +192,25 @@ coordinates it changes (an <a href="eqnvec.html">eqnvec</a>), <code>changes</cod
 \(\sigma(\theta)\) lies in the domain) and <code>fixedSet</code>, the factors on which
 \(\sigma\) fixes \(\theta\); and <code>info$discrete</code> with <code>order</code>, <code>count</code> (the
 solutions over the algebraic closure at a random point modulo a prime), <code>countBound</code>
-(the probability that a generic point has more, <code>NULL</code> where the count is exact or has
+(the probability that a generic point has more solutions, <code>NULL</code> where the count is exact or has
 no bound), <code>countDomain</code> (the points of the fiber of a generic point inside the
 domain, where that number is final), <code>counts</code> per point (<code>complex</code>, <code>real</code>,
 <code>inDomain</code>, <code>undecided</code>), <code>closedForms</code>, <code>countFinal</code> (every solution is the image of
-a proven \(\sigma\)), <code>fundamentalDomain</code> (inequalities that keep one point of each
-orbit), <code>certificate</code> (what the result rests on, with <code>complete</code>: <code>"exact"</code>,
-<code>"verified"</code>, <code>"checked"</code>, <code>"no"</code> or <code>"open"</code>, and <code>premises</code>, the properties of the model
-the count rests on), <code>experiments</code> (the count on several experiments, or why it does not
-apply), <code>limits</code> and, where they apply, <code>reduced</code> (for
+a proven \(\sigma\)), <code>fundamentalDomain</code> (inequalities that select one point of each
+orbit), <code>certificate</code> (the basis of the result, with <code>level</code>: <code>"exact"</code>,
+<code>"verified"</code>, <code>"checked"</code>, <code>"excess"</code> (more solutions than the images of the \(\sigma\)
+found) or <code>"open"</code>, and <code>premises</code>, the properties of the model
+assumed in the count), <code>experiments</code> (the count on several experiments, or the reason why
+it does not apply), <code>limits</code> and, where they apply, <code>reduced</code> (for
 a model with directions), <code>eliminated</code> (under <code>reduceCQ</code>, the species solved through
 the totals), <code>relaxed</code> (the model with non-rational terms of the states as new states)
 and <code>unsupported</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The search needs msolve; <code><a href="symmetryDetection.html">symmetryDetection()</a></code> says where it is searched.
-The defaults of <code>msolveWork</code>, <code>msolveTerms</code>, <code>searchEntries</code> and <code>eliminationTerms</code>
-(<code>NULL</code>) keep the values of symident.</p>
+    <p>The search requires msolve; the search path is described in
+<code><a href="symmetryDetection.html">symmetryDetection()</a></code>. With <code>NULL</code>, the default, <code>msolveWork</code>, <code>msolveTerms</code>,
+<code>searchEntries</code> and <code>eliminationTerms</code> have the values of symident.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

@@ -17,7 +17,7 @@ the implicit function theorem."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -25,8 +25,7 @@ the implicit function theorem."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -59,19 +58,6 @@ the implicit function theorem."></head><body>
     <li><a class="dropdown-item" href="../articles/methods-sparsity-priors.html">Sparsity priors</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
-  </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -128,7 +114,7 @@ language of <a href="https://dmodverse.github.io/cppDE/reference/expressions.htm
 <dt id="arg-parameters">parameters<a class="anchor" aria-label="anchor" href="#arg-parameters"></a></dt>
 <dd><p>Outer parameter names. For an <a href="eqnlist.html">eqnlist</a> the totals
 \(T\) of the conserved quantities are added.
-States named here are held at their value instead of solved for, and a
+States named here are fixed at the given value and not solved for. A
 state whose right-hand side is <code>"0"</code> becomes a parameter.</p></dd>
 
 
@@ -142,8 +128,8 @@ condition, or the name of the condition it belongs to.</p></dd>
 
 
 <dt id="arg-keeproot">keepRoot<a class="anchor" aria-label="anchor" href="#arg-keeproot"></a></dt>
-<dd><p>If <code>TRUE</code> (default), roots are kept and repeated calls with
-the same values are answered from memory.</p></dd>
+<dd><p>If <code>TRUE</code> (default), roots are stored, and repeated calls
+with the same values return the stored root.</p></dd>
 
 
 <dt id="arg-flow">flow<a class="anchor" aria-label="anchor" href="#arg-flow"></a></dt>
@@ -153,8 +139,8 @@ for an <a href="eqnlist.html">eqnlist</a>, else <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-compile">compile<a class="anchor" aria-label="anchor" href="#arg-compile"></a></dt>
-<dd><p>Logical. <code>TRUE</code> compiles now, <code>FALSE</code> (default) leaves it
-to <code><a href="compile.html">compile()</a></code>.</p></dd>
+<dd><p>Logical. <code>TRUE</code> compiles immediately, <code>FALSE</code> (default)
+defers compilation to <code><a href="compile.html">compile()</a></code>.</p></dd>
 
 
 <dt id="arg-modelname">modelname<a class="anchor" aria-label="anchor" href="#arg-modelname"></a></dt>
@@ -169,15 +155,15 @@ is <code>"impl_parfn"</code>, followed by <code>_&lt;condition&gt;</code>.</p></
 <dt id="arg-derivmode">derivMode<a class="anchor" aria-label="anchor" href="#arg-derivmode"></a></dt>
 <dd><p>The derivatives to build, one or more of <code>"forward"</code>
 (default), <code>"reverse"</code>, <code>"forward-forward"</code> and <code>"forward-reverse"</code>, or
-<code>"none"</code>, as in <code><a href="odemodel.html">odemodel()</a></code>. The reverse directions come from the
+<code>"none"</code>, as in <code><a href="odemodel.html">odemodel()</a></code>. The reverse directions are computed from the
 forward ones: <code>"reverse"</code> builds the Jacobian, <code>"forward-reverse"</code> the
-second derivatives, as <code>"forward-forward"</code> does. A call that asks for a
-derivative not built is an error.</p></dd>
+second derivatives, as <code>"forward-forward"</code> does. Requesting a derivative
+that was not built is an error.</p></dd>
 
 
 <dt id="arg-controlsptc">controlsPTC<a class="anchor" aria-label="anchor" href="#arg-controlsptc"></a></dt>
-<dd><p>Named list of solver controls; an entry not given keeps
-the default, an unknown entry is an error:</p><dl><dt><code>reltol</code>, <code>abstol</code></dt>
+<dd><p>Named list of solver controls; missing entries are set
+to the default, unknown entries are an error:</p><dl><dt><code>reltol</code>, <code>abstol</code></dt>
 <dd><p>Convergence tolerances, default <code>1e-10</code>, <code>1e-14</code>.</p></dd>
 
 <dt><code>flowTol</code></dt>
@@ -196,22 +182,22 @@ default <code>1e-2</code>.</p></dd>
 
 <dt><code>stability</code></dt>
 <dd><p>Require a stable root if <code>flow = TRUE</code>, default
-<code>TRUE</code>; where no start reaches one, the evaluation fails. With
-<code>FALSE</code> an unstable root is returned, on which a
-<code><a href="constraintStability.html">constraintStability()</a></code> term rises.</p></dd>
+<code>TRUE</code>; if no start converges to one, the evaluation fails. With
+<code>FALSE</code> an unstable root is returned, for which a
+<code><a href="constraintStability.html">constraintStability()</a></code> term increases further.</p></dd>
 
 <dt><code>stabilityTol</code></dt>
-<dd><p>With <code>stability</code>, a root counts as stable while
+<dd><p>With <code>stability</code>, a root is classified as stable if
 the real part of the leading eigenvalue on the manifold of the conserved
 quantities is at most the larger of <code>1e-8</code> times the largest eigenvalue
 modulus there, the precision of the eigenvalues, and <code>stabilityTol</code>, an
 absolute value in the units of the rates; default <code>0</code>. A positive value
-admits a resting state that departs from rest more slowly than a time
-scale of interest, as near a Hopf bifurcation. <code><a href="constraintStability.html">constraintStability()</a></code>
-reaches the weight at <code>stabilityTol</code>.</p></dd>
+accepts a steady state whose instability is slow compared to the time
+scale of interest, as near a Hopf bifurcation. The term of
+<code><a href="constraintStability.html">constraintStability()</a></code> equals the weight at <code>stabilityTol</code>.</p></dd>
 
 <dt><code>nStarts</code></dt>
-<dd><p>Random starts after the deterministic ones, default
+<dd><p>Number of random starts after the deterministic ones, default
 <code>20</code>.</p></dd>
 
 <dt><code>startRange</code></dt>
@@ -225,6 +211,10 @@ state on <code>startScale</code>, default <code>c(-5, 5)</code>.</p></dd>
 <dt><code>seed</code></dt>
 <dd><p>Seed of the random starts, default <code>1</code>. The starts
 depend on the seed and the values; the global RNG is not used.</p></dd>
+
+<dt><code>warmStart</code></dt>
+<dd><p>Use the last root of the same condition and the same
+start values as the first start, default <code>TRUE</code>.</p></dd>
 
 
 </dl></dd>
@@ -243,16 +233,19 @@ function.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Conserved quantities of an <a href="eqnlist.html">eqnlist</a> enter as \(C x = T\).
-States without influx are 0. A state whose reactions all vanish with them
-rests: it takes the value from <code>pars</code>, 0 where <code>pars</code> has none, and is not
-among the parameters. The root is solved from the states in <code>pars</code>,
-missing ones at 1, then from all states at 1, then from <code>nStarts</code> random
-starts; with <code>flow = TRUE</code> the stable root the flow leads to. If all fail, it
-is an error. A root depends on the parameters, the states in <code>pars</code> and the
-controls only, not on the calls before it. Identical values are solved once,
-also across conditions, and conditions are solved in parallel with the
-cores of the evaluation. <code>keepRoot</code> and <code>controlsPTC</code> can be changed with
-<code><a href="controls.html">controls()</a></code>.</p>
+States without influx are 0. A state whose reactions all vanish with them is
+a resting state: the value is taken from <code>pars</code>, or 0 if <code>pars</code> has none, and
+the state is not among the parameters.</p>
+<p>The starts are, in this order, the last root of the same condition and the
+same states in <code>pars</code> (<code>warmStart</code>), the states in <code>pars</code> with missing ones
+at 1, all states at 1, and <code>nStarts</code> random starts. With <code>flow = TRUE</code> the
+result is the stable root to which the flow converges. If all starts fail, an
+error is raised. Every start converges to <code>reltol</code> and <code>abstol</code>. The root
+therefore depends on previous calls only within these tolerances, provided
+that the starts reach only one root for the given parameters.</p>
+<p>Identical values are solved once, also across conditions, and conditions are
+solved in parallel with the cores of the evaluation. <code>keepRoot</code> and
+<code>controlsPTC</code> can be changed with <code><a href="controls.html">controls()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="calling-a-dmod-function">Calling a dMod function<a class="anchor" aria-label="anchor" href="#calling-a-dmod-function"></a></h2>
@@ -267,8 +260,8 @@ returning a <a href="prdlist.html">prdlist</a>;</p></li>
 <li><p>objective function: <code>obj(pars, ...)</code>, returning an <a href="objlist.html">objlist</a>.</p></li>
 </ul><p><code>pars</code> is a named numeric vector. If it has a <code>deriv</code> attribute, as the
 output of a parameter transformation does, the derivatives are taken with
-respect to the parameters behind it. A composition is called according to
-the resulting class:
+respect to the parameters of that attribute. A composition is called
+according to the resulting class:
 <code>g * x * p</code> is a prediction function, <code>(g * x * p)(times, pars)</code>.</p>
 <p>The other arguments are named:</p><ul><li><p><code>fixed</code>: named numeric vector of parameters that enter the evaluation
 without derivatives. Default <code>NULL</code>.</p></li>
@@ -283,9 +276,9 @@ Every function of the chain has to be built with
 <li><p><code>sweep</code>: objective functions only. <code>"forward"</code> (default) propagates the
 sensitivities through the chain; <code>"reverse"</code> computes the gradient in one
 backward pass, whose cost does not grow with the number of parameters.
-<code>"reverse"</code> needs every function of the chain built with
+<code>"reverse"</code> requires every function of the chain to be built with
 <code>derivMode = "reverse"</code>, and with <code>"forward-reverse"</code> for <code>deriv2 = TRUE</code>.</p></li>
-<li><p><code>conditions</code>: character vector, the conditions to evaluate. Default all
+<li><p><code>conditions</code>: character vector, the conditions to evaluate. Default: all
 conditions of the function.</p></li>
 <li><p><code>env</code>: environment for intermediate results. Default <code>NULL</code>, a new one.
 An objective function stores the prediction there as <code>prediction</code> and
@@ -293,20 +286,20 @@ returns the environment as attribute <code>env</code>.</p></li>
 <li><p><code>cores</code>: number of threads for the ODE solves and the residual kernel.
 Default <code>getOption("dMod2.cores", 1L)</code>.</p></li>
 </ul><p>Prediction, observation and parameter functions accept <code>hessian</code> and
-<code>sweep</code> and ignore them. With <code>deriv = TRUE</code> an objective function returns
-this Hessian:</p>
+<code>sweep</code> without effect. With <code>deriv = TRUE</code>, the Hessian returned by an
+objective function is:</p>
 <table class="table table"><tr><td><code>sweep</code></td><td><code>hessian</code></td><td><code>deriv2 = FALSE</code></td><td><code>deriv2 = TRUE</code></td></tr><tr><td><code>"forward"</code></td><td><code>NULL</code>, <code>TRUE</code></td><td>Gauss-Newton</td><td>exact</td></tr><tr><td><code>"forward"</code></td><td><code>FALSE</code></td><td>none</td><td>none, with a warning</td></tr><tr><td><code>"reverse"</code></td><td><code>NULL</code></td><td>none</td><td>exact</td></tr><tr><td><code>"reverse"</code></td><td><code>TRUE</code></td><td>none, with a warning</td><td>exact</td></tr><tr><td><code>"reverse"</code></td><td><code>FALSE</code></td><td>none</td><td>none, with a warning</td></tr></table><p><code>hessian = "sparse"</code> returns the Gauss-Newton Hessian of the forward sweep
 as a sparse <code>Matrix</code>, assembled from the blocks of the conditions; <code><a href="trust.html">trust()</a></code>
-factorizes it where the argument <code>sparse</code> takes the sparse path, and <code><a href="vcov.objlist.html">vcov()</a></code>
+factorizes it where the argument <code>sparse</code> selects the sparse path, and <code><a href="vcov.objlist.html">vcov()</a></code>
 solves it for the columns of <code>which</code>.</p>
 <p><code>hessian = "expected"</code> returns, in place of the Gauss-Newton Hessian of the
 forward sweep, the expected (Fisher) information of the likelihood:
 <code>2 / sigma^2</code> in the prediction and <code>4 / sigma^2</code> in sigma per data point,
 positive semidefinite also where an error model depends on the parameters.
-The Gauss-Newton Hessian keeps the exact curvature of the loss in the
-prediction and sigma, which is indefinite there and shows the optimizer a
-saddle.</p>
-<p>With <code>deriv = FALSE</code> it returns the value alone.</p>
+The Gauss-Newton Hessian contains the exact curvature of the loss in the
+prediction and sigma, which is indefinite in this case and exposes saddle
+points to the optimizer.</p>
+<p>With <code>deriv = FALSE</code>, an objective function returns the value only.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

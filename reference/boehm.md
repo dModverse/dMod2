@@ -23,7 +23,7 @@ Values as distributed in the PEtab benchmark collection, model
 ## See also
 
 The example project [STAT5 dimerization (Boehm
-2014)](https://dmodverse.github.io/dMod2/articles/boehmJProteomeRes2014.html)
+2014)](https://github.com/dModverse/dMod2/tree/master/examples/boehmJProteomeRes2014)
 builds and fits the model.
 
 ## Examples

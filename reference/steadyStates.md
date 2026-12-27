@@ -2,21 +2,22 @@
 
 Computes symbolic steady-state expressions for use in a parameter
 transformation, following the AlyssaPetit method \[1\], \[2\]. States
-whose mass only leaks are set to zero first, with `zeroLoops = TRUE`
+whose mass is only lost are set to zero first, with `zeroLoops = TRUE`
 also states that are only produced through one another. States whose own
-balance gives a ratio of positive sums are solved from it first. The
-cycles of the graph of states left are cut then: at a state of a
-conserved quantity, or at a state whose balance is solved for a rate
-constant of one flux side instead. Each cut state stays a free
-parameter. A state of a conserved quantity whose balance is left without
-a positive unknown is solved in a further round, with another state of
-the quantity free. The remaining states and the rate constants of the
-cuts are then solved, each from a balance or a combination of balances
-in amounts, such that the result is a ratio of sums of positive terms.
-Only if that fails, a flux side with separate rate constants is cut as
-well: the fluxes of the side keep free ratios, the new parameters
-`r_<state>_<j>`. Compartment volumes are fixed. The solver is a Python
-module called through reticulate; it needs numpy, sympy and scipy.
+balance yields a ratio of positive sums are solved from this balance
+next. The cycles in the graph of the remaining states are then cut: at a
+state of a conserved quantity, or at a state whose balance is solved for
+a rate constant of one flux side instead. Each cut state remains a free
+parameter. A state of a conserved quantity whose remaining balance
+contains no positive unknown is solved in a further round, with another
+state of the quantity free. The remaining states and the rate constants
+of the cuts are then solved, each from a balance or a combination of
+balances in amounts, such that the result is a ratio of sums of positive
+terms. Only if this fails, a flux side with separate rate constants is
+cut as well: the ratios of the fluxes of this side are free, the new
+parameters `r_<state>_<j>`. Compartment volumes are fixed. The solver is
+a Python module called through reticulate; it requires numpy, sympy and
+scipy.
 
 ## Usage
 
@@ -49,9 +50,9 @@ steadyStates(
 
   Character, path of the RDS file the result is written to with
   [`saveRDS()`](https://rdrr.io/r/base/readRDS.html). For an `eqnlist`
-  the model is also written to `<file>_model.csv` for the solver.
-  Default `NULL` writes nothing; the solver then reads the model from a
-  temporary file.
+  the model is also written to `<file>_model.csv` for the solver. With
+  the default `NULL` no file is written; the solver then reads the model
+  from a temporary file.
 
 - forcings:
 
@@ -64,13 +65,14 @@ steadyStates(
   `c("A + pA = totA", "B + pB = totB")` or as `c("A + pA", "B + pB")`.
   Default `NULL`: a basis is derived, or taken from
   [`customTotals()`](https://dmodverse.github.io/dMod2/reference/customTotals.md)
-  when the `eqnlist` has them. Each given quantity keeps one of the
-  states in it free, the first one on a cycle of the graph of states.
+  if defined in the `eqnlist`. For each given quantity one of the
+  contained states remains free, the first one on a cycle of the graph
+  of states.
 
 - neglect:
 
-  Character vector, states and rate parameters the solver must not solve
-  for. Default `NULL`.
+  Character vector, states and rate parameters that are not solved for.
+  Default `NULL`.
 
 - testSteady:
 
@@ -79,7 +81,11 @@ steadyStates(
 
 - walltime:
 
-  Integer, time budget of the solver in seconds, `0` (default) for none.
+  Integer, time budget of the solve in seconds, `0` (default) for none.
+  On Unix the budget interrupts the solve at any step, elsewhere it is
+  checked between steps. A solve that exceeds the budget returns `0`; if
+  the budget is exceeded during simplification, the remaining
+  expressions are not simplified.
 
 - simplify:
 
@@ -96,25 +102,25 @@ steadyStates(
 - priority:
 
   Character vector of state and rate-parameter names, most preferred
-  first: named states are solved rather than kept free and solved
-  earlier, named rate parameters are preferred as pivots. Default
+  first: named states are solved rather than left free, and solved
+  earlier; named rate parameters are preferred as pivots. Default
   `NULL`.
 
 - zeroLoops:
 
-  Logical. `FALSE` (default) looks for a steady state with every state
-  away from zero. `TRUE` sets to zero the largest set of states that are
-  only produced through one another, such as a ligand that only the
+  Logical. `FALSE` (default) determines a steady state in which every
+  state is nonzero. `TRUE` sets to zero the largest set of states that
+  are only produced through one another, such as a ligand that only the
   receptor complexes it forms activate: all fluxes of these states
   vanish where they are zero, and no conserved quantity lies on them.
-  This is the steady state of a feedback loop that is off, as under
+  This is the steady state of an inactive feedback loop, as under
   `symmetryDetection(equilibrate = TRUE)`.
 
 - resolve:
 
   Logical, whether the result is passed through
   [`resolveRecurrence()`](https://dmodverse.github.io/dMod2/reference/resolveRecurrence.md)
-  so that no equation refers to another. Default `TRUE`.
+  so that no equation depends on another. Default `TRUE`.
 
 - verbose:
 

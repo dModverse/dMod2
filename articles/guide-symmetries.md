@@ -1,12 +1,12 @@
 # 2. Symmetries
 
-[`symmetryDetection()`](https://dmodverse.github.io/dMod2/reference/symmetryDetection.md),
-through the Python package
-[symident](https://dmodverse.github.io/symident/), finds continuous
-families of parameter values with identical observables in the model of
-[Setting up
-models](https://dmodverse.github.io/dMod2/articles/guide-model.md).
-Code: `symmetries.R` and the end of `model.R`.
+[`symmetryDetection()`](https://dmodverse.github.io/dMod2/reference/symmetryDetection.md)
+determines continuous families of parameter values with identical
+observables, here for the model of [Setting up
+models](https://dmodverse.github.io/dMod2/articles/guide-model.md). The
+computation is performed by the Python package
+[symident](https://dmodverse.github.io/symident/). Code: `symmetries.R`
+and the end of `model.R`.
 
 ## Lie symmetries and detection
 
@@ -14,7 +14,7 @@ Each family is the
 [orbit](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-orbit)
 of a [Lie
 symmetry](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-lie-symmetry).
-symident obtains the
+symident computes the
 [generators](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-generator)
 as the
 [kernel](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#def-kernel)
@@ -30,22 +30,24 @@ symmetries](https://dmodverse.github.io/dMod2/articles/methods-symmetries.md)).
 - `equilibrate = TRUE`: initial values are the [steady
   state](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#def-steady-state)
   without TNFα.
-- `reduceCQ = TRUE`: symmetries act on the conserved totals, the
-  parameters of
+- `reduceCQ = TRUE`: the symmetries act on the conserved totals, which
+  are the parameters of
   [`Pimpl()`](https://dmodverse.github.io/dMod2/reference/Pimpl.md).
 - `forcings = "TNF"`: TNFα is an input state, set by the event at time
   0.
 - `conditions`: a direction is
   [non-identifiable](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-non-identifiable)
-  only if it is so in both doses.
+  only if it is non-identifiable in both doses.
 
-The imaging readouts bleach, \\y = \log(s x + o) - \tau t\\. In the
-control the states are constant, so the bleaching rates are in no
-symmetry, and `symmetries.R` drops the bleaching terms.
+The imaging readouts are subject to bleaching, \\y = \log(s x + o) -
+\tau t\\. The states are constant in the control, so the bleaching rates
+are not involved in any symmetry, and the bleaching terms are omitted in
+`symmetries.R`.
 
 ## Symmetries of the full model
 
-Computed by `symmetries.R`, loaded from `results/symmetries.rds`:
+The symmetries are computed by `symmetries.R` and loaded from
+`Results/symmetries.rds`:
 
 ``` r
 
@@ -62,7 +64,7 @@ symmetries <- symmetryDetection(reactions, unbleached, events = events, forcings
 
 ``` r
 
-symmetries <- readRDS("results/symmetries.rds")
+symmetries <- readRDS("Results/symmetries.rds")
 symmetries
 #> Result:  rank 57 / 65  |  8 non-identifiable directions
 #> 
@@ -121,35 +123,34 @@ symmetries
 #>       ξ(split_NfkIkb)       :  - split_NfkIkb
 #> 
 #> exact = proven over Q.
-#> 
-#> 
-#> Discrete symmetries: 0
 ```
 
 The rank is 57 of 65 coordinates, proven; the kernel is spanned by eight
 scalings, each proven over the rationals
 ([level](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-level)).
-The generators are one basis; up to sums there are four kinds.
+The generators form one possible basis of the kernel. Up to linear
+combinations, four types occur.
 
 - **Unobserved intermediates**, level against driven rate: receptor
   \\X_1\\, IκBα transcript \\X_4\\, A20 transcript \\X_6\\, A20 \\X_7\\
   (with `inh_Ikk` and the A20 imaging scale).
 - **Relative measurements**: IKK \\X_2\\; NFκB and IκBα together,
   printed as \\X_3\\ plus \\X_4\\ and \\X_5\\.
-- **Nuclear volume** `Vnuc` against the rates reading nuclear
+- **Nuclear volume** `Vnuc` against the rates that depend on nuclear
   concentrations, \\X_5\\.
-- **A product**: `split_NfkIkb` appears only times `eta_split_pNfkpIkb`,
-  \\X_8\\.
+- **A product**: `split_NfkIkb` occurs only in the product with
+  `eta_split_pNfkpIkb`, \\X_8\\.
 
 ## Symmetry reduction
 
 [`symmetryReduction()`](https://dmodverse.github.io/dMod2/reference/symmetryReduction.md)
-returns in `$trafo` a transformation without the directions, for
-scalings by fixing one coordinate per direction, a
+returns in `$trafo` a transformation from which the non-identifiable
+directions are eliminated. For scalings, one coordinate per direction is
+fixed, which defines a
 [section](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-section)
 ([Methods \> Gauge and
 reduction](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#gauge-and-reduction)).
-Loaded from `results/reduction.rds`:
+The result is loaded from `Results/reduction.rds`:
 
 ``` r
 
@@ -159,7 +160,7 @@ reduction <- symmetryReduction(symmetries)
 
 ``` r
 
-reduction <- readRDS("results/reduction.rds")
+reduction <- readRDS("Results/reduction.rds")
 reduction
 #> Reduced 8 of 8 directions.
 #> 
@@ -179,14 +180,12 @@ reduction
 #>   {X₃, X₄, X₅, X₆, X₇}  form_complex = 1, s_nucNFkB = 1, inh_Ikk = 1, prod_Ikb = 1, build_RnaA20 = 1
 #>   {X₈}                  eta_split_pNfkpIkb = 1
 #>   summary(x, detailed = TRUE) explains each section.
-#> 
-#> Discrete symmetries: 0
 ```
 
 ## Gauge fixing
 
-`model.R` fixes one moved parameter per scaling at 1, 0 on log scale,
-the
+In `model.R`, one of the parameters changed by a scaling is fixed at 1,
+that is 0 on the log scale, for each scaling. These values define the
 [gauge](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-gauge):
 
 ``` r
@@ -196,7 +195,7 @@ gauge <- c(Vnuc = 0, totalNfk = 0, totalIkk = 0, uptake = 0, prod_Ikb = 0, build
            split_NfkIkb = 0, s_A20GFP = 0)
 ```
 
-The eight coordinates remove all eight scalings if their
+The eight coordinates eliminate all eight scalings if their
 [weight](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-weights)
 matrix is regular (invertible) ([Methods \> Gauge and
 reduction](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#gauge-and-reduction)):
@@ -221,24 +220,26 @@ det(W)
 ```
 
 This is the gauge of Oppelt et al. [\[1\]](#ref-oppelt2018model):
-concentrations are fractions of the NFκB and IKK totals, receptor and
-transcripts are in units of the rates they drive, A20 in units of the
-A20 imaging scale.
-[Optimization](https://dmodverse.github.io/dMod2/articles/guide-optimization.md)
-fits the remaining 63 parameters, [Profile
+concentrations are expressed as fractions of the NFκB and IKK totals,
+receptor and transcripts in units of the rates they drive, and A20 in
+units of the A20 imaging scale. The remaining 63 parameters are
+estimated in
+[Optimization](https://dmodverse.github.io/dMod2/articles/guide-optimization.md),
+and [Profile
 likelihood](https://dmodverse.github.io/dMod2/articles/guide-profiles.md)
-checks which the data determine.
+analyzes which of them are determined by the data.
 
 ## Discrete symmetries
 
 A [discrete
 symmetry](https://dmodverse.github.io/symident/method/global.html) maps
-a parameter value to isolated other values with the same output.
-`symmetryDetection(mode = "global")` counts these values and
-reconstructs rational maps between them (requires msolve). `discrete.R`
-applies it to the reduced model of [Profile
+a parameter value to other, isolated values with the same output.
+`symmetryDetection(mode = "global")` computes the number of these values
+and reconstructs rational maps between them (requires msolve).
+`discrete.R` applies it to the reduced model of [Profile
 likelihood](https://dmodverse.github.io/dMod2/articles/guide-profiles.html#reduced-model),
-passed as `trafo`; loaded from `results/discrete.rds`:
+which is passed as `trafo`. The result is loaded from
+`Results/discrete.rds`:
 
 ``` r
 
@@ -256,7 +257,7 @@ discrete <- symmetryDetection(reactionsReduced, unbleachedReduced,
 
 ``` r
 
-saved <- readRDS("results/discrete.rds")
+saved <- readRDS("Results/discrete.rds")
 discrete <- saved$discrete
 discrete$info$discrete[c("count", "countFinal", "fundamentalDomain")]
 #> $count
@@ -288,20 +289,20 @@ swap[c("map", "level", "stateMaps")]
 #> [1] "-A20*degrad_A20 + A20*degrad_RnaA20 + RnaA20"
 ```
 
-There are two values with the output of a
+In total, two parameter values yield the output of a
 [generic](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-generic)
-one, the
-[fiber](https://dmodverse.github.io/symident/method/global.html); the
-map exchanges the degradation rates of the A20 transcript and of A20,
-`exact` means proven by the map of the states. The map moves no
-coordinate of the scalings and holds in the original coordinates as
-well.
+one; they form the
+[fiber](https://dmodverse.github.io/symident/method/global.html). The
+map exchanges the degradation rates of the A20 transcript and of A20.
+The level `exact` indicates that the symmetry is proven by the map of
+the states. The map leaves the coordinates of the scalings unchanged and
+is also valid in the original coordinates.
 
-The publication does not name the swap and reports both rates with the
-same 95 % interval, \\-5.97\\ to \\-3.32\\ on log scale
+The publication does not mention this symmetry and reports both rates
+with the same 95 % interval, \\-5.97\\ to \\-3.32\\ on log scale
 [\[1\]](#ref-oppelt2018model), Table S7, the union of the two images.
-`symmetryReduction(branch = )` gives a
-[chart](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-chart)
+`symmetryReduction(branch = )` returns a
+[reparametrization](https://dmodverse.github.io/dMod2/articles/methods-symmetries.html#def-reparametrization)
 of the [fundamental
 domain](https://dmodverse.github.io/symident/method/global.html)
 `degrad_A20 < degrad_RnaA20`:
@@ -321,9 +322,9 @@ fundamental$trafo[c("degrad_A20", "degrad_RnaA20")]
 #>   2 degrad_RnaA20 <- degrad_A20+delta
 ```
 
-`delta` is the positive difference of the two rates; in this chart a fit
-has one optimum instead of two ([Profile likelihood \> Profiles in the
-fundamental
+`delta` is the positive difference of the two rates; in this
+reparametrization, parameter estimation yields one optimum instead of
+two ([Profile likelihood \> Profiles in the fundamental
 domain](https://dmodverse.github.io/dMod2/articles/guide-profiles.html#profiles-in-the-fundamental-domain)).
 
 Reference:

@@ -15,7 +15,7 @@ interpolation in time of one parameter per grid point."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -23,8 +23,7 @@ interpolation in time of one parameter per grid point."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -57,19 +56,6 @@ interpolation in time of one parameter per grid point."></head><body>
     <li><a class="dropdown-item" href="../articles/methods-sparsity-priors.html">Sparsity priors</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
-  </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -107,19 +93,19 @@ interpolation in time of one parameter per grid point.</p>
 <dl><dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p><code>data.frame</code> with columns <code>name</code> (the state) and <code>time</code>, one
 row per grid point. The row names are the parameter names. An optional
-column <code>value</code> holds start values, kept as attribute <code>pouter</code> of the
+column <code>value</code> contains start values, stored as attribute <code>pouter</code> of the
 mapping.</p></dd>
 
 
 <dt id="arg-condition">condition<a class="anchor" aria-label="anchor" href="#arg-condition"></a></dt>
 <dd><p><code>NULL</code> for a prediction valid in every condition, or the
-name of the condition it belongs to.</p></dd>
+name of the condition.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <a href="prdfn.html">prdfn</a>, called as <code>x(times, pars, ...)</code>, see section Calling a
-dMod function. Outside the grid a state holds the value of the first or
+dMod function. Outside the grid a state has the value of the first or
 the last point. Second-order derivatives are not available.</p>
     </div>
     <div class="section level2">
@@ -135,8 +121,8 @@ returning a <a href="prdlist.html">prdlist</a>;</p></li>
 <li><p>objective function: <code>obj(pars, ...)</code>, returning an <a href="objlist.html">objlist</a>.</p></li>
 </ul><p><code>pars</code> is a named numeric vector. If it has a <code>deriv</code> attribute, as the
 output of a parameter transformation does, the derivatives are taken with
-respect to the parameters behind it. A composition is called according to
-the resulting class:
+respect to the parameters of that attribute. A composition is called
+according to the resulting class:
 <code>g * x * p</code> is a prediction function, <code>(g * x * p)(times, pars)</code>.</p>
 <p>The other arguments are named:</p><ul><li><p><code>fixed</code>: named numeric vector of parameters that enter the evaluation
 without derivatives. Default <code>NULL</code>.</p></li>
@@ -151,9 +137,9 @@ Every function of the chain has to be built with
 <li><p><code>sweep</code>: objective functions only. <code>"forward"</code> (default) propagates the
 sensitivities through the chain; <code>"reverse"</code> computes the gradient in one
 backward pass, whose cost does not grow with the number of parameters.
-<code>"reverse"</code> needs every function of the chain built with
+<code>"reverse"</code> requires every function of the chain to be built with
 <code>derivMode = "reverse"</code>, and with <code>"forward-reverse"</code> for <code>deriv2 = TRUE</code>.</p></li>
-<li><p><code>conditions</code>: character vector, the conditions to evaluate. Default all
+<li><p><code>conditions</code>: character vector, the conditions to evaluate. Default: all
 conditions of the function.</p></li>
 <li><p><code>env</code>: environment for intermediate results. Default <code>NULL</code>, a new one.
 An objective function stores the prediction there as <code>prediction</code> and
@@ -161,20 +147,20 @@ returns the environment as attribute <code>env</code>.</p></li>
 <li><p><code>cores</code>: number of threads for the ODE solves and the residual kernel.
 Default <code>getOption("dMod2.cores", 1L)</code>.</p></li>
 </ul><p>Prediction, observation and parameter functions accept <code>hessian</code> and
-<code>sweep</code> and ignore them. With <code>deriv = TRUE</code> an objective function returns
-this Hessian:</p>
+<code>sweep</code> without effect. With <code>deriv = TRUE</code>, the Hessian returned by an
+objective function is:</p>
 <table class="table table"><tr><td><code>sweep</code></td><td><code>hessian</code></td><td><code>deriv2 = FALSE</code></td><td><code>deriv2 = TRUE</code></td></tr><tr><td><code>"forward"</code></td><td><code>NULL</code>, <code>TRUE</code></td><td>Gauss-Newton</td><td>exact</td></tr><tr><td><code>"forward"</code></td><td><code>FALSE</code></td><td>none</td><td>none, with a warning</td></tr><tr><td><code>"reverse"</code></td><td><code>NULL</code></td><td>none</td><td>exact</td></tr><tr><td><code>"reverse"</code></td><td><code>TRUE</code></td><td>none, with a warning</td><td>exact</td></tr><tr><td><code>"reverse"</code></td><td><code>FALSE</code></td><td>none</td><td>none, with a warning</td></tr></table><p><code>hessian = "sparse"</code> returns the Gauss-Newton Hessian of the forward sweep
 as a sparse <code>Matrix</code>, assembled from the blocks of the conditions; <code><a href="trust.html">trust()</a></code>
-factorizes it where the argument <code>sparse</code> takes the sparse path, and <code><a href="vcov.objlist.html">vcov()</a></code>
+factorizes it where the argument <code>sparse</code> selects the sparse path, and <code><a href="vcov.objlist.html">vcov()</a></code>
 solves it for the columns of <code>which</code>.</p>
 <p><code>hessian = "expected"</code> returns, in place of the Gauss-Newton Hessian of the
 forward sweep, the expected (Fisher) information of the likelihood:
 <code>2 / sigma^2</code> in the prediction and <code>4 / sigma^2</code> in sigma per data point,
 positive semidefinite also where an error model depends on the parameters.
-The Gauss-Newton Hessian keeps the exact curvature of the loss in the
-prediction and sigma, which is indefinite there and shows the optimizer a
-saddle.</p>
-<p>With <code>deriv = FALSE</code> it returns the value alone.</p>
+The Gauss-Newton Hessian contains the exact curvature of the loss in the
+prediction and sigma, which is indefinite in this case and exposes saddle
+points to the optimizer.</p>
+<p>With <code>deriv = FALSE</code>, an objective function returns the value only.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

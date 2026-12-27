@@ -35,7 +35,7 @@ addReaction(
 
   character. The rate of the reaction, an expression in the language of
   [cppDE::expressions](https://dmodverse.github.io/cppDE/reference/expressions.html).
-  The name is employed as a description of the reaction.
+  The name is used as the description of the reaction.
 
 - description:
 
@@ -44,16 +44,16 @@ addReaction(
 - compartment:
 
   character, compartment ID for the states this reaction introduces.
-  Default `"defaultComp"`, created with volume `"1"` if new. States that
-  already have a compartment keep it; see
+  Default `"defaultComp"`, created with volume `"1"` if new. The
+  compartment of existing states is not changed; see
   [`assignCompartment()`](https://dmodverse.github.io/dMod2/reference/assignCompartment.md).
 
 - rateCompartment:
 
   compartment ID of the frame in which `rate` is a concentration rate.
-  Default `NA` lets
+  With the default `NA`,
   [`getFluxes()`](https://dmodverse.github.io/dMod2/reference/getFluxes.md)
-  infer the frame from the educts. If the educts span several
+  infers the frame from the educts. If the educts span several
   compartments and `compartment` is given explicitly, `compartment` is
   the frame.
 

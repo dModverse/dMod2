@@ -3,7 +3,8 @@
 Writes a PEtab v1 or v2 problem to `dir`: the parameter, observable,
 condition and measurement tables, for v2 also the experiment table, an
 SBML model and a YAML file. Parameter scales, fixed values and
-per-condition values are read off the parameter transformation `p`.
+per-condition values are determined from the parameter transformation
+`p`.
 
 ## Usage
 
@@ -18,6 +19,7 @@ exportPEtab(
   lower = NULL,
   upper = NULL,
   fixed = NULL,
+  priors = NULL,
   steadyState = NULL,
   events = NULL,
   parameterScale = NULL,
@@ -58,9 +60,11 @@ exportPEtab(
 - p:
 
   A `parfn` produced by
-  [`P()`](https://dmodverse.github.io/dMod2/reference/P.md). Required:
-  parameters.tsv, conditions.tsv and the `<initialAssignment>` formulas
-  are read off the symbolic trafo.
+  [`P()`](https://dmodverse.github.io/dMod2/reference/P.md), or a
+  product of such, whose equations are inserted into each other per
+  condition. Required, since parameters.tsv, conditions.tsv and the
+  `<initialAssignment>` formulas are derived from the symbolic
+  transformation.
 
 - pouter:
 
@@ -71,12 +75,14 @@ exportPEtab(
 
   Noise formulas keyed by observableId. Accepts a named character
   vector,
-  [eqnvec](https://dmodverse.github.io/dMod2/reference/eqnvec.md), or a
-  Y-built error function. An observable it leaves out takes the column
-  `sigma` of the data, or the noise `"1"` without data; a data row of
-  such an observable without a sigma is an error. If `NULL`, every
-  observable takes the column `sigma` of the data, or has the noise
-  `"1"` when the data hold no sigma.
+  [eqnvec](https://dmodverse.github.io/dMod2/reference/eqnvec.md), or an
+  error function built by
+  [`Y()`](https://dmodverse.github.io/dMod2/reference/Y.md). For an
+  observable without a formula the column `sigma` of the data is used,
+  or the noise `"1"` without data; a data row of such an observable
+  without a sigma is an error. If `NULL`, the column `sigma` of the data
+  is used for every observable, or the noise `"1"` if the data contain
+  no sigma.
 
 - lower, upper:
 
@@ -89,29 +95,37 @@ exportPEtab(
   Named numeric vector of parameters that are not estimated, on the
   linear scale. Default `NULL`.
 
+- priors:
+
+  A data.frame with the columns `parameterId`, `distribution` and
+  `parameters`, one row per estimated parameter with a prior, or `NULL`
+  (default). `distribution` is a PEtab prior type such as `"normal"`,
+  `"laplace"` or `"parameterScaleNormal"`, `parameters` the
+  `;`-separated PEtab prior parameters, e.g. `"0;1"`.
+
 - steadyState:
 
   The `parfn` of
   [`Pimpl()`](https://dmodverse.github.io/dMod2/reference/Pimpl.md)
-  between `p` and the prediction, or `NULL` (default). Every condition
-  then starts from the steady state of `reactions`, written as a
-  pre-equilibration: one species per conserved total starts at the total
-  divided by the coefficient of that species, the other states it sets
-  at 0, and the conditions with equal parameters share one
-  pre-equilibration condition.
+  between `p` and the prediction, or `NULL` (default). With a `parfn`,
+  every condition starts from the steady state of `reactions`, written
+  as a pre-equilibration: one species per conserved total starts at the
+  total divided by the coefficient of that species, the other states set
+  by `steadyState` start at 0, and conditions with equal parameters
+  share one pre-equilibration condition.
 
 - events:
 
   An `eventlist` of the model, or `NULL` (default). Events at time 0
-  that replace a state set it in the condition table, after the
-  pre-equilibration where there is one; their values are evaluated with
-  the trafo of each condition.
+  that replace a state are written to the condition table and applied
+  after a pre-equilibration, if present; their values are evaluated with
+  the transformation of each condition.
 
 - parameterScale:
 
-  `NULL` (default) reads the scale off `p`: a parameter entering only as
-  `exp(X)` is `"log"`, one entering only as `10^(X)` or `exp10(X)` is
-  `"log10"`, anything else `"lin"`. Otherwise a scalar
+  With `NULL` (default) the scale is determined from `p`: a parameter
+  entering only as `exp(X)` is `"log"`, one entering only as `10^(X)` or
+  `exp10(X)` is `"log10"`, any other `"lin"`. Otherwise a scalar
   `"lin"`/`"log"`/`"log10"` (broadcast to all names in `pouter`) or a
   named character vector keyed by parameterId.
 
@@ -149,10 +163,11 @@ Path to the written YAML manifest, invisibly.
 ## Details
 
 An outer parameter named like a state (e.g. `"A <- exp(A)"`) cannot
-share the species id in SBML. It is written as `init_<state>` and the
-condition table sets the species to it. An outer parameter named like an
-inner parameter keeps the name when the trafo is a pure scale wrap; for
-any other mapping it is written as `<name>_outer`.
+share the species id in SBML. It is written as `init_<state>`, and the
+species is set to this parameter in the condition table. The name of an
+outer parameter named like an inner parameter is preserved if the
+transformation is a pure change of scale; for any other mapping it is
+written as `<name>_outer`.
 
 ## Limitations
 

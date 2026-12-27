@@ -88,36 +88,36 @@ trustL1(
 
   Source of the model Hessian of a run without `phases`: `"gn"` the
   Gauss-Newton Hessian of the objective, `"bfgs"` or `"sr1"` a
-  quasi-Newton update seeded as `qnControl$hessianInit` says, `"exact"`
-  the true Hessian at every iterate, which needs an objective that takes
-  `deriv2`. The structured methods take the Gauss-Newton Hessian at
-  every iterate and add a correction learned from the steps, starting at
-  zero: `"sbfgs"` by a BFGS update, `"ssr1"` by an SR1 update, which may
-  be indefinite; `"gnsbfgs"` and `"gnssr1"` switch at every accepted
-  step between the Gauss-Newton Hessian alone and the structured BFGS or
-  SR1 model. They count as quasi-Newton phases for the stops and
-  `qnEval`. The correction is learned from the secant of Dennis,
-  Martínez and Tapia on the data rows that an objective of class `objfn`
-  returns with `hessian = "structured"`, see
+  quasi-Newton update initialized according to `qnControl$hessianInit`,
+  `"exact"` the exact Hessian at every iterate, which requires an
+  objective with argument `deriv2`. The structured methods compute the
+  Gauss-Newton Hessian at every iterate and add a correction estimated
+  from the steps, initially zero: `"sbfgs"` by a BFGS update, `"ssr1"`
+  by an SR1 update, which may be indefinite; `"gnsbfgs"` and `"gnssr1"`
+  switch at every accepted step between the Gauss-Newton Hessian alone
+  and the structured BFGS or SR1 model. They are treated as quasi-Newton
+  phases for the stops and `qnEval`. The correction is computed from the
+  secant of Dennis, Martínez and Tapia on the data rows that an
+  objective of class `objfn` returns with `hessian = "structured"`, see
   [`objlist()`](https://dmodverse.github.io/dMod2/reference/objlist.md);
   without them from the gradient and the Gauss-Newton Hessian. The
-  formulas are in the methods article. All but `"gn"` require
+  formulas are given in the methods article. All but `"gn"` require
   `boundary = "reflective"`. Also selects the control defaults below.
   With `phases`, each phase names a method, and this argument is an
-  error. Not given: the hybrid of section Default method.
+  error. If missing, the hybrid of section Default method is used.
 
 - phases:
 
-  List of phases, each a list of settings, run one after the other and
-  from the first again after the last. The run hands over to the next
-  phase at a value, model, step or stagnation stop, when a phase uses up
-  the `iterlim` of that phase and when the radius stayed the same for
+  List of phases, each a list of settings, run sequentially and repeated
+  from the first after the last. The handover to the next phase occurs
+  at a value, model, step or stagnation stop, when a phase reaches the
+  `iterlim` of that phase and when the radius has been constant for
   `radiusStall` iterations. A handover restarts the trust region at
   `rinit`, unless `keepRadius`, and discards the quasi-Newton pairs.
   Default `NULL`: one phase from `hessianMethod` and `qnControl`,
   evaluated with the `sweep` in `...`, or the phases of section Default
-  method. Names of the list label the phases in the result, the Hessian
-  source does otherwise. Not available with multiple shooting and
+  method. Names of the list label the phases in the result, by default
+  the Hessian source. Not available with multiple shooting and
   `boundary = "clip"`.
 
   `hessianMethod`
@@ -132,11 +132,11 @@ trustL1(
   `radiusStall`
 
   :   Number of consecutive iterations that leave the trust radius
-      unchanged after which the phase hands over, the switch of the
-      hybrid method of Fides (Fröhlich and Sorger 2022), which takes 20
-      for a Gauss-Newton phase followed by BFGS. The count starts anew
-      with every change of the radius and at a handover; without a
-      handover left it ends nothing. Default `NULL`: no such handover.
+      unchanged after which the handover occurs, the switch of the
+      hybrid method of Fides (Fröhlich and Sorger 2022), which uses 20
+      for a Gauss-Newton phase followed by BFGS. The count is reset at
+      every change of the radius and at a handover; it has no effect if
+      no handover remains. Default `NULL`: no such handover.
 
   `sweep`
 
@@ -147,8 +147,8 @@ trustL1(
       `derivMode = c("forward", "reverse")` throughout the chain,
       forward otherwise. A Gauss-Newton Hessian is always computed
       forward, also in the structured methods. A handover between phases
-      of different sweep evaluates the current iterate once more. The
-      result reports the sweeps as `phaseSweep`.
+      of different sweep re-evaluates the current iterate. The result
+      reports the sweeps as `phaseSweep`.
 
   `keepRadius`
 
@@ -157,10 +157,10 @@ trustL1(
 
   `onStop`
 
-  :   What a value, model, step or stagnation stop does in the phase:
-      `"handover"` (default) hands over while `switches` remain, `"end"`
-      ends the run. A phase that ends on stops hands over at `iterlim`
-      and `radiusStall` only.
+  :   Effect of a value, model, step or stagnation stop in the phase:
+      `"handover"` (default) initiates the next phase while `switches`
+      remain, `"end"` ends the run. With `"end"` a handover occurs at
+      `iterlim` and `radiusStall` only.
 
   `qnControl`
 
@@ -168,18 +168,18 @@ trustL1(
       there. `hessianInit` defaults to `"gn"` in every phase but the
       first: a quasi-Newton phase starts from the Gauss-Newton Hessian
       at the iterate of the handover. `"tracked"`, for a `"bfgs"` phase
-      after the first with `qnMemory = 0`, starts it from a BFGS matrix
-      kept over the whole run instead: the Hessian at `parinit` of the
-      first phase, made positive definite as a BFGS seed is, updated
-      with the accepted steps of the phases before, under the
-      `qnCautious` test of the phase, and updated on in the phase
-      itself. Not available on the sparse path.
+      after the first with `qnMemory = 0`, starts it instead from a BFGS
+      matrix maintained over the whole run: the Hessian at `parinit` of
+      the first phase, made positive definite like a BFGS seed and
+      updated with the accepted steps of the preceding phases, under the
+      `qnCautious` test of the phase, and of the phase itself. Not
+      available on the sparse path.
 
 - switches:
 
-  Number of handovers allowed. Default `NULL`: one fewer than there are
-  phases, so each runs once. A higher value cycles through the phases
-  again, `0` runs the first phase only. The result reports the count as
+  Number of handovers allowed. Default `NULL`: one fewer than the number
+  of phases, so each runs once. A higher value repeats the cycle of
+  phases, `0` runs the first phase only. The result reports the count as
   `nSwitch`.
 
 - parupper, parlower:
@@ -204,8 +204,8 @@ trustL1(
   `mtol`
 
   :   Predicted model decrease, of the step taken and, at a convergence
-      stop, of the full Newton step (section Convergence). `0` switches
-      off both the model test and the condition on the full Newton step.
+      stop, of the full Newton step (section Convergence). `0` disables
+      both the model test and the condition on the full Newton step.
       Default `1e-6`.
 
   `gtol`
@@ -224,28 +224,29 @@ trustL1(
   `ctol`
 
   :   Multiple shooting only: scaled gap size below which the trajectory
-      counts as continuous; no other test stops the run before. Default
-      `1e-6`.
+      is considered continuous; no other test stops the run before.
+      Default `1e-6`.
 
-  `trustL1` reads `ftol`, `mtol`, `gtol`, `xtol` and `rmin`.
+  `trustL1` uses `ftol`, `mtol`, `gtol`, `xtol` and `rmin`.
 
 - qnControl:
 
-  List of quasi-Newton settings, merged into the defaults and read in a
+  List of quasi-Newton settings, merged into the defaults and used in a
   quasi-Newton or structured phase; `hessianInit` also in a first phase
-  of source `"gn"`. A structured phase takes `hessianInit = "gn"` and
+  of source `"gn"`. A structured phase supports `hessianInit = "gn"` and
   `qnMemory = 0` only.
 
   `hessianInit`
 
   :   Seed of the approximation: `"gn"` (default) the Gauss-Newton
       Hessian at `parinit`; `"identity"` the identity matrix, after
-      which the objective is asked for gradients only until a reseed;
-      `"exact"` the true Hessian at `parinit`, then gradients only.
-      `"exact"` needs `deriv2 = TRUE` in a call, see `derivMode` in
+      which only gradients of the objective are requested until a
+      reseed; `"exact"` the exact Hessian at `parinit`, then gradients
+      only. `"exact"` requires `deriv2 = TRUE` in a call, see
+      `derivMode` in
       [`odemodel()`](https://dmodverse.github.io/dMod2/reference/odemodel.md).
-      In a first phase of source `"gn"`, `"exact"` makes the first step
-      use the exact Hessian at `parinit`.
+      In a first phase of source `"gn"`, the first step uses the exact
+      Hessian at `parinit` with `"exact"`.
 
   `hessianReseed`
 
@@ -258,17 +259,17 @@ trustL1(
 
   `qnMemory`
 
-  :   Number of `(s, y)` pairs kept. Default `0`: every update
-      accumulates onto the seed. A positive value rebuilds the
+  :   Number of stored `(s, y)` pairs. Default `0`: all updates
+      accumulate on the seed. A positive value recomputes the
       approximation in each iteration from the last `qnMemory` pairs,
-      without the seed. On the sparse path, see `sparse`, BFGS keeps the
-      last `qnMemory` pairs, 10 where it is `0`, on top of the seed.
+      without the seed. On the sparse path, see `sparse`, BFGS applies
+      the last `qnMemory` pairs, 10 if it is `0`, to the seed.
 
   `qnCautious`
 
   :   A BFGS pair is used only when \\s^\top y \> c\\\|s\|\\\|y\|\\ with
       \\c\\ = `qnCautious`. Default `1e-8`, `0` disables the test; also
-      read by `"sbfgs"`, the SR1 methods are exempt. The result reports
+      applies to `"sbfgs"`, not to the SR1 methods. The result reports
       the rejected pairs as `qnSkipped`.
 
   `qnRejected`
@@ -283,7 +284,7 @@ trustL1(
       the correction with the residual norm, the norm of the derivatives
       of the value in the predictions and sigmas of the data, or the
       square root of the value for an objective without data rows, so it
-      vanishes with the residuals (Huschens). Read by these two methods
+      vanishes with the residuals (Huschens). Used by these two methods
       only.
 
   `qnHybridTol`
@@ -295,7 +296,7 @@ trustL1(
 
   :   `TRUE` adds the residual norm times the identity to the
       Gauss-Newton Hessian on the Gauss-Newton branch of `"gnsbfgs"` and
-      `"gnssr1"`, as Zhou and Chen; default `FALSE`.
+      `"gnssr1"` (Zhou and Chen). Default `FALSE`.
 
 - stepControl:
 
@@ -310,7 +311,7 @@ trustL1(
 
   `nonmonotone`
 
-  :   Zhang-Hager relaxation in `[0, 1)`: a step is rated against a
+  :   Zhang-Hager relaxation in `[0, 1)`: a step is assessed against a
       weighted average of past objective values and may increase the
       objective. Default `0`, monotone.
 
@@ -319,18 +320,18 @@ trustL1(
   :   Multiple shooting only: `"filter"` (default), the filter of
       Fletcher and Leyffer on objective and gap size; `"merit"`, the l2
       exact penalty; `"natural"`, Bock's natural level function, which
-      needs `hessianMethod = "gn"`, a fixed sigma and no error model.
+      requires `hessianMethod = "gn"`, a fixed sigma and no error model.
 
   `twoPhase`
 
   :   Multiple shooting only: if `TRUE`, the parameters are first fitted
-      with the node values held fixed, then the nodes are laid out
-      afresh and released. Default `FALSE`.
+      with the node values held fixed, then the node layout is
+      recomputed and the node values are released. Default `FALSE`.
 
   `restore`
 
-  :   Multiple shooting only: if `TRUE`, a run whose steps keep being
-      rejected with open gaps enters a restoration phase, at most five
+  :   Multiple shooting only: if `TRUE`, a run with repeatedly rejected
+      steps and open gaps enters a restoration phase, at most five
       times. Default `FALSE`.
 
   `regularize`
@@ -343,17 +344,17 @@ trustL1(
   `soc`
 
   :   Multiple shooting only: if `TRUE`, a rejected step whose gaps did
-      not close as predicted is retried once with a second-order
+      not close as predicted is repeated once with a second-order
       correction. Default `TRUE`.
 
   `anneal`
 
   :   Multiple shooting only: if `TRUE`, the run first minimizes the
-      objective plus a rising penalty on the gaps, then enforces
-      continuity. Needs forward sensitivities and is skipped without
+      objective plus an increasing penalty on the gaps, then enforces
+      continuity. Requires forward sensitivities and is skipped without
       them. Default `TRUE`.
 
-  `trustL1` takes `thetaMax` only.
+  `trustL1` uses `thetaMax` only.
 
 - minimize:
 
@@ -382,16 +383,17 @@ trustL1(
   factors of the returned `Matrix`, a low-rank part `lowrank` (see
   [`objlist()`](https://dmodverse.github.io/dMod2/reference/objlist.md))
   included; on the Hessian of the objective the steps equal those of the
-  dense path to rounding. It needs `hessianMethod` `"gn"` or `"exact"`,
-  or `"bfgs"` with `qnControl$hessianInit = "gn"`, in every phase, and
-  `boundary = "reflective"`. A BFGS phase there is limited-memory BFGS:
-  the Hessian of the objective at the start of the phase plus the
-  compact correction of the last `qnMemory` pairs (Byrd, Nocedal and
-  Schnabel 1994), a low-rank part of rank twice the number of pairs.
-  `"auto"` takes the sparse path where every phase takes the Hessian of
-  the objective, outside multiple shooting, for at least `parameters`
-  entries of `parinit` and a step cheaper than the dense one at
-  `parinit`; the settings come from `getOption("dMod2.sparseAuto")`, see
+  dense path up to rounding errors. It requires `hessianMethod` `"gn"`
+  or `"exact"`, or `"bfgs"` with `qnControl$hessianInit = "gn"`, in
+  every phase, and `boundary = "reflective"`. A BFGS phase there is
+  limited-memory BFGS: the Hessian of the objective at the start of the
+  phase plus the compact correction of the last `qnMemory` pairs (Byrd,
+  Nocedal and Schnabel 1994), a low-rank part of rank twice the number
+  of pairs. `"auto"` selects the sparse path if every phase uses the
+  Hessian of the objective, outside multiple shooting, for at least
+  `parameters` entries of `parinit` and a step cheaper than the dense
+  one at `parinit`; the settings are read from
+  `getOption("dMod2.sparseAuto")`, see
   [dMod2-package](https://dmodverse.github.io/dMod2/reference/dMod2-package.md).
 
 - ...:
@@ -420,8 +422,8 @@ trustL1(
 - gate:
 
   Character, names in `mu` whose penalty is the gate `lambda * (p - mu)`
-  with `p >= mu`: the parameter can sit exactly on `mu` and leaves it
-  only upward. Starts below `mu` are moved onto it. Needs
+  with `p >= mu`: the parameter can attain `mu` exactly and leaves it
+  only upward. Starting values below `mu` are set to `mu`. Requires
   `boundary = "reflective"`.
 
 - fuse:
@@ -429,13 +431,14 @@ trustL1(
   List of fusion blocks. A block penalizes
   `lambda * sum_{i<j} w_ij |p_i - p_j|` over the parameters of the
   block, plus `lambda * w_ia |p_i - a|` toward an optional anchor `a`.
-  Parameters with equal values move as one and split again when the data
-  pull them apart. A block is a character vector of parameter names or a
-  list with `pars`, and optionally `lambda` (default: the scalar
-  `lambda`), `anchor` (default none) and `weights`, an `(m+1) x (m+1)`
-  matrix whose last row and column refer to the anchor (default all 1).
-  Fused parameters must not appear in `mu`; if `fuse` is given and `mu`
-  is not, `mu` is empty. Needs `boundary = "reflective"`.
+  Parameters with equal values are updated jointly and separate again if
+  the data support different values. A block is a character vector of
+  parameter names or a list with `pars`, and optionally `lambda`
+  (default: the scalar `lambda`), `anchor` (default none) and `weights`,
+  an `(m+1) x (m+1)` matrix whose last row and column refer to the
+  anchor (default all 1). Fused parameters must not appear in `mu`; if
+  `fuse` is given and `mu` is not, `mu` is empty. Requires
+  `boundary = "reflective"`.
 
 ## Value
 
@@ -459,7 +462,7 @@ A list of class `trustfit` with components
 
 - `qnEval`:
 
-  Evaluations spent in a quasi-Newton phase.
+  Number of evaluations in quasi-Newton phases.
 
 - `qnSkipped`:
 
@@ -521,13 +524,13 @@ the Gauss-Newton Hessian.
 the trace.
 
 On the sparse path, see `sparse`, `hessian` is a sparse `Matrix`, and
-`lowrank` where the objective returns one or a BFGS phase adds the
-correction: the Hessian is then `hessian` plus that part.
+`lowrank` is present if the objective returns one or a BFGS phase adds
+the correction: the Hessian is then `hessian` plus the low-rank part.
 
 `trustL1` returns a list without class with `argument`, `value`,
 `gradient`, `hessian`, `iterations`, `converged`, `atBound` and
 `stopReason`, plus the trace without `hessianSource`. `value` and
-`gradient` include the penalty, whose gradient counts zero on a kink;
+`gradient` include the penalty, whose gradient is set to zero on a kink;
 `hessian` is that of `objfun`.
 
 A multiple-shooting run returns `argument`, `value`, `gradient`,
@@ -544,11 +547,12 @@ counts `nRelaxed` (iterations with a node step below the full one),
 
 Without `hessianMethod`, `phases`, `switches` and a `sweep` in `...`,
 `trust` runs the hybrid method of Fides (Fröhlich and Sorger 2022):
-Gauss-Newton until the trust radius stayed the same for 20 consecutive
-iterations, then BFGS for the rest of the run. The BFGS approximation
-starts from the Gauss-Newton Hessian at `parinit`, made positive
-definite, takes every accepted step of the Gauss-Newton phase as an
-update, and the trust radius stays at the switch. These are the phases
+Gauss-Newton until the trust radius has been constant for 20 consecutive
+iterations, then BFGS for the remainder of the run. The BFGS
+approximation is initialized with the Gauss-Newton Hessian at `parinit`,
+made positive definite, and updated with every accepted step of the
+Gauss-Newton phase. The trust radius is retained at the switch. The
+corresponding phases are
 
     list(gn = list(hessianMethod = "gn", radiusStall = 20, onStop = "end"),
          bfgs = list(hessianMethod = "bfgs", sweep = "forward", keepRadius = TRUE,
@@ -562,8 +566,8 @@ the sparse path, see `sparse`.
 
 `boundary = "reflective"` (default) uses the interior
 trust-region-reflective scheme of Coleman and Li. Iterates stay strictly
-inside the box and never land exactly on a bound; `atBound` in the
-result reports which parameters a bound holds.
+inside the box and never attain a bound exactly; `atBound` in the result
+indicates the parameters held by a bound.
 
 `boundary = "clip"`: active-set reduction with componentwise clipping,
 with a single `"gn"` phase. The run stops when a trial point, accepted
@@ -575,9 +579,10 @@ evaluations in a row end the run with `stopReason = "iterlim"`.
 ## Convergence
 
 With `boundary = "reflective"` the run stops as soon as one of the
-following holds. The gradient test is evaluated at the current iterate;
-the value and step tests count only on an accepted step, the model test
-also on a rejected Newton step from inside the trust region.
+following criteria is satisfied. The gradient test is evaluated at the
+current iterate; the value and step tests apply only to an accepted
+step, the model test also to a rejected Newton step from inside the
+trust region.
 
 - `gtol`: the first-order optimality measure \\\max_i \|v_i g_i\|\\ is
   at most `gtol`, with \\v_i\\ the distance to the bound in the descent
@@ -591,45 +596,47 @@ also on a rejected Newton step from inside the trust region.
 
 - `xtol`: the step norm is below `xtol`.
 
-- stagnation: five consecutive rejected steps left the objective flat
-  within `ftol`.
+- stagnation: the objective is constant within `ftol` over five
+  consecutive rejected steps.
 
 - `rmin`: the trust radius is below `rmin`, or a step no longer changes
   the parameters in floating point. Reports `converged = FALSE`.
 
-A `"gradient"`, `"fvalue"` or `"preddiff"` stop that ends the run also
-needs the full Newton step of the model at the current iterate to
-predict a decrease of at most `mtol`, \\\frac{1}{2} g^\top H^{+} g \le\\
-`mtol`, in the variables scaled for the bounds. \\H^{+}\\ is the
-pseudoinverse of the positive part of \\H\\ in the eigenbasis; with
-`sparse = TRUE` the decrease comes from the factorization of \\H\\ where
-\\H\\ is positive definite and from the dense eigendecomposition
-elsewhere. `trustL1` applies the same condition to the model of the
-coordinates not held at a kink. Without the condition the run goes on,
-within `iterlim`; `mtol = 0` drops the condition. A run that goes on
-this way and then ends on the radius without an accepted step that
-changes the value by `ftol` or more ends on the stop held back, with
-`converged = TRUE`: the decrease the model predicts is below the
-resolution of the objective.
+A `"gradient"`, `"fvalue"` or `"preddiff"` stop that ends the run
+additionally requires that the full Newton step of the model at the
+current iterate predicts a decrease of at most `mtol`, \\\frac{1}{2}
+g^\top H^{+} g \le\\ `mtol`, in the variables scaled for the bounds.
+\\H^{+}\\ is the pseudoinverse of the positive part of \\H\\ in the
+eigenbasis; with `sparse = TRUE` the decrease is computed from the
+factorization of \\H\\ where \\H\\ is positive definite and from the
+dense eigendecomposition otherwise. `trustL1` applies the same condition
+to the model of the coordinates not held at a kink. If the condition is
+violated, the stop is deferred and the run continues, within `iterlim`;
+`mtol = 0` disables the condition. If a continued run then terminates on
+the radius without an accepted step that changes the value by `ftol` or
+more, the deferred stop is reported, with `converged = TRUE`: the
+decrease predicted by the model is below the resolution of the
+objective.
 
-`stopReason` in the result names the test that fired: `"gradient"`,
-`"fvalue"`, `"preddiff"`, `"step"`, `"stagnation"`, `"radius"`,
-`"objfun"` (three failed evaluations in a row, ten with multiple
-shooting) or `"iterlim"`. Stagnation reports `converged = TRUE` where
-the full Newton step predicts a decrease of at most `mtol` or a stop was
-held back as above, and `converged = FALSE` otherwise.
+`stopReason` in the result names the test that ended the run:
+`"gradient"`, `"fvalue"`, `"preddiff"`, `"step"`, `"stagnation"`,
+`"radius"`, `"objfun"` (three failed evaluations in a row, ten with
+multiple shooting) or `"iterlim"`. Stagnation reports `converged = TRUE`
+if the full Newton step predicts a decrease of at most `mtol`, here with
+the absolute values of negative eigenvalues of \\H\\, or if a stop was
+deferred as described above, and `converged = FALSE` otherwise.
 
 Only `gtol` tests first-order optimality. While `switches` remain, see
 `phases`, an `"fvalue"`, `"preddiff"`, `"step"` or `"stagnation"` stop
-hands over to the next phase instead of ending the run. In a
-quasi-Newton phase `"fvalue"`, `"preddiff"` and `"step"` do not end the
-run. A phase that reaches the `iterlim` of that phase ends like a soft
-stop, with `stopReason = "iterlim"` and `converged = FALSE` when no
-handover is left. The total `iterlim` ends the run in any phase, with
+initiates the next phase instead of ending the run. In a quasi-Newton
+phase `"fvalue"`, `"preddiff"` and `"step"` do not end the run. A phase
+that reaches the `iterlim` of that phase also initiates the next phase;
+if no handover remains, the run ends with `stopReason = "iterlim"` and
+`converged = FALSE`. The total `iterlim` ends the run in any phase, with
 `stopReason = "iterlim"` and `converged = FALSE`.
 
 `argument`, `value`, `gradient`, `hessian` and `atBound` in the result
-belong to the best iterate visited, which is the last accepted one when
+refer to the best iterate visited, which is the last accepted one when
 `stepControl$nonmonotone = 0`.
 
 ## Multiple shooting
@@ -637,16 +644,16 @@ belong to the best iterate visited, which is the last accepted one when
 An objective built by
 [`normL2`](https://dmodverse.github.io/dMod2/reference/normL2.md)`(..., multipleShootingControl = )`,
 alone or in a sum, is optimized by multiple shooting with the same
-controls. Not available then: `hessianMethod = "exact"` and the
+controls. Not available in this case: `hessianMethod = "exact"` and the
 structured methods, more than one phase, `switches`,
 `qnControl$hessianInit = "exact"`, `qnControl$hessianReseed`,
 `qnControl$qnMemory`, `stepControl$nonmonotone`, `boundary = "clip"`,
 `minimize = FALSE` and `traceFile`. The run reports `converged = TRUE`
-only when the scaled gaps between the segments are below
-`tolControl$ctol`. The stops follow section Convergence, with the full
-step of the condensed model as the Newton step; stagnation also needs
-the gaps flat within `ctol`. The method is described in the methods
-article [Multiple
+only if the scaled gaps between the segments are below
+`tolControl$ctol`. The stopping criteria are those of section
+Convergence, with the full step of the condensed model as the Newton
+step; stagnation additionally requires gaps constant within `ctol`. The
+method is described in the methods article [Multiple
 shooting](https://dmodverse.github.io/dMod2/articles/methods-multiple-shooting.html).
 
 ## References

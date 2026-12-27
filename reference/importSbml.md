@@ -1,9 +1,9 @@
 # Import an SBML Model
 
 Reads an SBML Level 3 file. Requires rjson and reticulate, which
-provides a Python with `python-libsbml`; set the environment variable
-`DMOD_LIBSBML_PYTHON` to the path of a Python interpreter to use that
-one instead. Kinetic laws are divided by the volume of their
+provides a Python with `python-libsbml`; the environment variable
+`DMOD_LIBSBML_PYTHON` specifies the path of an alternative Python
+interpreter. Kinetic laws are divided by the volume of their
 compartment.
 
 ## Usage
@@ -20,10 +20,12 @@ importSbml(modelpath, keep = NULL)
 
 - keep:
 
-  Parameter ids that keep their own symbol although the SBML sets them
-  by an `<initialAssignment>`; a constant assignment becomes their
+  Parameter ids that are retained as symbols although the SBML defines
+  them by an `<initialAssignment>`; a constant assignment becomes the
   default value. Any other initial assignment is substituted into the
-  rates, initial values and observables. Default `NULL`.
+  rates, initial values and observables. For a compartment named in
+  `keep` the id is retained as volume symbol, also at size 1. Default
+  `NULL`.
 
 ## Value
 
@@ -49,8 +51,8 @@ A list with components
 - `assignmentRules`:
 
   Named list of the formulas of the assignment rules and of the
-  parameter initial assignments that `keep` does not name, already
-  substituted into rates, initial values and observables.
+  parameter initial assignments not named in `keep`, already substituted
+  into rates, initial values and observables.
 
 - `events`:
 
@@ -67,12 +69,12 @@ A list with components
 
 - `compartmentInits`:
 
-  Named character, the size at the start of each compartment an event
-  assigns to; such a compartment keeps the id as volume.
+  Named character, the initial size of each compartment modified by an
+  event; the volume of such a compartment is represented by the id.
 
 - `renamed`:
 
-  Named character, the new ids of SBML ids that are no valid R or C++
+  Named character, the new ids of SBML ids that are not valid R or C++
   names, named by the old ids.
 
 ## See also

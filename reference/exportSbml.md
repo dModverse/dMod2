@@ -58,12 +58,12 @@ exportSbml(
 
   Object of class
   [eventlist](https://dmodverse.github.io/dMod2/reference/eventlist.md)
-  to emit as `<listOfEvents>`, or `NULL`. Rows sharing a trigger become
-  one `<event>`. A root event becomes two events with the triggers
-  `root >= 0` and `root <= 0`, initially true, so that the SBML model
-  fires at crossings in both directions and not at the start, as cppDE
-  does. A compartment an event assigns to is written as non-constant.
-  Default `NULL`.
+  to write as `<listOfEvents>`, or `NULL`. Rows sharing a trigger are
+  written as one `<event>`. A root event is written as two events with
+  the triggers `root >= 0` and `root <= 0`, initially true, so that the
+  events are triggered at crossings in both directions and not at the
+  start, as in cppDE. A compartment modified by an event is written as
+  non-constant. Default `NULL`.
 
 ## Value
 

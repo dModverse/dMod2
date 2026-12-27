@@ -1,12 +1,13 @@
 # Remove Detected Symmetries by Reparameterization
 
-Turns the non-identifiable directions of a
+Computes a parameter transformation that removes the non-identifiable
+directions of a
 [`symmetryDetection()`](https://dmodverse.github.io/dMod2/reference/symmetryDetection.md)
-result into a parameter transformation that removes them. A scaling
-fixes one coordinate to 1. A general direction is replaced by the
-invariants of that direction, held by new parameters `q_<k>`, searched
-up to the degree bounds `dPoly`, `dDarboux` and `dExp`. The computation
-runs in the Python package `symident`.
+result. For a scaling, one coordinate is fixed to 1. A general direction
+is replaced by the invariants of that direction, represented by new
+parameters `q_<k>` and determined up to the degree bounds `dPoly`,
+`dDarboux` and `dExp`. The computation is performed by the Python
+package `symident`.
 
 ## Usage
 
@@ -39,13 +40,13 @@ symmetryReduction(
 
 - fixed:
 
-  Coordinates with known values; scalings they remove are dropped.
+  Coordinates with known values; scalings removed by them are dropped.
   `NULL` (default) uses the gauge of `object`.
 
 - positive:
 
   Coordinates known to be positive: `TRUE` (all), `FALSE` (none) or a
-  character vector. `NULL` (default) takes the declaration of the
+  character vector. `NULL` (default) uses the declaration of the
   detection in `object`.
 
 - dPoly:
@@ -72,41 +73,42 @@ symmetryReduction(
 
 - alternatives:
 
-  Logical. Also return the charts of the other valid pins in
+  Logical. Also return the reparametrizations of the other valid pins in
   `$alternatives`. Defaults to `FALSE`.
 
 - allowOpen:
 
-  Logical. Reduce the directions with a closed form and leave those of
-  level `"open"` in place with a warning; `FALSE` makes such a direction
-  an error. A direction of level `"verified"`, and a section claim left
-  unproven, give a warning. Defaults to `TRUE`.
+  Logical. Reduce the directions with a closed form and retain those of
+  level `"open"` with a warning; with `FALSE` such a direction is an
+  error. A direction of level `"verified"` and an unproven section claim
+  cause a warning. Defaults to `TRUE`.
 
 - allowChecked:
 
-  Logical. Reduce also on a direction of level `"checked"`, which holds
-  at random points but has no proof, and on a result whose saturation
-  check failed, with a warning; `FALSE` makes either an error. Defaults
-  to `TRUE`.
+  Logical. Reduce also on a direction of level `"checked"`, which is
+  confirmed at random points but not proven, and on a result whose
+  saturation check failed, with a warning; with `FALSE` either is an
+  error. Defaults to `TRUE`.
 
 - check:
 
-  Logical. Run the detection again on the model with the trafo applied
-  and record in `checks$loop` whether exactly the remaining directions
-  are left. Defaults to `TRUE`; large models may turn it off.
+  Logical. Repeat the detection on the model with the trafo applied and
+  record in `checks$loop` whether exactly the remaining directions are
+  detected. Defaults to `TRUE`; `FALSE` reduces the computation time for
+  large models.
 
 - workCap:
 
-  Number of candidate sections the search of one block may try; reaching
-  it is an entry in `limits`. Defaults to 4000.
+  Maximum number of candidate sections in the search of one block;
+  reaching it is recorded in `limits`. Defaults to 4000.
 
 - branch:
 
   With a discrete symmetry of `symmetryDetection(mode = "global")`: the
   side of the fixed set of the symmetry as an inequality, e.g.
-  `"k01 > k12"`, whose chart becomes the trafo: free values in the
-  positive orthant map one to one onto that side, chained with the
-  section. Without it every branch is in `$alternatives`;
+  `"k01 > k12"`, whose reparametrization becomes the trafo: free values
+  in the positive orthant map one to one onto that side, chained with
+  the section. Without it every branch is in `$alternatives`;
   `$discrete$branches` lists them with `injective`, `reach`, `unproven`
   and the `boundary`. Defaults to `NULL`.
 
@@ -120,43 +122,46 @@ An object of class `symmetryreduction`:
 
 - `blocks`:
 
-  one entry per set of coupled directions, with `invariants`, `section`,
-  `newParameters` (the invariant each `q_<k>` holds), `solvedDomain`,
-  `coverage` and `status` (`"fixed"`, `"reduced"`, `"invariant_only"` or
-  `"unresolved"`), `level`, `generatorLevel` (the lowest level of the
-  directions in the block), `unproven` (the claims of the section that
-  are not proven) and, for a curved block, `count` (`"exact"` or
-  `"upper bound"`), `injective` and `reach`. A section on a face
-  (`face`) holds `faceWhy`, why the model is not shown continuous up to
-  the face (`NULL` when it is), and `faceLevel`, `"checked"` when the
-  resting state under `equilibrate` is checked at random points only.
+  one entry per set of coupled directions, with `kind` (that of the
+  directions, `"curved"` where they differ), `choices` (the sets of
+  coordinates that can be pinned in a scaling block), `invariants`,
+  `section`, `newParameters` (the invariant represented by each
+  `q_<k>`), `solvedDomain`, `coverage` and `status` (`"fixed"`,
+  `"reduced"`, `"invariant_only"` or `"unresolved"`), `level`,
+  `generatorLevel` (the lowest level of the directions in the block),
+  `unproven` (the claims of the section that are not proven) and, for a
+  curved block, `count` (`"exact"` or `"upper bound"`), `injective` and
+  `reach`. A section on a face (`face`) contains `faceWhy`, the reason
+  why continuity of the model up to the face is not established (`NULL`
+  if it is), and `faceLevel`, `"checked"` when the resting state under
+  `equilibrate` is checked at random points only.
 
 - `level`:
 
-  how far the reduction is established, the lowest over the reduced
+  the degree of certainty of the reduction, the lowest over the reduced
   blocks: `"exact"`, `"verified"` or `"checked"` (a direction rests on a
   closed form verified with an error bound, or checked without one, or a
   face on a checked resting state) or `"open"` (a claim of a section is
-  not proven, named under `unproven`).
+  not proven, listed under `unproven`).
 
 - `assumptions`:
 
-  what the reduction assumes: `domain` (the declared positive
+  the assumptions of the reduction: `domain` (the declared positive
   coordinates) and `starts` (the sides of switches declared at the
   start), with `errorBound`, the probability that a verified closed form
   is wrong.
 
 - `limits`:
 
-  the work caps that stopped a section or invariant search.
+  the work caps that terminated a section or invariant search.
 
 - `checks`:
 
-  `pins` and `invariants`, whether every pin holds under the trafo and
-  every invariant of a block maps to the matching new parameter over Q,
-  `failed`, and with `check = TRUE` `loop`: the `directions` the reduced
-  model has, the number `expected`, `rank`, `dim` and `rankStatus`, and
-  `ok`.
+  `pins` and `invariants`, whether every pin is satisfied under the
+  trafo and every invariant of a block maps to the matching new
+  parameter over Q, `failed`, and with `check = TRUE` `loop`: the
+  `directions` the reduced model has, the number `expected`, `rank`,
+  `dim` and `rankStatus`, and `ok`.
 
 - `zeroCompatibility`:
 
@@ -170,56 +175,53 @@ An object of class `symmetryreduction`:
   [`P()`](https://dmodverse.github.io/dMod2/reference/P.md) or
   `symmetryDetection(trafo = )`; `NULL` if nothing was reduced.
 
-- `family`:
-
-  the valid gauges of each reduced block.
-
 - `removed`, `remaining`:
 
   labels of the directions.
 
 - `dependent`:
 
-  labels of directions that depend on the others and need no reduction.
+  labels of directions that depend on the others and require no
+  reduction.
 
 - `partial`:
 
-  labels of removed directions whose chart covers only part of the
-  positive orthant.
+  labels of removed directions whose reparametrization covers only part
+  of the positive orthant.
 
 - `alternatives`:
 
-  the other charts, each with `trafo`, `removed`, `remaining`,
-  `rational` and `pins`.
+  the other reparametrizations, each with `trafo`, `removed`,
+  `remaining`, `rational` and `pins`.
 
 - `discrete`:
 
   with discrete symmetries in `object` (see
   [`discreteSymmetries()`](https://dmodverse.github.io/dMod2/reference/discreteSymmetries.md)):
   the `symmetries` that can map a point of the domain into it, the
-  `fundamentalDomain`, inequalities that keep one point of each of their
-  orbits, and the `coordinates` they are stated in, the reduced model's
-  for a model with directions.
+  `fundamentalDomain`, inequalities that select one point of each of
+  their orbits, and the `coordinates` of these inequalities, those of
+  the reduced model for a model with directions.
 
 - `coordinates`, `fixed`, `settings`, `call`:
 
   provenance.
 
-[`print()`](https://rdrr.io/r/base/print.html) shows the verdict, the
+[`print()`](https://rdrr.io/r/base/print.html) displays the result, the
 trafo, the new parameters and the sections,
 [`summary()`](https://rdrr.io/r/base/summary.html) also one line per
-block. Both take `width`,
+block. Both accept `width`,
 [`summary()`](https://rdrr.io/r/base/summary.html) also `verbose` and
-`detailed`, which explains each section.
+`detailed`, which adds an explanation of each section.
 
 ## Details
 
-A chart is returned only if it is valid on the domain declared by
-`positive`. A `q_<k>` that takes both signs is marked `[real-valued]`
-and is estimated on a linear scale; a chart valid only for positive
-values of the `q_<k>` has `coverage = "partial"`.
-[`print()`](https://rdrr.io/r/base/print.html) lists the invariant
-behind each `q_<k>`.
+A reparametrization is returned only if it is valid on the domain
+declared by `positive`. A `q_<k>` that takes both signs is marked
+`[real-valued]` and is estimated on a linear scale; a reparametrization
+valid only for positive values of the `q_<k>` has
+`coverage = "partial"`. [`print()`](https://rdrr.io/r/base/print.html)
+lists the invariant represented by each `q_<k>`.
 
 ## See also
 
@@ -242,8 +244,6 @@ red
 #> Sections:
 #>   {X₁}  ktl = 1
 #>   summary(x, detailed = TRUE) explains each section.
-#> 
-#> Discrete symmetries: 0
 red$trafo
 #> Idx Inner <- Outer
 #>   1    dm <- dm

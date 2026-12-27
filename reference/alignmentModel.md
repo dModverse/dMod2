@@ -1,41 +1,42 @@
 # Alignment model of replicate measurements
 
-Builds the model of an alignment: readings of several experiments (gels,
-plates, runs) that measure the same biological values up to experiment
-specific factors, written as a free expression per reading as in blotIt.
-[`align()`](https://dmodverse.github.io/dMod2/reference/align.md) fits
-it.
+Defines the model for the alignment of readings of several experiments
+(gels, plates, runs) that measure the same biological values up to
+experiment-specific factors. As in blotIt, the prediction of a reading
+is a user-defined expression. The model is fitted by
+[`align()`](https://dmodverse.github.io/dMod2/reference/align.md).
 
 Every symbol of the expressions is a linear predictor over the columns
 of `data`, set by the formulas of the roles in the coding of
 [`stats::model.matrix()`](https://rdrr.io/r/stats/model.matrix.html)
 with treatment contrasts, as in
 [`insert()`](https://dmodverse.github.io/dMod2/reference/define.md) with
-effect formulas: `yi ~ target * time` gives one value per combination of
-target and time, `sj ~ gel + target` additive effects. A column gives
-one level per value, numeric or not; `I(dose)` enters a numeric column
-as a covariate with one slope. Random terms, `(1 | gel)`,
+effect formulas: `yi ~ target * time` yields one value per combination
+of target and time, `sj ~ gel + target` additive effects. Every distinct
+value of a column, numeric or not, defines one level; `I(dose)` enters a
+numeric column as a covariate with one slope. Random terms, `(1 | gel)`,
 `(1 + dose | p | gel)` and `gr(gel, dist = spikeSlab())`, add random
 effects per group as in
 [`randomEffects()`](https://dmodverse.github.io/dMod2/reference/randomEffects.md).
-`trafo` sets the scale of a symbol, `"sj <- 10^sj"`: the predictor is
-then on the log10 scale.
+`trafo` defines the scale of a symbol: with `"sj <- 10^sj"` the
+predictor is on the log10 scale.
 
-Values and scales share a common factor. As in blotIt, the experiments
-that share biological values form blocks, and in each block the mean of
-the predictors of the first biological symbol over the values of that
-symbol is held at 0, by a residual of weight 1000: the geometric mean of
-the values is 1 for `"yi <- exp(yi)"` or `"yi <- 2^yi"`, the mean of a
-symbol without `trafo`, a log scale or an offset, is 0.
+Values and scales are determined only up to a common factor. As in
+blotIt, the experiments that share biological values form blocks, and in
+each block the mean of the predictors of the first biological symbol
+over the values of that symbol is constrained to 0 by a residual of
+weight 1000: the geometric mean of the values is 1 for `"yi <- exp(yi)"`
+or `"yi <- 2^yi"`, the mean of a symbol without `trafo`, a log scale or
+an offset, is 0.
 
-Absolute readings, on the scale the values are wanted on, such as
+Absolute readings, on the target scale of the values, such as
 concentrations in nM by targeted mass spectrometry, are marked in a
 logical column `absolute`. Their prediction is the expression `absolute`
-in the biological symbols and data columns, so they depend on no scaling
-parameter; the scaling formulas are coded over the other readings, and
-their columns may be `NA` in absolute rows. A block that holds absolute
-readings is not normalized: the values in it and the experiments
-connected to them come out in the units of `absolute`.
+in the biological symbols and data columns, so it does not depend on
+scaling parameters; the scaling formulas are coded over the other
+readings, and their columns may be `NA` in absolute rows. A block that
+holds absolute readings is not normalized: the values in it and the
+experiments connected to them are obtained in the units of `absolute`.
 
 ## Usage
 
@@ -67,7 +68,7 @@ print(x, ...)
   in the formulas and expressions. An optional column `lloq` holds the
   lower limit of quantification of each reading (`NA` for none); a
   reading with a limit and `value <= lloq` or `value` `NA` is censored
-  (M3). A reading without a limit whose value is not finite is dropped
+  (M3). A reading without a limit whose value is not finite is removed
   with a warning. An optional logical column `absolute` marks the
   absolute readings.
 
@@ -87,16 +88,16 @@ print(x, ...)
   Formulas, or lists of formulas, with one or more symbols on the left,
   `sj + bj ~ gel`, and their predictor on the right; all three are
   required, `error = NULL` for an error model without symbols, a known
-  standard deviation. `biological` names the values that are reported.
-  Random terms group by a column or a combination of columns,
-  `(1 | gel:lane)`; terms of several groupings, nested or crossed, are
-  normal and integrated per connected component, see
+  standard deviation. `biological` defines the reported values. Random
+  terms group by a column or a combination of columns, `(1 | gel:lane)`;
+  terms of several groupings, nested or crossed, are normal and
+  integrated per connected component, see
   [`em()`](https://dmodverse.github.io/dMod2/reference/em.md).
 
 - absolute:
 
   Expression of the prediction of an absolute reading in the biological
-  symbols, on the scale their `trafo` gives them, and data columns, e.g.
+  symbols, on the scale defined by their `trafo`, and data columns, e.g.
   `"yi + log2(1000)"` for readings in pM of values in nM. `NULL`
   (default) is the first biological symbol. A scaling symbol in it is an
   error.
@@ -105,11 +106,11 @@ print(x, ...)
 
   Character vector of `"symbol <- expression"`, the scale of a symbol in
   the predictor of that symbol, e.g. `c("yi <- 10^yi", "sj <- 10^sj")`.
-  Symbols not named are their predictor.
+  Symbols not named are equal to their predictor.
 
 - technical:
 
-  Names of the columns of `data` that tell technical replicates apart,
+  Names of the columns of `data` that distinguish technical replicates,
   such as the lanes of one sample on a gel. Readings that agree in all
   other columns but `value` and `lloq` are one sample and are replaced
   by their mean before the alignment. The mean is geometric, taken on

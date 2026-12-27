@@ -1,9 +1,9 @@
 # Random-effect distribution diagnostics
 
-Per random effect a histogram against the estimated `N(0, Omega_kk)`
-density and a QQ-plot against the estimated normal, of draws from the
-conditional distributions of the random effects or of their modes; with
-several groupings one panel per grouping and random effect.
+Histogram of each random effect against the estimated `N(0, Omega_kk)`
+density and QQ-plot against the estimated normal distribution, for draws
+from the conditional distributions of the random effects or for their
+modes; with several groupings one panel per grouping and random effect.
 
 ## Usage
 
@@ -36,13 +36,13 @@ plotRandomEffects(
 
   `"conditional"` (default): per group `draws` values from the
   conditional distribution of the random effects of the group; under the
-  model they follow the random-effect distribution whatever the
+  model they follow the random-effect distribution irrespective of the
   shrinkage. A normal random effect is drawn normal around the mode with
   the conditional standard error, against `N(0, Omega_kk)`. A
   spike-and-slab random effect is 0 with the posterior probability `p0`
-  and otherwise normal, with the reported value, or where the reported
-  structure has the spike the mode of the slab, as mean and the variance
-  that gives the conditional standard error; drawn against the prior,
+  and otherwise normal; the mean is the reported value, or the mode of
+  the slab where the reported structure has the spike, and the variance
+  reproduces the conditional standard error. The reference is the prior,
   the slab density `prob N(0, tau^2)` and a cap at the height of a bar
   of area `1 - prob` at 0. `"modes"`: the modes, or the reported values
   of spike-and-slab random effects, narrower than the distribution by
@@ -63,10 +63,10 @@ plotRandomEffects(
   Columns of the condition grid of the data of the fit
   ([datalist](https://dmodverse.github.io/dMod2/reference/datalist.md)),
   or a data.frame with one row per condition (row names or a column
-  `condition`): instead the modes of the random effects of every group
-  against the covariates of the first condition of the group, a scatter
-  with a loess trend for a numeric covariate of more than five values,
-  boxes for the others.
+  `condition`): the plot then shows the modes of the random effects of
+  every group against the covariates of the first condition of the
+  group, as a scatter plot with a loess trend for a numeric covariate of
+  more than five values and as boxplots for the others.
 
 ## Value
 
@@ -74,12 +74,12 @@ A ggplot (or a list of ggplots if `cowplot` is unavailable).
 
 A ggplot, or without cowplot a list with `hist` and `qq`; the QQ plot
 has the normal random effects only, a fit with sparse random effects
-alone gives the histograms as one ggplot. With `type = "inclusion"` a
+alone yields the histograms as one ggplot. With `type = "inclusion"` a
 ggplot. With `covariates`, a ggplot for one covariate; for several a
 cowplot grid, or without cowplot a list of ggplots named by covariate.
-Spike-and-slab random effects that reach no data of the group are left
-out; Dirichlet-process random effects, which couple the groups, appear
-in the heatmap only.
+Spike-and-slab random effects that do not affect any data of the group
+are omitted; Dirichlet-process random effects, which couple the groups,
+appear in the heatmap only.
 
 ## Examples
 
@@ -98,10 +98,10 @@ x <- Xt()
 g <- Y(c(y = "amt * Ka / (V * Ka - Cl) * (exp(-Cl / V * time) - exp(-Ka * time))"),
        states = "time", modelname = "theoph_obs", compile = FALSE, derivMode = dm,
        outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/theoph_obs.cpp
+#> Overwriting: /tmp/RtmplzC3eK/theoph_obs.cpp
 err <- Y(c(y = "sigma_add"), g, attachInput = FALSE, modelname = "theoph_err", compile = FALSE,
          derivMode = dm, outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/theoph_err.cpp
+#> Overwriting: /tmp/RtmplzC3eK/theoph_err.cpp
 ## one condition per subject with the subject dose; the effect formula replaces each log parameter
 ## by an intercept plus a random effect per subject
 doses <- tapply(th$Dose * th$Wt, th$Subject, `[`, 1)[subjects]

@@ -2,8 +2,8 @@
 
 Plasma concentration of warfarin (`cp`, mg/L) and prothrombin complex
 activity (`pca`, percent of normal) in 32 subjects after one oral dose
-at time 0. The four concentrations recorded as 0, at 0.5 h, are left
-out; their limit of quantification is not known.
+at time 0. The four concentrations recorded as 0, at 0.5 h, are
+excluded; the limit of quantification is not known.
 
 ## Format
 
@@ -58,7 +58,7 @@ initiation of warfarin therapy without a loading dose. Circulation
 ## See also
 
 The example project [Theophylline, warfarin and
-mavoglurant](https://dmodverse.github.io/dMod2/articles/pharmacometrics.html)
+mavoglurant](https://github.com/dModverse/dMod2/tree/master/examples/pharmacometrics)
 fits a PK/PD model.
 
 ## Examples

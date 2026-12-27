@@ -1,7 +1,7 @@
 # Plot Parameter Values of a Collection of Fits
 
-Draws one box per parameter, colored by the step of the objective value
-the fits belong to.
+Draws one box per parameter, colored by the objective value step of the
+fits.
 
 ## Usage
 
@@ -36,7 +36,7 @@ plotPars(x, ..., level = 0.95, which = NULL)
 - tol:
 
   A value more than `tol` above the lowest value of the current step
-  starts a new step. Defaults to 1.
+  defines the start of a new step. Defaults to 1.
 
 - level:
 
@@ -61,7 +61,8 @@ An `em` fit, see
 of them, as fits of one model by several methods: the estimates of fixed
 effects and hyperparameters with Wald intervals, where the fit has
 standard errors, one row per parameter and one color per fit. The fits
-of a list are labeled by the names of the list, else by their method.
+of a list are labeled by the names of the list, otherwise by their
+method.
 
 ## See also
 

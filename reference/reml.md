@@ -2,8 +2,8 @@
 
 Alternates between fitting the mean parameters at a fixed error model
 and updating the error parameters from the REML stationarity condition,
-until the error parameters stop moving. Every data point enters with the
-leverage of that point, see
+until the error parameters converge. The leverage of each data point is
+taken into account, see
 [`remlLeverage()`](https://dmodverse.github.io/dMod2/reference/remlLeverage.md).
 Every L2 term of a composed objective is used, so
 `normL2(d1, ...) + normL2(d2, ...)` is handled as one dataset.
@@ -137,7 +137,7 @@ A list with components
 
 Only first-order sensitivities are used. A term acting on the error
 parameters from outside the data term, such as a prior, is not part of
-the REML condition; `reml()` warns when it finds one.
+the REML condition; `reml()` issues a warning if such a term is present.
 
 ## See also
 

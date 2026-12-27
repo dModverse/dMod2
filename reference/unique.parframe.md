@@ -1,6 +1,6 @@
 # Rows of a Parameter Frame with Unique Values
 
-Keeps one row per distinct objective value.
+Selects one row per distinct objective value.
 
 ## Usage
 
@@ -17,7 +17,7 @@ unique(x, incomparables = FALSE, tol = 1, ...)
 
 - incomparables:
 
-  not used. Argument exists for compatibility with S3 generic.
+  not used, present for compatibility with the S3 generic.
 
 - tol:
 

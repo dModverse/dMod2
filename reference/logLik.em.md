@@ -21,9 +21,9 @@ logLik(object, method = c("fit", "importance"), draws = 1000L, ...)
   `"fit"` (default) the marginal log-likelihood of the fit;
   `"importance"` the marginal log-likelihood at the estimates by
   importance sampling on the model, for spike-and-slab random effects of
-  one grouping (normal ones beside). The proposal is the mixture of the
-  approximation of the fit with widened spreads; the fit must contain
-  the design.
+  one grouping (also in combination with normal ones). The proposal is
+  the mixture of the approximation of the fit with widened spreads; the
+  fit must contain the design.
 
 - draws:
 
@@ -60,10 +60,10 @@ x <- Xt()
 g <- Y(c(y = "amt * Ka / (V * Ka - Cl) * (exp(-Cl / V * time) - exp(-Ka * time))"),
        states = "time", modelname = "theoph_obs", compile = FALSE, derivMode = dm,
        outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/theoph_obs.cpp
+#> Overwriting: /tmp/RtmplzC3eK/theoph_obs.cpp
 err <- Y(c(y = "sigma_add"), g, attachInput = FALSE, modelname = "theoph_err", compile = FALSE,
          derivMode = dm, outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/theoph_err.cpp
+#> Overwriting: /tmp/RtmplzC3eK/theoph_err.cpp
 ## one condition per subject with the subject dose; the effect formula replaces each log parameter
 ## by an intercept plus a random effect per subject
 doses <- tapply(th$Dose * th$Wt, th$Subject, `[`, 1)[subjects]

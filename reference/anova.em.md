@@ -1,7 +1,7 @@
 # Compare nested mixed-effects fits
 
 Likelihood ratio tests of fits ordered by their number of parameters,
-each against the one before, with AIC and BIC.
+each against the preceding fit, with AIC and BIC.
 
 ## Usage
 

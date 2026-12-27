@@ -9,11 +9,11 @@
 files to the nodes given by on and runs the code there once per task, in
 the background. Returns functions to check, wait for, collect and delete the
 results. On Windows the local commands run in the sh of Rtools; remote
-nodes need a POSIX shell."><meta property="og:description" content="Saves the objects named in input, copies them with the code and the model
+nodes require a POSIX shell."><meta property="og:description" content="Saves the objects named in input, copies them with the code and the model
 files to the nodes given by on and runs the code there once per task, in
 the background. Returns functions to check, wait for, collect and delete the
 results. On Windows the local commands run in the sh of Rtools; remote
-nodes need a POSIX shell."></head><body>
+nodes require a POSIX shell."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -21,7 +21,7 @@ nodes need a POSIX shell."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,8 +29,7 @@ nodes need a POSIX shell."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -64,19 +63,6 @@ nodes need a POSIX shell."></head><body>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -101,7 +87,7 @@ nodes need a POSIX shell."></head><body>
 files to the nodes given by <code>on</code> and runs the code there once per task, in
 the background. Returns functions to check, wait for, collect and delete the
 results. On Windows the local commands run in the sh of Rtools; remote
-nodes need a POSIX shell.</p>
+nodes require a POSIX shell.</p>
     </div>
 
     <div class="section level2">
@@ -137,47 +123,47 @@ is one task per worker.</p></dd>
 
 
 <dt id="arg-on">on<a class="anchor" aria-label="anchor" href="#arg-on"></a></dt>
-<dd><p>Where the tasks run: <code><a href="localNode.html">localNode()</a></code> (default), <code><a href="localNode.html">sshNodes()</a></code> or
+<dd><p>The compute resources for the tasks: <code><a href="localNode.html">localNode()</a></code> (default), <code><a href="localNode.html">sshNodes()</a></code> or
 <code><a href="localNode.html">slurmCluster()</a></code>.</p></dd>
 
 
 <dt id="arg-jobname">jobname<a class="anchor" aria-label="anchor" href="#arg-jobname"></a></dt>
 <dd><p>Character, the name of the job and of the job folder. <code>NULL</code>
-(default) picks a random name.</p></dd>
+(default) generates a random name.</p></dd>
 
 
 <dt id="arg-input">input<a class="anchor" aria-label="anchor" href="#arg-input"></a></dt>
-<dd><p>Character vector, the objects saved and copied to the nodes,
-looked up from the calling environment. Defaults to all objects of the
+<dd><p>Character vector, the names of the objects saved and copied to the
+nodes, resolved from the calling environment. Defaults to all objects of the
 calling environment.</p></dd>
 
 
 <dt id="arg-build">build<a class="anchor" aria-label="anchor" href="#arg-build"></a></dt>
-<dd><p>How the model files reach the nodes: <code>"auto"</code>, <code>"compile"</code>,
+<dd><p>The transfer mode of the model files: <code>"auto"</code>, <code>"compile"</code>,
 <code>"link"</code> or <code>"copy"</code>, see Details.</p></dd>
 
 
 <dt id="arg-libs">libs<a class="anchor" aria-label="anchor" href="#arg-libs"></a></dt>
-<dd><p>Optional character vector of library paths put in front of the
-library search path on the nodes, for the tasks and the build. The remote
-shell expands them, so <code>~</code> is the remote home.</p></dd>
+<dd><p>Optional character vector of library paths prepended to the
+library search path on the nodes, for the tasks and the build. The paths are
+expanded by the remote shell, so <code>~</code> is the remote home.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>Integer, task <code>i</code> starts with <code>set.seed(seed + i)</code>. <code>NULL</code>
-(default) draws one.</p></dd>
+<dd><p>Integer, task <code>i</code> starts with <code>set.seed(seed + i)</code>. With <code>NULL</code>
+(default) the seed is drawn at random.</p></dd>
 
 
 <dt id="arg-wait">wait<a class="anchor" aria-label="anchor" href="#arg-wait"></a></dt>
 <dd><p>Logical. <code>TRUE</code> waits for the tasks, returns the results of
 <code><a href="https://rdrr.io/r/base/get.html" class="external-link">get()</a></code> and deletes the job with <code>purge(local = TRUE)</code>; a job with failed
-tasks is kept. Default <code>FALSE</code>.</p></dd>
+tasks is not deleted. Default <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-recover">recover<a class="anchor" aria-label="anchor" href="#arg-recover"></a></dt>
 <dd><p>Logical. <code>TRUE</code> returns the functions of the job <code>jobname</code>,
 submitted from this working directory or registered, without submitting
-again. Else, with <code>on</code> given, the manifest is taken from the job folder of
+again. Otherwise, with <code>on</code> given, the manifest is read from the job folder of
 the remote nodes, which recovers a job submitted from another machine; it
 is then saved in <code>&lt;jobname&gt;_folder</code> of the working directory and
 registered. A job that also runs on <code>"localhost"</code> is recovered only on the
@@ -186,38 +172,38 @@ machine it was submitted from. Default <code>FALSE</code>.</p></dd>
 
 <dt id="arg-buildcores">buildCores<a class="anchor" aria-label="anchor" href="#arg-buildcores"></a></dt>
 <dd><p>Number of parallel compiler processes of a build. <code>NULL</code>
-(default) uses the cores the node reports, at most 16.</p></dd>
+(default) uses the number of cores reported by the node, at most 16.</p></dd>
 
 
 <dt id="arg-buildbundle">buildBundle<a class="anchor" aria-label="anchor" href="#arg-buildbundle"></a></dt>
-<dd><p>Number of generated sources a build puts into one
-translation unit, only for builds with more files than the shell accepts
-as arguments. <code>1</code> compiles one file at a time. Default 50.</p></dd>
+<dd><p>Number of generated sources combined into one translation
+unit, only for builds with more files than the shell accepts as
+arguments. <code>1</code> compiles one file at a time. Default 50.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>With <code>wait = TRUE</code> the results of <code><a href="https://rdrr.io/r/base/get.html" class="external-link">get()</a></code>, else an object of class
 <code>dMod2Job</code>, a list of functions:</p><dl><dt><code>check()</code></dt>
-<dd><p>reports how many tasks are done, running, failed or not
-reachable and returns <code>TRUE</code> once no task runs or is not reachable, with
-a warning when some failed. A task fails when the task process ends
-without a result. A task without a result on a node that does not answer,
-or whose queue does not, is not reachable.</p></dd>
+<dd><p>reports the number of tasks that are done, running, failed
+or not reachable and returns <code>TRUE</code> once no task is running or not
+reachable, with a warning if tasks failed. A task has failed if the task
+process ended without a result. A task without a result is not reachable
+if the node or the queue does not respond.</p></dd>
 
 <dt><code>wait(interval = 10)</code></dt>
 <dd><p>polls every <code>interval</code> seconds until no task
-runs or is not reachable, reports each change as a message and returns
-<code>TRUE</code> when every task is done. While a node does not answer, the pause
-between polls doubles up to 10 minutes.</p></dd>
+is running or not reachable, reports each change as a message and returns
+<code>TRUE</code> if every task is done. While a node does not respond, the interval
+between polls is doubled, up to 10 minutes.</p></dd>
 
 <dt><code>get(combine = TRUE, all = FALSE)</code></dt>
 <dd><p>returns the results. With
-<code>combine = TRUE</code> parlists are joined by <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code>, fits of <code><a href="msem.html">msem()</a></code> that
-each ran a part of the same starts into one fit, and data frames such as parframes by
-<code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code>, other results come as a list; tasks without a
-result are left out with a warning. <code>combine = FALSE</code> returns one entry
-per task, named like <code>tasks</code>, <code>NULL</code> for a task not done. Results of
+<code>combine = TRUE</code> parlists are combined by <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code>, data frames such as
+parframes by <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code>, and fits of <code><a href="msem.html">msem()</a></code> that each ran a part of the
+same starts into one fit; other results are returned as a list. Tasks
+without a result are omitted with a warning. <code>combine = FALSE</code> returns one
+entry per task, named like <code>tasks</code>, <code>NULL</code> for a task not done. Results of
 remote nodes are copied into <code>&lt;jobname&gt;_folder/&lt;k&gt;</code>, with <code>all = TRUE</code>
 together with every other file of the job folder.</p></dd>
 
@@ -236,32 +222,33 @@ together with every other file of the job folder.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The start is reported as a message, on a SLURM cluster with the job ID. A
-build writes the output to <code>build.log</code> in the job folder; the error of a
-failed build shows the end of that log.</p>
+    <p>The start is reported as a message, on a SLURM cluster with the job ID. The
+output of a build is written to <code>build.log</code> in the job folder; the error
+message of a failed build contains the end of that log.</p>
 <p>The value of <code>expr</code> is the result of a task. In the code, <code>task</code>
-is the task's element of <code>tasks</code> (<code>NULL</code> for a count), <code>taskId</code> the
-position of the task, <code>cores</code> the cores the task may use and <code>jobname</code> the job's name.
-Parallel code such as <code><a href="mstrust.html">mstrust()</a></code> or <a href="profile.html">profile()</a> takes
-<code>cores = cores</code>. A task that raises an error returns the error as a
-<code>try-error</code>. Task <code>i</code> starts with the seed <code>seed + i</code>.</p>
-<p>The tasks are dealt in turn to the workers of <code>on</code>, the nodes or the array
-tasks of a SLURM job, and a worker runs the tasks dealt to it one after the other, see
-<code><a href="localNode.html">localNode()</a></code>. A job is kept in <code>&lt;jobname&gt;_folder</code>, in the working directory
-for <code>"localhost"</code> and in the home directory of a remote node. The job manifest
-<code>job.rds</code> lies in the local <code>&lt;jobname&gt;_folder</code> and in that of every remote
-node. A job of the same name that still runs there is an error, also when it
-was submitted from another machine, and so is a job of the same name in the
-folder of a remote node that was submitted from another working directory,
-until it is purged. Every job is registered in
-<code>tools::R_user_dir("dMod2", "data")</code> until <code>purge(local = TRUE)</code>, and
-<code><a href="dMod2Jobs.html">dMod2Jobs()</a></code> lists them.</p>
+is the corresponding element of <code>tasks</code> (<code>NULL</code> for a count), <code>taskId</code> the
+position of the task, <code>cores</code> the number of cores available to the task and
+<code>jobname</code> the name of the job. Parallel code such as <code><a href="mstrust.html">mstrust()</a></code> or
+<a href="profile.html">profile()</a> is called with <code>cores = cores</code>. A task that raises
+an error returns the error as a <code>try-error</code>. Task <code>i</code> starts with the seed
+<code>seed + i</code>.</p>
+<p>The tasks are assigned in turn to the workers of <code>on</code>, the nodes or the array
+tasks of a SLURM job, and each worker runs the assigned tasks sequentially, see
+<code><a href="localNode.html">localNode()</a></code>. The files of a job are stored in <code>&lt;jobname&gt;_folder</code>, in the
+working directory for <code>"localhost"</code> and in the home directory of a remote node.
+The job manifest <code>job.rds</code> is stored in the local <code>&lt;jobname&gt;_folder</code> and in that
+of every remote node.</p>
+<p>A job of the same name that is still running there is an error, also when it
+was submitted from another machine. A job of the same name in the folder of a
+remote node that was submitted from another working directory is an error until
+it is purged. Every job is registered in <code>tools::R_user_dir("dMod2", "data")</code>
+until <code>purge(local = TRUE)</code> and is listed by <code><a href="dMod2Jobs.html">dMod2Jobs()</a></code>.</p>
 <p>The model files are those of the <a href="obsfn.html">obsfn</a>, <a href="parfn.html">parfn</a>, <a href="prdfn.html">prdfn</a> and objective
 objects in <code>input</code>; when none of them has model files, those in
 <code>getOption("dMod2.outdir")</code>, else in the working directory.</p><ul><li><p><code>build = "compile"</code>: the C/C++ sources are copied and compiled once
 per node into one shared object, against the cppDE installed there.</p></li>
 <li><p><code>build = "link"</code>: the object files (<code>.o</code>) are copied and linked once
-per node; needs a compiler there compatible with the local one.</p></li>
+per node; requires a compiler there compatible with the local one.</p></li>
 <li><p><code>build = "copy"</code>: the shared objects are copied.</p></li>
 <li><p><code>build = "auto"</code> (default): <code>"copy"</code> on the local machine,
 <code>"compile"</code> elsewhere.</p></li>
@@ -289,7 +276,7 @@ guide chapter <a href="https://dmodverse.github.io/dMod2/articles/guide-remote-c
 <span class="r-in"><span>  <span class="va">job</span><span class="op">$</span><span class="fu">purge</span><span class="op">(</span>local <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/getwd.html" class="external-link">setwd</a></span><span class="op">(</span><span class="va">old</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> example: 2 tasks started on localhost (2 cores)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> example: 2 tasks started on localhost (3 cores)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> example: 0 of 2 tasks done, 2 running</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> example: 1 of 2 tasks done, 1 running</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> example: 2 of 2 tasks done</span>

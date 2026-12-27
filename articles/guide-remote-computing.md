@@ -1,27 +1,14 @@
 # 11. Remote computing
 
-Conditions of one evaluation run in threads, independent fits and
+The conditions of one evaluation are computed in parallel threads,
+independent fits and
 [profiles](https://dmodverse.github.io/dMod2/articles/methods-profiles.html#def-profile)
-in processes.
+in parallel processes.
 [`distributedComputing()`](https://dmodverse.github.io/dMod2/reference/distributedComputing.md)
-runs R code as tasks in detached processes, locally, over ssh or as a
-SLURM array job. Only the local job below runs at page build.
+executes R code as tasks in detached processes, locally, over ssh or as
+a SLURM array job. Only the local job below is executed at page build.
 
 ## Threads and processes
-
-`options(dMod2.cores = n)`, or `obj(pars, cores = n)` for one call,
-solves the conditions of an evaluation in `n` OpenMP threads inside
-cppDE; a single condition uses one.
-
-[`mstrust()`](https://dmodverse.github.io/dMod2/reference/mstrust.md),
-[`msem()`](https://dmodverse.github.io/dMod2/reference/msem.md) and
-[`profile()`](https://dmodverse.github.io/dMod2/reference/profile.md)
-run fits as processes through `cores`. With one number, fits are forks
-of the session with one thread each.
-`cores = c(fits = 4, conditions = 2)` runs four fits with two threads
-each in fresh R processes (a PSOCK cluster, always on Windows). Memory
-grows with the process count; keep the product of both below the core
-count.
 
 | where | argument | axis |
 |----|----|----|
@@ -30,6 +17,10 @@ count.
 | [`mstrust()`](https://dmodverse.github.io/dMod2/reference/mstrust.md), [`msem()`](https://dmodverse.github.io/dMod2/reference/msem.md) | `cores`, `c(fits = , conditions = )` | fits, processes |
 | [`profile()`](https://dmodverse.github.io/dMod2/reference/profile.md) | `cores`, `c(pars = , conditions = )` | parameters, processes |
 | [`distributedComputing()`](https://dmodverse.github.io/dMod2/reference/distributedComputing.md) | `tasks`, `on` | tasks, detached processes |
+
+`cores = c(fits = 4, conditions = 2)` runs four fits with two threads
+each; the product should remain below the number of cores. A single
+condition uses one thread.
 
 ``` r
 
@@ -49,17 +40,14 @@ per task. Inside `expr`:
 - `task`: the element or row (as a list, `task$n`), `NULL` when `tasks`
   is a count,
 - `taskId`: the position in `tasks`,
-- `cores`: cores available to the task, e.g. for
-  `mstrust(cores = cores)`, `parallel::mclapply(mc.cores = cores)` or
-  `options(dMod2.cores = cores)`,
-- `jobname`: the job name.
+- `cores`: the cores of the task, e.g. for `mstrust(cores = cores)`.
 
-`input` names the session objects the code reads, by default all objects
-of the calling environment. The process attaches dMod2 and the R
-defaults; session options do not reach it.
+`input` names the session objects required by the code, by default all
+objects of the calling environment. dMod2 is attached in the process;
+session options are not transferred.
 
-Example: coverage of the 95% t interval for exponential samples, one
-task per sample size:
+The following example computes the coverage of the 95% t interval for
+exponential samples, with one task per sample size:
 
 ``` r
 
@@ -82,7 +70,8 @@ job
 #> check(), wait(), get(combine = TRUE, all = FALSE), log(i), purge(local = FALSE), terminate()
 ```
 
-The call returns once tasks have started. `job` is a list of functions:
+The call returns once the tasks have started. `job` is a list of
+functions:
 
 ``` r
 
@@ -102,145 +91,17 @@ job$get()
 #> 4 50   0.9445
 ```
 
-Task `i` uses seed `seed + i`. A task that errors returns the
-`try-error`, the others go on.
-
-## Job folder layout
-
-The job files go to `<jobname>_folder/<k>` in the home directory of node
-`k`, on `"localhost"` in the working directory. The local
-`<jobname>_folder` also holds the manifest `job.rds`:
-
-``` r
-
-list.files("coverage_folder", recursive = TRUE)
-#>  [1] "1/job.R"           "1/slot_1.pid"      "1/slot_1.sh"      
-#>  [4] "1/task_1.out"      "1/task_1.rds"      "1/task_2.out"     
-#>  [7] "1/task_2.rds"      "1/task_3.out"      "1/task_3.rds"     
-#> [10] "1/task_4.out"      "1/task_4.rds"      "1/tasks.rds"      
-#> [13] "1/workspace.RData" "job.rds"
-```
-
-| file | content |
-|----|----|
-| `workspace.RData` | objects of `input`; `zstd`-compressed when available locally |
-| `tasks.rds` | tasks as a list, one entry per data frame row |
-| `job.R` | R script of a task |
-| model files | sources, objects or shared objects, see [Model files and builds](#model-files-and-builds) |
-| `build.sh`, `files.txt`, `build.log` | model build on the node, build output |
-| `slot_<k>.sh`, `.pid`, `.run` | runner script of node `k`, process ID of the script and of the running task |
-| `job.sh`, `env.sh` | SLURM only: job script from the template, job environment |
-| `task_<i>.out`, `task_<i>.rds` | output and result of task `i` |
-
-Every task runs `Rscript job.R <taskId> <cores>`:
-
-``` r
-
-writeLines(readLines("coverage_folder/1/job.R"))
-#> library(dMod2)
-#> load('workspace.RData')
-#> for (so in list.files(pattern = paste0('[.]', substring(.Platform$dynlib.ext, 2L), '$'))) dyn.load(so)
-#> taskId <- as.integer(commandArgs(TRUE)[1L])
-#> cores <- as.integer(commandArgs(TRUE)[2L])
-#> task <- readRDS('tasks.rds')[[taskId]]
-#> jobname <- 'coverage'
-#> set.seed(1 + taskId)
-#> result <- try({
-#> {
-#>     message("task ", taskId, ": samples of size ", task$n)
-#>     covered <- replicate(2000, {
-#>         ci <- interval(rexp(task$n))
-#>         ci[1] < 1 && 1 < ci[2]
-#>     })
-#>     data.frame(n = task$n, coverage = mean(covered))
-#> }
-#> })
-#> saveRDS(result, paste0('task_', taskId, '.part'))
-#> invisible(file.rename(paste0('task_', taskId, '.part'), paste0('task_', taskId, '.rds')))
-```
-
-The code runs in the job folder of the node; files written there come
-back with `get(all = TRUE)`.
-
-## Nodes and workers
-
-`on` says where tasks run:
-
-``` r
-
-on <- localNode()                                        # the local machine, with the free cores
-on <- localNode(cores = 8)
-on <- sshNodes(c("server1", "server2"))                  # each node with the free cores there
-on <- sshNodes(c("server1", "server2"), cores = 10)
-on <- sshNodes(cores = c(server1 = 24, server2 = 20))
-on <- sshNodes(c("localhost", "server1"))                # the local machine and one more
-on <- slurmCluster("mycluster", cores = 8, walltime = "12:00:00")
-```
-
-A node is an ssh destination (`"host"`, `"user@host"`) with key
-authentication. `"localhost"` runs without ssh, with the R and library
-paths of the session;
-[`localNode()`](https://dmodverse.github.io/dMod2/reference/localNode.md)
-is `sshNodes("localhost")`.
-
-Each node is one worker. Task `i` goes to worker `(i - 1) %% W + 1` of
-`W`; a worker runs the assigned tasks in sequence with the `cores` of
-the node. `tasks = NULL`, the default, gives one task per worker.
-`cores` is one number, a vector named by node, or `NULL` for the free
-cores, which
-[`detectFreeCores()`](https://dmodverse.github.io/dMod2/reference/detectFreeCores.md)
-counts as cores minus the load average.
-
-``` r
-
-detectFreeCores(c("localhost", "server1", "server2"))
-```
-
-Tasks survive the end of the ssh connection and the session, and run
-with `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`, `MKL_CBWR=COMPATIBLE`
-unless the host sets `MKL_CBWR`, and `libs` first in the library paths.
-
-## Model files and builds
-
-The model files of a job are those of the model objects in `input`;
-without any, all model files of `getOption("dMod2.outdir")`, else of the
-working directory. `build`:
-
-- `"compile"`: sources are compiled on the node into one shared object
-  against the cppDE installed there, with `buildCores` compilers
-  (default the node cores, at most 16) and `buildBundle` sources per
-  translation unit.
-- `"link"`: object files are copied and linked, which needs a compatible
-  compiler on the node.
-- `"copy"`: shared objects are copied, which needs a compatible node.
-- `"auto"`, the default: `"copy"` when all nodes are `"localhost"`, else
-  `"compile"`.
-
-The build runs once per node, on SLURM once on the login node. A failed
-build stops the submission and shows the end of `build.log`. `libs`
-prepends library paths on the nodes; `~` is the remote home.
-
-## Job monitoring and recovery
+Task `i` uses the seed `seed + i`. A task that fails returns the
+`try-error`; the other tasks continue.
 
 | function | does |
 |----|----|
-| `check()` | counts done, running, failed; `TRUE` once none runs, warns on failures |
-| `wait(interval = 10)` | polls until none runs, reports changes; `TRUE` if all done |
-| `get(combine = TRUE, all = FALSE)` | returns the results |
-| `log(i, lines = 20)` | last output lines of task `i` |
-| `purge(local = FALSE)` | deletes the job folders on the nodes, on `"localhost"` the local `<jobname>_folder/<k>`, with `local = TRUE` also local folder and registry entry |
+| `check()` | reports the number of completed, running and failed tasks; `TRUE` once no task is running |
+| `wait()` | polls until no task is running |
+| [`get()`](https://rdrr.io/r/base/get.html) | returns the results: parlists joined by [`c()`](https://rdrr.io/r/base/c.html), data frames by [`rbind()`](https://rdrr.io/r/base/cbind.html), others as a list; `combine = FALSE` one entry per task |
+| `log(i)` | last output lines of task `i` |
 | `terminate()` | stops the tasks |
-
-A task is failed when the worker ended without a result.
-[`get()`](https://rdrr.io/r/base/get.html) copies remote results into
-the local `<jobname>_folder/<k>`, with `all = TRUE` all files. It joins
-parlists with [`c()`](https://rdrr.io/r/base/c.html) and data frames
-with [`rbind()`](https://rdrr.io/r/base/cbind.html), which merges the
-two sides of a profile; other results come as a list.
-`get(combine = FALSE)` returns one entry per task: `NULL` if not done,
-the `try-error` if failed.
-
-Output of the second task, then deletion:
+| `purge(local = TRUE)` | deletes the job on the nodes and on the local machine |
 
 ``` r
 
@@ -249,20 +110,58 @@ job$log(2)
 job$purge(local = TRUE)
 ```
 
-`distributedComputing(wait = TRUE)` waits, returns
-[`get()`](https://rdrr.io/r/base/get.html) and deletes the job; a job
-with failed tasks is kept for
-[`log()`](https://rdrr.io/r/base/Log.html).
+With `wait = TRUE`,
+[`distributedComputing()`](https://dmodverse.github.io/dMod2/reference/distributedComputing.md)
+waits for completion, returns the results and deletes the job. The code
+is executed in the job folder `<jobname>_folder/<k>` of node `k`, in the
+working directory for the local machine and in the home directory of a
+remote node; `get(all = TRUE)` copies the files written there back to
+the local machine.
 
-A job outlives the session. The manifest is in the local and remote
-`<jobname>_folder` and in the registry
-`tools::R_user_dir("dMod2", "data")`;
+## Nodes and workers
+
+`on` specifies where the tasks are executed:
+
+``` r
+
+on <- localNode()                                        # the local machine
+on <- sshNodes(c("server1", "server2"), cores = 10)
+on <- sshNodes(cores = c(server1 = 24, server2 = 20))
+on <- slurmCluster("mycluster", cores = 8, walltime = "12:00:00")
+```
+
+A node is an ssh destination (`"host"`, `"user@host"`) with key
+authentication, or `"localhost"`. Each node is one worker. The tasks are
+assigned to the workers in turn, and a worker processes the assigned
+tasks sequentially with the `cores` of the node, by default the free
+cores reported by
+[`detectFreeCores()`](https://dmodverse.github.io/dMod2/reference/detectFreeCores.md).
+The default `tasks = NULL` creates one task per worker. The tasks
+continue after the end of the ssh connection and of the session.
+
+## Model files and builds
+
+The model files of a job are those of the model objects in `input`.
+`build` specifies how they are provided on the nodes:
+
+| `build` | on the node |
+|----|----|
+| `"compile"` | sources compiled against the cppDE installed there |
+| `"link"` | object files copied and linked, requires a compatible compiler |
+| `"copy"` | shared objects copied, requires a compatible node |
+| `"auto"` (default) | `"copy"` on the local machine, otherwise `"compile"` |
+
+The build is executed once per node, on SLURM once on the login node. A
+failed build aborts the submission and prints the end of the build log.
+`libs` prepends library paths on the nodes.
+
+## Recovery
+
+A job persists beyond the session.
 [`dMod2Jobs()`](https://dmodverse.github.io/dMod2/reference/dMod2Jobs.md)
-lists registered jobs. `recover = TRUE` with a job name returns the job
-functions without resubmitting, from the working directory, the registry
-or, with `on`, the remote nodes, also for a job from another machine. A
-new job of the same name is an error while the old one runs in the same
-folders.
+lists the registered jobs, and `recover = TRUE` with a job name returns
+the job functions without resubmitting. With `on`, a job submitted from
+another machine is also located on the remote nodes:
 
 ``` r
 
@@ -275,20 +174,16 @@ job <- distributedComputing(jobname = "fits", on = sshNodes(c("server1", "server
 ## SLURM clusters
 
 [`slurmCluster()`](https://dmodverse.github.io/dMod2/reference/localNode.md)
-names the login node and the resources per array task: `cores`,
-`walltime`, `memPerCore` in GB. Workers are the `array` array tasks, by
-default one per task. The job folder is `~/<jobname>_folder/1` on the
-login node, where the model files are built once and `sbatch` submits,
-so compute nodes must see that home directory. `partition`, `account`,
-`maxRunning` and `sbatch` (further options) override the `#SBATCH` lines
-of the template.
+specifies the login node and the resources per array task: `cores`,
+`walltime`, `memPerCore` in GB. By default every task is one array task.
+The job folder lies in the home directory of the login node, which must
+be accessible from the compute nodes.
 
 [`slurmTemplate()`](https://dmodverse.github.io/dMod2/reference/slurmTemplate.md)
-sets up the job script template once per login node. A template is a job
-script with placeholders `{{ jobname }}`, `{{ ntasks }}`, `{{ cores }}`,
-`{{ memPerCore }}`, `{{ walltime }}` and one line `{{ run }}`; lines
-before `{{ run }}` set up the environment, also for the build. The
-shipped template for the bwForCluster Helix:
+configures the job script once per login node. A template is a job
+script with placeholders `{{ }}` for the resources and one line
+`{{ run }}`; the lines before `{{ run }}` set up the environment, also
+for the build. The shipped template for the bwForCluster Helix:
 
 ``` r
 
@@ -316,17 +211,14 @@ writeLines(readLines(system.file("slurm", "helix.sh", package = "dMod2")))
 
 slurmTemplate("mycluster", from = "~/mycluster.sh")   # once, from a job script, for editing
 slurmTemplate("helix")                                 # the template dMod2 ships for Helix
-slurmTemplate()                                        # the templates set up
 cluster <- slurmCluster("helix", cores = 1, walltime = "12:00:00")
 ```
-
-`slurmCluster(jobscript = )` takes another template for one job.
 
 ## Fits and profiles of the guide project
 
 The 200 fits of
 [Optimization](https://dmodverse.github.io/dMod2/articles/guide-optimization.md)
-as 200 one-fit tasks:
+are submitted as 200 tasks with one fit each:
 
 ``` r
 
@@ -341,17 +233,10 @@ fits <- as.parframe(fitsJob$get())
 fitsJob$purge(local = TRUE)
 ```
 
-A later session takes up the job by name:
-
-``` r
-
-fitsJob <- distributedComputing(jobname = "oppelt_fits", recover = TRUE)
-```
-
 The profiles of [Profile
-likelihood](https://dmodverse.github.io/dMod2/articles/guide-profiles.md),
-one side of one parameter per task;
-[`get()`](https://rdrr.io/r/base/get.html) binds both sides into one
+likelihood](https://dmodverse.github.io/dMod2/articles/guide-profiles.md)
+are computed with one side of one parameter per task;
+[`get()`](https://rdrr.io/r/base/get.html) combines both sides into one
 profile:
 
 ``` r
@@ -368,8 +253,9 @@ profiles <- profilesJob$get()
 ```
 
 An [`msem()`](https://dmodverse.github.io/dMod2/reference/msem.md)
-multistart splits by `which`: every task draws all starts from the same
-seed and fits those it names. The 200 starts of [Sparse
+multistart is divided by `which`: every task draws all starts from the
+same seed and fits only those specified in `which`. The 200 starts of
+[Sparse
 deviations](https://dmodverse.github.io/dMod2/articles/guide-sparse-deviations.md):
 
 ``` r
@@ -384,8 +270,8 @@ fitDCF <- dcfJob$get()
 ```
 
 [`get()`](https://rdrr.io/r/base/get.html) returns the best
-[`msem()`](https://dmodverse.github.io/dMod2/reference/msem.md) fit with
-all starts. Over ssh, one task per node:
+[`msem()`](https://dmodverse.github.io/dMod2/reference/msem.md) fit
+together with all starts. Over ssh, one task is created per node:
 
 ``` r
 
@@ -397,10 +283,10 @@ fitsJob <- distributedComputing(
 ```
 
 [Bile acid
-transport](https://dmodverse.github.io/dMod2/articles/bileAcidTransport.md)
-runs the multistarts as a local job, [Kok
-2020](https://dmodverse.github.io/dMod2/articles/kokMSB2020.md) the 200
-fits as a SLURM array job.
+transport](https://github.com/dModverse/dMod2/tree/master/examples/bileAcidTransport)
+computes the multistarts as a local job, [Kok
+2020](https://github.com/dModverse/dMod2/tree/master/examples/kokMSB2020)
+the 200 fits as a SLURM array job.
 
 ## System requirements
 
@@ -409,11 +295,7 @@ fits as a SLURM array job.
   and `"link"`.
 - Remote nodes: ssh with key authentication, dMod2 and cppDE for the R
   on the node `PATH` or in `libs`, a compiler for `build = "compile"`.
-- SLURM: an account on the login node, a template from
-  [`slurmTemplate()`](https://dmodverse.github.io/dMod2/reference/slurmTemplate.md),
-  a home directory visible to the compute nodes.
-- `zstd` on every remote node if the local machine has it, since it then
-  compresses the workspace.
+- `zstd` on every remote node if the local machine has it.
 
 Reference:
 [`distributedComputing()`](https://dmodverse.github.io/dMod2/reference/distributedComputing.md),

@@ -35,12 +35,12 @@ parframe(
 
 - i:
 
-  row index in any format; missing keeps all rows. Used alone, as in
-  `x[j]`, it selects columns, as for a data frame.
+  row index in any format; if missing, all rows are selected. As the
+  only index, as in `x[j]`, it selects columns, as for a data frame.
 
 - j:
 
-  column index in any format; missing keeps all columns.
+  column index in any format; if missing, all columns are selected.
 
 - drop:
 
@@ -50,9 +50,10 @@ parframe(
 - ...:
 
   for [`subset()`](https://rdrr.io/r/base/subset.html), logical
-  expressions in the columns of `x`; a row is kept where all of them are
-  `TRUE`. For [`rbind()`](https://rdrr.io/r/base/cbind.html), parameter
-  frames with the same columns.
+  expressions in the columns of `x`; the rows for which all of them are
+  `TRUE` are selected. For
+  [`rbind()`](https://rdrr.io/r/base/cbind.html), parameter frames with
+  the same columns.
 
 - deparse.level:
 
@@ -80,15 +81,14 @@ a logical.
 
 ## Details
 
-[`rbind()`](https://rdrr.io/r/base/cbind.html) keeps the attributes of
-the first frame. Profiles of one parameter computed in parts, such as
-the left and right side, are joined into one: the repeated optimum is
-dropped and the points are sorted by `constraint`.
+[`rbind()`](https://rdrr.io/r/base/cbind.html) preserves the attributes
+of the first frame. Profiles of one parameter computed in parts, such as
+the left and right side, are merged into one: the repeated optimum is
+removed and the points are sorted by `constraint`.
 
-Parameter frames can be subsetted either by `[ , ]` or by `subset`. If
-`[ , index]` is used, the names of the removed columns will also be
-removed from the corresponding attributes, i.e. metanames,
-obj.attributes and parameters.
+Parameter frames can be subsetted either by `[ , ]` or by `subset`. With
+`[ , index]`, the names of the removed columns are also removed from the
+corresponding attributes, i.e. metanames, obj.attributes and parameters.
 
 ## See also
 

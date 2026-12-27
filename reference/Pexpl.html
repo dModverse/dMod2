@@ -6,10 +6,10 @@
     }
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Explicit Parameter Transformation — Pexpl"><meta name="description" content="Builds a parfn that evaluates inner parameters as
-expressions in outer parameters, with their derivatives. It is evaluable
-only after compilation."><meta property="og:description" content="Builds a parfn that evaluates inner parameters as
-expressions in outer parameters, with their derivatives. It is evaluable
-only after compilation."></head><body>
+expressions in outer parameters, with their derivatives. Evaluation
+requires prior compilation."><meta property="og:description" content="Builds a parfn that evaluates inner parameters as
+expressions in outer parameters, with their derivatives. Evaluation
+requires prior compilation."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -17,7 +17,7 @@ only after compilation."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -25,8 +25,7 @@ only after compilation."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -60,19 +59,6 @@ only after compilation."></head><body>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -94,8 +80,8 @@ only after compilation."></head><body>
 
     <div class="ref-description section level2">
     <p>Builds a <a href="parfn.html">parfn</a> that evaluates inner parameters as
-expressions in outer parameters, with their derivatives. It is evaluable
-only after compilation.</p>
+expressions in outer parameters, with their derivatives. Evaluation
+requires prior compilation.</p>
     </div>
 
     <div class="section level2">
@@ -125,7 +111,7 @@ values are expressions in the outer parameters, in the language of
 
 <dt id="arg-parameters">parameters<a class="anchor" aria-label="anchor" href="#arg-parameters"></a></dt>
 <dd><p>Outer parameters; default <code>NULL</code>, the symbols of
-<code>trafo</code>. Names given here that <code>trafo</code> does not map pass through as
+<code>trafo</code>. Names given here that <code>trafo</code> does not map are transformed by the
 identity.</p></dd>
 
 
@@ -141,8 +127,8 @@ condition, or the name of the condition it belongs to.</p></dd>
 
 
 <dt id="arg-compile">compile<a class="anchor" aria-label="anchor" href="#arg-compile"></a></dt>
-<dd><p>Logical. <code>TRUE</code> compiles now, <code>FALSE</code> (default) leaves it
-to <code><a href="compile.html">compile()</a></code>.</p></dd>
+<dd><p>Logical. <code>TRUE</code> compiles immediately, <code>FALSE</code> (default)
+defers compilation to <code><a href="compile.html">compile()</a></code>.</p></dd>
 
 
 <dt id="arg-modelname">modelname<a class="anchor" aria-label="anchor" href="#arg-modelname"></a></dt>
@@ -160,10 +146,10 @@ is <code>"expl_parfn"</code>, followed by <code>_&lt;condition&gt;</code>.</p></
 <code>"none"</code>, as in <code><a href="odemodel.html">odemodel()</a></code>. <code>"forward"</code> builds the Jacobian,
 <code>attr(, "deriv")</code>, <code>[inner, outer]</code>, <code>"forward-forward"</code> the second
 derivatives, <code>attr(, "deriv2")</code>, <code>[inner, outer, outer]</code>; <code>"reverse"</code> is
-needed for <code>sweep = "reverse"</code>, <code>"forward-reverse"</code> for
+required for <code>sweep = "reverse"</code>, <code>"forward-reverse"</code> for
 <code>sweep = "reverse"</code> with <code>deriv2 = TRUE</code>. The second-order directions
-build <code>"forward"</code> as well. A call that asks for a derivative not built is
-an error.</p></dd>
+include <code>"forward"</code>. Requesting a derivative that was not built is an
+error.</p></dd>
 
 
 <dt id="arg-outdir">outdir<a class="anchor" aria-label="anchor" href="#arg-outdir"></a></dt>
@@ -189,8 +175,8 @@ returning a <a href="prdlist.html">prdlist</a>;</p></li>
 <li><p>objective function: <code>obj(pars, ...)</code>, returning an <a href="objlist.html">objlist</a>.</p></li>
 </ul><p><code>pars</code> is a named numeric vector. If it has a <code>deriv</code> attribute, as the
 output of a parameter transformation does, the derivatives are taken with
-respect to the parameters behind it. A composition is called according to
-the resulting class:
+respect to the parameters of that attribute. A composition is called
+according to the resulting class:
 <code>g * x * p</code> is a prediction function, <code>(g * x * p)(times, pars)</code>.</p>
 <p>The other arguments are named:</p><ul><li><p><code>fixed</code>: named numeric vector of parameters that enter the evaluation
 without derivatives. Default <code>NULL</code>.</p></li>
@@ -205,9 +191,9 @@ Every function of the chain has to be built with
 <li><p><code>sweep</code>: objective functions only. <code>"forward"</code> (default) propagates the
 sensitivities through the chain; <code>"reverse"</code> computes the gradient in one
 backward pass, whose cost does not grow with the number of parameters.
-<code>"reverse"</code> needs every function of the chain built with
+<code>"reverse"</code> requires every function of the chain to be built with
 <code>derivMode = "reverse"</code>, and with <code>"forward-reverse"</code> for <code>deriv2 = TRUE</code>.</p></li>
-<li><p><code>conditions</code>: character vector, the conditions to evaluate. Default all
+<li><p><code>conditions</code>: character vector, the conditions to evaluate. Default: all
 conditions of the function.</p></li>
 <li><p><code>env</code>: environment for intermediate results. Default <code>NULL</code>, a new one.
 An objective function stores the prediction there as <code>prediction</code> and
@@ -215,20 +201,20 @@ returns the environment as attribute <code>env</code>.</p></li>
 <li><p><code>cores</code>: number of threads for the ODE solves and the residual kernel.
 Default <code>getOption("dMod2.cores", 1L)</code>.</p></li>
 </ul><p>Prediction, observation and parameter functions accept <code>hessian</code> and
-<code>sweep</code> and ignore them. With <code>deriv = TRUE</code> an objective function returns
-this Hessian:</p>
+<code>sweep</code> without effect. With <code>deriv = TRUE</code>, the Hessian returned by an
+objective function is:</p>
 <table class="table table"><tr><td><code>sweep</code></td><td><code>hessian</code></td><td><code>deriv2 = FALSE</code></td><td><code>deriv2 = TRUE</code></td></tr><tr><td><code>"forward"</code></td><td><code>NULL</code>, <code>TRUE</code></td><td>Gauss-Newton</td><td>exact</td></tr><tr><td><code>"forward"</code></td><td><code>FALSE</code></td><td>none</td><td>none, with a warning</td></tr><tr><td><code>"reverse"</code></td><td><code>NULL</code></td><td>none</td><td>exact</td></tr><tr><td><code>"reverse"</code></td><td><code>TRUE</code></td><td>none, with a warning</td><td>exact</td></tr><tr><td><code>"reverse"</code></td><td><code>FALSE</code></td><td>none</td><td>none, with a warning</td></tr></table><p><code>hessian = "sparse"</code> returns the Gauss-Newton Hessian of the forward sweep
 as a sparse <code>Matrix</code>, assembled from the blocks of the conditions; <code><a href="trust.html">trust()</a></code>
-factorizes it where the argument <code>sparse</code> takes the sparse path, and <code><a href="vcov.objlist.html">vcov()</a></code>
+factorizes it where the argument <code>sparse</code> selects the sparse path, and <code><a href="vcov.objlist.html">vcov()</a></code>
 solves it for the columns of <code>which</code>.</p>
 <p><code>hessian = "expected"</code> returns, in place of the Gauss-Newton Hessian of the
 forward sweep, the expected (Fisher) information of the likelihood:
 <code>2 / sigma^2</code> in the prediction and <code>4 / sigma^2</code> in sigma per data point,
 positive semidefinite also where an error model depends on the parameters.
-The Gauss-Newton Hessian keeps the exact curvature of the loss in the
-prediction and sigma, which is indefinite there and shows the optimizer a
-saddle.</p>
-<p>With <code>deriv = FALSE</code> it returns the value alone.</p>
+The Gauss-Newton Hessian contains the exact curvature of the loss in the
+prediction and sigma, which is indefinite in this case and exposes saddle
+points to the optimizer.</p>
+<p>With <code>deriv = FALSE</code>, an objective function returns the value only.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

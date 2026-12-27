@@ -48,19 +48,19 @@ msem(
 
 - init:
 
-  Named numeric start with the parameters of `obj` that are neither
+  Named numeric start values of the parameters of `obj` that are neither
   random effects nor created by the effect formulas (those start at 0).
-  It may also set those and the hyperparameters: `omega_<a>_<a>`, the
-  log of the diagonal entry of the Cholesky factor of `Omega` (the log
-  standard deviation of an uncorrelated random effect), and
-  `omega_<a>_<b>`, the entry in row `a` and column `b` below the
-  diagonal, with `a` and `b` the stems of the random effects without
-  `eta_`, as in `omega_cl_cl`; `prob_*` and `tau_*` (spike and slab),
-  `concentration_*` and `tau_*` (Dirichlet process), named
+  Start values may also be given for those and for the hyperparameters:
+  `omega_<a>_<a>`, the log of the diagonal entry of the Cholesky factor
+  of `Omega` (the log standard deviation of an uncorrelated random
+  effect), and `omega_<a>_<b>`, the entry in row `a` and column `b`
+  below the diagonal, with `a` and `b` the stems of the random effects
+  without `eta_`, as in `omega_cl_cl`; `prob_*` and `tau_*` (spike and
+  slab), `concentration_*` and `tau_*` (Dirichlet process), named
   `<kind>_<grouping>` and numbered `_1`, `_2`, ... where a grouping has
-  several blocks. An `em` fit as `init` gives the start: the estimates,
-  `fixed` values and random effects of that fit, without those it set to
-  0, and with sparse random effects the inner modes.
+  several blocks. An `em` fit as `init` supplies the start: the
+  estimates, `fixed` values and random effects of that fit, except those
+  set to 0, and with sparse random effects the inner modes.
 
 - fixed:
 
@@ -81,40 +81,43 @@ msem(
 
   `inner`
 
-  :   `"nested"` (default) solves the modes at every evaluation of the
-      outer search; `"sqp"` takes `sqpIterlim` iterations of the inner
-      search from the modes predicted along d eta / d theta, with value
-      and gradient corrected to first order for the eta gradient left
-      over, until the outer search stops, and then goes on nested from
-      there, so that the estimates are those of the nested search.
-      Applies to FOCEI and to spike-and-slab and Dirichlet-process
-      random effects.
+  :   `"nested"` (default) computes the modes at every evaluation of the
+      outer search; `"sqp"` performs `sqpIterlim` iterations of the
+      inner search from the modes predicted along d eta / d theta, with
+      value and gradient corrected to first order for the remaining eta
+      gradient, until the outer search stops, and then continues with
+      the nested search, so that the estimates are those of the nested
+      search. Applies to FOCEI and to spike-and-slab and
+      Dirichlet-process random effects.
 
   `innerControl`
 
   :   the trust region of the modes: `rinit` and `rmax`, the initial and
-      largest radius (default 1 and 10); `iterlim`, default 30 and over
-      several groupings 100; `steptol`, default 1e-8, the Newton step at
-      which it stops; `mtol`, default 1e-12, the predicted change of -2
-      log L, relative to -2 log L, at which a step on the boundary of
-      the region stops it; `eigenFloorRelative`, default 1e-10, the
-      floor of the eigenvalues of the inner Hessian relative to their
-      mean (one grouping); `sqpIterlim`, default 2, the inner iterations
-      per evaluation with `inner = "sqp"`. With spike-and-slab and
-      Dirichlet-process random effects only `sqpIterlim` applies. Other
-      entries are an error.
+      largest radius (default 1 and 10); `iterlim`, default 1000, a
+      bound attained only where the search of a group does not converge;
+      `steptol`, default 1e-8, the Newton step at which the search
+      stops; `mtol`, default 1e-12, the predicted change of -2 log L,
+      relative to -2 log L, at which a step on the boundary of the
+      region terminates the search; `eigenFloorRelative`, default 1e-10,
+      the floor of the eigenvalues of the inner Hessian relative to
+      their mean (one grouping); `sqpIterlim`, default 2, the inner
+      iterations per evaluation with `inner = "sqp"`. With
+      spike-and-slab and Dirichlet-process random effects only
+      `sqpIterlim` applies. Other entries are an error.
 
   `trustControl`
 
-  :   the outer trust region; it stops where the predicted change of -2
-      log L is below `mtol`, default 1e-5. Takes `ftol`, `mtol`, `gtol`
-      and `xtol` flat or in `tolControl`. With random effects over
-      several groupings the outer search is
+  :   the outer trust region; the search stops where the predicted
+      change of -2 log L is below `mtol`, default 1e-5. A run of FOCEI
+      of one grouping that stagnates counts as converged where the full
+      Newton step predicts at most `sqrt(mtol)`. Accepts `ftol`, `mtol`,
+      `gtol` and `xtol` flat or in `tolControl`. With random effects
+      over several groupings the outer search is
       [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md),
       and every argument of
       [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md)
-      passes, `hessianMethod`, `phases` and `qnControl` included; FOCEI
-      of one grouping reads `rinit`, `rmax`, `iterlim`, `ftol` and
+      is accepted, including `hessianMethod`, `phases` and `qnControl`;
+      FOCEI of one grouping uses `rinit`, `rmax`, `iterlim`, `ftol` and
       `mtol`. Other entries are an error.
 
   `secondOrderCorrection`
@@ -123,21 +126,27 @@ msem(
 
   `derivMode`
 
-  :   how FOCEI gets the second derivatives of the volume term:
+  :   computation of the second derivatives of the volume term in FOCEI:
       `"forward-reverse"` (default), sweeps for models built with
       `derivMode = c("reverse", "forward-reverse")`, or
       `"forward-forward"`, the second-order sensitivities of models
-      built with `derivMode = "forward-forward"`. Without the mode asked
-      for the fit takes the other, with a message.
+      built with `derivMode = "forward-forward"`. If the model lacks the
+      requested mode, the other one is used, with a message. Quadrature,
+      SAEM and Laplace-EM use the same modes for the Hessian of the data
+      at the nodes; by default `"forward-reverse"` for four or more
+      parameters that affect the states and are not mu-referenced,
+      `"forward-forward"` for fewer, and Gauss-Newton where the model
+      has neither.
 
   `boundary`
 
-  :   the largest rise of -2 log L at which a variance is set to 0,
+  :   the largest increase of -2 log L at which a variance is set to 0,
       default 0.1, `FALSE` for none. With one grouping and several
-      blocks, a normal random effect that forms a block alone and whose
-      standard deviation ends below 0.1 is dropped and the fit repeated
-      from the estimates; where -2 log L rises by at most `boundary`,
-      that fit is returned and names the hyperparameter in `boundary`.
+      blocks, a normal random effect that alone forms a block and whose
+      estimated standard deviation is below 0.1 is removed and the fit
+      repeated from the estimates; where -2 log L increases by at most
+      `boundary`, that fit is returned, with the hyperparameter named in
+      `boundary`.
 
   `quadrature`, `saem`, `sparseFit`
 
@@ -158,7 +167,7 @@ msem(
 
   Standard deviation of the perturbation of the starts: one number for
   every parameter, or a vector named by the parameters it perturbs, the
-  others keeping their start. Default 0.5.
+  others retain their start value. Default 0.5.
 
 - verbose:
 
@@ -189,8 +198,11 @@ msem(
 
 - keepFits:
 
-  Logical. If `TRUE`, the result has `fits`, the fit of every start, or
-  the error message of a failed one, without the model. Default `FALSE`.
+  Logical. If `TRUE`, the result contains `fits`, the fit of every
+  start, or the error message of a failed one, without the model; by
+  `"quadrature"`, `"saem"` and `"laplaceEM"` only the best fit has the
+  Hessian, unless `control$quadrature$hessian` is given. Default
+  `FALSE`.
 
 - which:
 
@@ -198,7 +210,7 @@ msem(
   (default) fits all. Tasks of
   [`distributedComputing()`](https://dmodverse.github.io/dMod2/reference/distributedComputing.md)
   that set the same seed and fit disjoint parts fit the starts of one
-  call, and [`get()`](https://rdrr.io/r/base/get.html) joins their
+  call, and [`get()`](https://rdrr.io/r/base/get.html) combines their
   results into one.
 
 ## Value
@@ -216,20 +228,22 @@ data frame with a row per start:
 
 - `gradient`:
 
-  the largest absolute entry of the gradient at the end of the fit.
+  the largest absolute entry of the gradient at the end of the fit, `NA`
+  where the fit omits the Hessian at the estimate.
 
 - `tries`:
 
-  the attempts it took.
+  the number of attempts.
 
 - `stop`:
 
-  the test that ended the trust region, `"error"` where every attempt
-  failed.
+  the criterion that terminated the trust region, `"error"` where every
+  attempt failed.
 
 - `failures`:
 
-  why evaluations in the trust region failed, and how often.
+  the reasons for failed evaluations in the trust region, with their
+  frequencies.
 
 - `error`, `phase`, `boundary`:
 
@@ -241,8 +255,25 @@ data frame with a row per start:
   the random effects in the slab during the burn-in, separated by
   commas.
 
+- `seconds`:
+
+  the time of the fit over all attempts.
+
+- `mcGap`:
+
+  for `"saem"`: the last Monte Carlo gap of the fit, see
+  [`em()`](https://dmodverse.github.io/dMod2/reference/em.md).
+
+- the parameters:
+
+  the estimates of the fit, `NA` for a failed start or a variance the
+  fit set to 0.
+
 [`plotValues()`](https://dmodverse.github.io/dMod2/reference/plotValues.md)
-draws it as a waterfall.
+displays it as a waterfall plot,
+[print()](https://dmodverse.github.io/dMod2/reference/print.em.md)
+reports the number of starts within 0.1 of the best and of failed and
+unconverged starts.
 
 ## See also
 
@@ -265,10 +296,10 @@ x <- Xt()
 g <- Y(c(y = "amt * Ka / (V * Ka - Cl) * (exp(-Cl / V * time) - exp(-Ka * time))"),
        states = "time", modelname = "theoph_obs", compile = FALSE, derivMode = dm,
        outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/theoph_obs.cpp
+#> Overwriting: /tmp/RtmplzC3eK/theoph_obs.cpp
 err <- Y(c(y = "sigma_add"), g, attachInput = FALSE, modelname = "theoph_err", compile = FALSE,
          derivMode = dm, outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/theoph_err.cpp
+#> Overwriting: /tmp/RtmplzC3eK/theoph_err.cpp
 ## one condition per subject with the subject dose; the effect formula replaces each log parameter
 ## by an intercept plus a random effect per subject
 doses <- tapply(th$Dose * th$Wt, th$Subject, `[`, 1)[subjects]
@@ -287,16 +318,21 @@ init <- c(Ka = 0, V = 3, Cl = 0.7, sigma_add = log(0.5))
 ## four starts: the first at init, the others perturbed
 best <- msem(obj, randomEffects(p), init = init, fits = 4)
 best$multistart
-#>   start    value converged iterations    gradient tries stop failures error
-#> 1     1 359.4032      TRUE         10 0.002975526     1 <NA>           <NA>
-#> 2     2 359.4032      TRUE         11 0.002859698     1 <NA>           <NA>
-#> 3     3 359.4032      TRUE         14 0.000496391     1 <NA>           <NA>
-#> 4     4 359.4032      TRUE         11 0.001513915     1 <NA>           <NA>
-#>   phase subset boundary
-#> 1    NA   <NA>         
-#> 2    NA   <NA>         
-#> 3    NA   <NA>         
-#> 4    NA   <NA>         
+#>   start    value converged iterations    gradient tries     stop failures error
+#> 1     1 359.4032      TRUE         10 0.002975526     1 preddiff           <NA>
+#> 2     2 359.4032      TRUE         11 0.002859698     1 preddiff           <NA>
+#> 3     3 359.4032      TRUE         14 0.000496391     1 preddiff           <NA>
+#> 4     4 359.4032      TRUE         11 0.001513915     1 preddiff           <NA>
+#>   phase subset boundary seconds        Ka        V       Cl  sigma_add
+#> 1    NA   <NA>            0.179 0.4638825 3.459748 1.012157 -0.3647014
+#> 2    NA   <NA>            0.111 0.4638898 3.459743 1.012157 -0.3647005
+#> 3    NA   <NA>            0.173 0.4638857 3.459745 1.012157 -0.3646948
+#> 4    NA   <NA>            0.117 0.4638785 3.459744 1.012159 -0.3646891
+#>   omega_Ka_Ka omega_V_V omega_Cl_Cl
+#> 1  -0.4552240 -1.977427   -1.336115
+#> 2  -0.4551897 -1.977524   -1.336107
+#> 3  -0.4551991 -1.977481   -1.336120
+#> 4  -0.4552465 -1.977476   -1.336133
 plotValues(best)
 
 # }

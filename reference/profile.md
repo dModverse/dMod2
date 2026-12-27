@@ -1,7 +1,7 @@
 # Profile Likelihood
 
 Computes the profile likelihood of one or more parameters around an
-optimum. `method = "integrate"` follows the profile path by Euler steps
+optimum. `method = "integrate"` computes the profile path by Euler steps
 of the path equation of the Lagrangian; `method = "optimize"`
 re-optimizes the other parameters at every step. A method of
 [`stats::profile()`](https://rdrr.io/r/stats/profile.html) for dMod
@@ -40,8 +40,8 @@ profile(fitted, ...)
 
   Objective function `fitted(pars, fixed, ...)` returning a list with
   `value`, `gradient` and `hessian`. Numeric attributes of the result,
-  such as `"data"` and `"prior"`, are kept as columns of the profile,
-  except `chi2` and `chi2_*`.
+  such as `"data"` and `"prior"`, are returned as columns of the
+  profile, except `chi2` and `chi2_*`.
 
 - pars:
 
@@ -53,8 +53,8 @@ profile(fitted, ...)
 
 - alpha:
 
-  Significance level; the profile stops where the objective has risen by
-  `qchisq(1 - alpha, 1)`. Default `0.05`.
+  Significance level; the profile stops where the objective has
+  increased by `qchisq(1 - alpha, 1)`. Default `0.05`.
 
 - limits:
 
@@ -82,12 +82,13 @@ profile(fitted, ...)
 
   `atol`
 
-  :   The step shrinks by a factor 1.5 when actual and predicted change
-      of the objective differ by more than `atol`. `1e-2` / `1e-1`.
+  :   The step is reduced by a factor 1.5 if the actual and predicted
+      changes of the objective differ by more than `atol`. `1e-2` /
+      `1e-1`.
 
   `rtol`
 
-  :   The step doubles when the difference is below `0.3 * atol`, or
+  :   The step is doubled if the difference is below `0.3 * atol`, or
       below `0.3 * rtol` relative to the actual change. `1e-2` / `1e-1`.
 
   `limit`
@@ -96,9 +97,9 @@ profile(fitted, ...)
 
   `stop`
 
-  :   Component of the objective whose rise is compared with `delta`:
-      `"value"` or the name of a numeric attribute such as `"data"`.
-      `"value"` for both methods.
+  :   Component of the objective whose increase is compared with
+      `delta`: `"value"` or the name of a numeric attribute such as
+      `"data"`. `"value"` for both methods.
 
 - algoControl:
 
@@ -113,13 +114,13 @@ profile(fitted, ...)
   `W`
 
   :   Matrix in the path equation, `"hessian"` or `"identity"`.
-      `"hessian"` is the exact Hessian where `fitted` returns one with
-      `deriv2 = TRUE`, as a model built with second derivatives does,
-      otherwise the one `fitted` returns, for
+      `"hessian"` is the exact Hessian if `fitted` returns one with
+      `deriv2 = TRUE`, as for a model built with second derivatives,
+      otherwise the default Hessian of `fitted`, for
       [`normL2()`](https://dmodverse.github.io/dMod2/reference/normL2.md)
-      the Gauss-Newton matrix; `deriv2 = FALSE` in `...` keeps that one.
-      With `"identity"` a step moves the profiled parameter alone and
-      the others are reoptimized at every step. `"hessian"` /
+      the Gauss-Newton matrix; `deriv2 = FALSE` in `...` selects the
+      latter. With `"identity"` a step changes the profiled parameter
+      alone and the others are reoptimized at every step. `"hessian"` /
       `"identity"`.
 
   `reoptimize`
@@ -132,7 +133,8 @@ profile(fitted, ...)
   `correction`
 
   :   Relative correction above which `gamma` is halved; below half of
-      it `gamma` doubles up to the initial value. `1` for both methods.
+      it `gamma` is doubled up to the initial value. `1` for both
+      methods.
 
   `reg`
 
@@ -159,15 +161,16 @@ profile(fitted, ...)
 - cores:
 
   Number of parallel workers over parameters, or
-  `c(pars = , conditions = )` to also give each worker a condition axis,
-  which selects a PSOCK backend. Keep the product with the threads of
-  each objective evaluation below the number of cores. Default `1`.
+  `c(pars = , conditions = )` to parallelize each worker over the
+  conditions as well, which selects a PSOCK backend. The product with
+  the threads of each objective evaluation should stay below the number
+  of cores. Default `1`.
 
 - cautiousMode:
 
   Logical. If `TRUE`, every step is written to
   `profiles-interRes/<parameter>-<side>.R` in the working directory, and
-  the files are kept. Default `FALSE`.
+  the files are retained. Default `FALSE`.
 
 - side:
 
@@ -176,12 +179,12 @@ profile(fitted, ...)
 
 - delta:
 
-  Rise in the objective at which a profile stops. Default `NULL`, which
-  uses `qchisq(1 - alpha, 1)`. Pass
-  [`profileThreshold()`](https://dmodverse.github.io/dMod2/reference/profileThreshold.md)
-  with the arguments later given to
+  Increase of the objective at which a profile stops. Default `NULL`,
+  which uses `qchisq(1 - alpha, 1)`. With
+  [`profileThreshold()`](https://dmodverse.github.io/dMod2/reference/profileThreshold.md),
+  called with the arguments later passed to
   [`confint.parframe()`](https://dmodverse.github.io/dMod2/reference/confint.parframe.md),
-  so the profile reaches that threshold.
+  the profile extends to that threshold.
 
 - sparse:
 

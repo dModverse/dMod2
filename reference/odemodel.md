@@ -1,10 +1,10 @@
 # Compiled ODE Model
 
 Generates and compiles the code of an ODE system and, as requested, of
-the first- and second-order sensitivities and the adjoint.
+the first- and second-order sensitivities and the adjoint. The
+corresponding prediction function is constructed by
 [`Xs()`](https://dmodverse.github.io/dMod2/reference/Xs.md) or
-[`Xf()`](https://dmodverse.github.io/dMod2/reference/Xf.md) turn the
-result into a prediction function.
+[`Xf()`](https://dmodverse.github.io/dMod2/reference/Xf.md).
 
 ## Usage
 
@@ -30,8 +30,8 @@ odemodel(
   Named character vector,
   [eqnvec](https://dmodverse.github.io/dMod2/reference/eqnvec.md) or
   [eqnlist](https://dmodverse.github.io/dMod2/reference/eqnlist.md) with
-  the right-hand sides; the names are the states. The functions and
-  operators an equation may use are listed in
+  the right-hand sides; the names are the states. The supported
+  functions and operators are listed in
   [cppDE::expressions](https://dmodverse.github.io/cppDE/reference/expressions.html).
 
 - derivMode:
@@ -40,28 +40,28 @@ odemodel(
 
   - `"forward"` (default): first-order sensitivities.
 
-  - `"reverse"`: adjoint gradient, needed for
+  - `"reverse"`: adjoint gradient, required for
     `obj(..., sweep = "reverse")`. Not available on
     `backend = "deSolve"`.
 
-  - `"forward-forward"`: second-order sensitivities, needed for
+  - `"forward-forward"`: second-order sensitivities, required for
     `deriv2 = TRUE` in a call. `backend = "cppDE"` only.
 
-  - `"forward-reverse"`: adjoint Hessian, needed for
+  - `"forward-reverse"`: adjoint Hessian, required for
     `obj(..., sweep = "reverse", deriv2 = TRUE)`. `backend = "cppDE"`
     only.
 
-  - `"none"`: the states alone, for
+  - `"none"`: the states only, for
     [`Xf()`](https://dmodverse.github.io/dMod2/reference/Xf.md).
 
   Each direction is compiled separately. The two second-order directions
-  build `"forward"` as well. A call that asks for a derivative not built
+  build `"forward"` as well. A call that requests a derivative not built
   is an error.
 
 - forcings:
 
-  character, the names of the forcings in `f`. Default `NULL`. Their
-  data are given to
+  character, the names of the forcings in `f`. Default `NULL`. The
+  forcing data are passed to
   [`Xs()`](https://dmodverse.github.io/dMod2/reference/Xs.md) or
   [`Xf()`](https://dmodverse.github.io/dMod2/reference/Xf.md).
 
@@ -120,16 +120,16 @@ odemodel(
   - `includeTimeZero`: integrate from 0 rather than from the first
     requested time, default `TRUE`.
 
-  - `sparse`: sparse or dense linear algebra, `NULL` chooses from the
-    Jacobian (`cppDE`, `Sundials`).
+  - `sparse`: sparse or dense linear algebra; with `NULL` the choice
+    depends on the Jacobian (`cppDE`, `Sundials`).
 
   - `stepTrace`: record per-step diagnostics, see `traceFile` in
     [`Xs()`](https://dmodverse.github.io/dMod2/reference/Xs.md)
     (`cppDE`, `Sundials`).
 
-  - `compile`: default `TRUE`. `FALSE` writes the sources only;
-    [`compile()`](https://dmodverse.github.io/dMod2/reference/compile.md)
-    builds them later.
+  - `compile`: default `TRUE`. `FALSE` writes the sources only, for a
+    later
+    [`compile()`](https://dmodverse.github.io/dMod2/reference/compile.md).
 
   - `estimate`, `outputs`, `gridpoints`: the parameters with
     sensitivities, additional outputs and spline nodes of the forcings
@@ -141,9 +141,8 @@ An object of class `odemodel`: a list with the compiled objects `func`
 (states), `extended` (first-order sensitivities), and on `cppDE` /
 `Sundials` `extended2` (second order) and `reversed`, `reversed2`
 (adjoints), each `NULL` where not built. The attribute `"compileInfo"`
-holds the sources and compiler flags
-[`compile()`](https://dmodverse.github.io/dMod2/reference/compile.md)
-uses.
+contains the sources and compiler flags for
+[`compile()`](https://dmodverse.github.io/dMod2/reference/compile.md).
 
 ## See also
 

@@ -1,12 +1,13 @@
 # Structural Non-Identifiabilities of an ODE Model
 
-Finds the directions in parameters and initial values along which the
-observations of a model do not change: the nullspace of the
-observability matrix over finite fields, with exact closed forms and a
-level that says whether each one is proven. The model `f`, the
-observables `g` and an optional `trafo` are equations in any form
-[`as.eqnvec()`](https://dmodverse.github.io/dMod2/reference/as.eqnvec.md)
-accepts. The computation runs in the Python package `symident` through
+Performs the structural identifiability analysis of an ODE model. The
+directions in parameters and initial values that leave the observations
+invariant are computed as the nullspace of the observability matrix over
+finite fields, with exact closed forms and a level that states whether
+each one is proven. The model `f`, the observables `g` and an optional
+`trafo` are equations in any form accepted by
+[`as.eqnvec()`](https://dmodverse.github.io/dMod2/reference/as.eqnvec.md).
+The computation is performed by the Python package `symident` through
 `reticulate`, installed from PyPI on first use.
 
 Right-hand sides, observables and initial values may contain
@@ -65,7 +66,7 @@ symmetryDetection(
   [eqnvec](https://dmodverse.github.io/dMod2/reference/eqnvec.md) or
   named character vector for all conditions, or a list with one per row
   of `conditions`. An observable `a*log(h) + c` with a number `a` is
-  analyzed through `h`.
+  replaced by `h` in the analysis.
 
 - trafo:
 
@@ -103,10 +104,10 @@ symmetryDetection(
 - unknownInputs:
 
   Character vector of unknown functions of time of no assumed form:
-  symbols in `f` and `g` without an equation. A direction may change
-  them along with the parameters; an exact one lists that change as
-  `inputChange`. A character cell of `conditions` renames an unknown
-  input in that condition.
+  symbols in `f` and `g` without an equation. A direction may act on
+  them in addition to the parameters; for an exact direction this change
+  is returned as `inputChange`. A character cell of `conditions` renames
+  an unknown input in that condition.
 
 - knownInputs:
 
@@ -132,33 +133,34 @@ symmetryDetection(
 
 - regimes:
 
-  For a model with switches, the regimes an experiment visits: a
-  character vector of comparisons such as `"x > c"`, each selecting the
-  regimes on that side of a switch, or a list of such vectors whose
-  comparisons hold together; the first entry is the regime at the start.
-  A list named by the rows of `conditions` gives them per condition.
-  Without it every regime counts; a switch on parameters alone needs the
-  side of the switch named here.
+  For a model with switches, the regimes of an experiment: a character
+  vector of comparisons such as `"x > c"`, each selecting the regimes on
+  that side of a switch, or a list of such vectors whose comparisons are
+  satisfied jointly; the first entry is the regime at the start. A list
+  named by the rows of `conditions` specifies them per condition. By
+  default every regime is included; for a switch on parameters only, the
+  side of the switch has to be specified here.
 
 - equilibrate:
 
   Logical. Start at a steady state of `f` with the inputs at 0; the
-  earliest events apply on top. Coupled steady states may need msolve;
-  when it is missing, an interactive session asks whether to build it
+  earliest events are applied to it. Coupled steady states may require
+  msolve; if it is missing, an interactive session offers to build it
   into the symident cache (on Windows with Rtools). Defaults to `FALSE`.
 
 - reduceCQ:
 
   Logical,
   [eqnlist](https://dmodverse.github.io/dMod2/reference/eqnlist.md)
-  only. Report the freedom of a conserved moiety on the total of the
-  moiety (`TRUE`) or on the initial value of one species (`FALSE`,
-  default).
+  only. Assign the degree of freedom of a conserved moiety to the total
+  of the moiety (`TRUE`) or to the initial value of one species
+  (`FALSE`, default).
 
 - freeInitial:
 
-  States, at most one per conserved quantity, holding the free resting
-  value of their moiety under `equilibrate = TRUE, reduceCQ = FALSE`.
+  States, at most one per conserved quantity, that represent the free
+  resting value of their moiety under
+  `equilibrate = TRUE, reduceCQ = FALSE`.
 
 - reconstruct:
 
@@ -188,8 +190,9 @@ symmetryDetection(
 
 - scalingsOnly:
 
-  Logical. Only the scaling symmetries, from an exact integer kernel;
-  `identifiable`, `rank` and `dim` are `NA`. Defaults to `FALSE`.
+  Logical. Compute only the scaling symmetries, from an exact integer
+  kernel; `identifiable`, `rank` and `dim` are `NA`. Defaults to
+  `FALSE`.
 
 - symEngine:
 
@@ -199,13 +202,13 @@ symmetryDetection(
 - mode:
 
   `"local"` (default) analyzes local identifiability only. `"global"`
-  analyzes it first, reduces the directions found and then counts the
-  values of the coordinates with the output of a generic one and
-  reconstructs the maps between them, as
+  additionally reduces the detected directions, counts the coordinate
+  values with the same output as a generic one and reconstructs the maps
+  between them, as
   [`discreteSymmetries()`](https://dmodverse.github.io/dMod2/reference/discreteSymmetries.md)
-  (needs msolve, implies `reconstruct = TRUE`). A model the global
-  analysis does not handle gets the reason in
-  `info$discrete$unsupported` and a warning.
+  (requires msolve, implies `reconstruct = TRUE`). For a model not
+  supported by the global analysis, a warning is issued and the reason
+  is returned in `info$discrete$unsupported`.
 
 - globalOptions:
 
@@ -224,8 +227,8 @@ An object of class `symmetrydetection`:
 
 - `identifiable`:
 
-  `TRUE` or `FALSE`, `NA` with `scalingsOnly`; `FALSE` holds as far as
-  `info$rankStatus` says.
+  `TRUE` or `FALSE`, `NA` with `scalingsOnly`; `FALSE` is subject to
+  `info$rankStatus`.
 
 - `rank`, `dim`:
 
@@ -235,19 +238,19 @@ An object of class `symmetrydetection`:
 
   the directions, each a generator \\X = \sum_i \xi_i
   \partial\_{\theta_i}\\: `generator` (\\\xi\\ by coordinate), `weights`
-  (a scaling's integer weights), `type` (`"scaling"` or `"general"`),
-  `kind` (the orbit geometry: `"scaling"`, \\\xi_i = w_i \theta_i\\, a
-  line in logarithmic coordinates; `"translation"`, constant \\\xi\\, a
-  line in linear coordinates; `"curved"`, all others; `NULL` without
-  closed form), `degree`, `support`, `explicit`, `level`,
-  `stateComponents`, `reason`, `route`, `display`, `completeGenerator`
-  and `factor`. `level` is `"exact"` for a direction proven over the
-  rationals, `"verified"` for one checked at random points modulo a
-  large prime with an error bound, `"checked"` for one checked without
-  an error bound (an unproven Lie or gap order, or a model outside the
-  scope of the bound) and `"open"` without closed form;
-  `stateComponents` holds, for an exact direction, the components on the
-  states of the field that proves it.
+  (the integer weights of a scaling, `NULL` for a direction without
+  integer weights), `kind` (the orbit geometry: `"scaling"`, \\\xi_i =
+  w_i \theta_i\\, a line in logarithmic coordinates; `"translation"`,
+  constant \\\xi\\, a line in linear coordinates; `"curved"`, all
+  others; `NULL` without closed form), `degree`, `support`, `explicit`,
+  `level`, `stateComponents`, `reason`, `route`, `display`,
+  `completeGenerator` and `factor`. `level` is `"exact"` for a direction
+  proven over the rationals, `"verified"` for one checked at random
+  points modulo a large prime with an error bound, `"checked"` for one
+  checked without an error bound (an unproven Lie or gap order, or a
+  model outside the scope of the bound) and `"open"` without closed
+  form; `stateComponents` contains, for an exact direction, the state
+  components of the vector field that proves it.
 
 - `info`:
 
@@ -256,20 +259,22 @@ An object of class `symmetrydetection`:
   gap order of the events after the start and whether it is proven
   sufficient (`gapOrderUsed`, `gapCertified`, `NULL` without such
   events, and `gapCertificate`, why not), `rankProven`, `rankProof`,
-  `rankFields` (a rank the invariant fields establish, checked at random
-  points modulo a prime), `rankFieldsBound` (the probability that a
-  wrong field passes), `rankStatus` (`status` `"proven"`, `"verified"`
-  or `"lower bound"`, `why` and `probability`), `proof` (why each
+  `rankFields` (a rank established by the invariant fields, checked at
+  random points modulo a prime), `rankFieldsBound` (the probability that
+  a wrong field passes), `rankStatus` (`status` `"proven"`, `"verified"`
+  or `"lower bound"`, `why` and `errorBound`), `proof` (why each
   `"verified"` or `"checked"` direction is not proven), `assumptions`
   (`domain`, the declared positive coordinates, `starts`, the sides of
   switches declared at the start, and `errorBound`, the probability that
-  a verified closed form or rank is wrong), `bound` (the probability
-  that a wrong closed form passes the check, only where both orders are
-  proven sufficient or the rank is settled), `limits` (what stopped part
-  of the analysis), `errors` (exceptions turned into failed routes),
-  `branches` (resting states with several roots modulo a prime, of which
-  the first is taken), `conditions`, `segments`, `coordinates`,
-  `settings`, `elapsed` and `verification`.
+  a verified closed form or rank is wrong), `closedFormBound` (the
+  `probability` that a wrong closed form passes the check, or `why` no
+  bound applies), `limits` (the limits that terminated part of the
+  analysis), `errors` (exceptions turned into failed routes), `branches`
+  (resting states with several roots modulo a prime, of which the first
+  is used), `conditions`, `segments`, `coordinates`, `settings`,
+  `seconds`, `verification` and `internal` (entries used by
+  [`symmetryReduction()`](https://dmodverse.github.io/dMod2/reference/symmetryReduction.md),
+  not part of the documented result).
 
 - `gauge`:
 
@@ -284,9 +289,9 @@ An object of class `symmetrydetection`:
 
   the matched call.
 
-[`print()`](https://rdrr.io/r/base/print.html) shows the verdict and the
-generators, [`summary()`](https://rdrr.io/r/base/summary.html) also the
-computation. Both take `verbose` and `width`.
+[`print()`](https://rdrr.io/r/base/print.html) displays the result and
+the generators, [`summary()`](https://rdrr.io/r/base/summary.html) also
+the computation. Both accept `verbose` and `width`.
 
 ## Details
 
@@ -295,10 +300,10 @@ line into segments. Directions are reported in the original coordinates.
 
 Every environment variable `SYMIDENT_<NAME>` set in R, also with
 [`Sys.setenv()`](https://rdrr.io/r/base/Sys.setenv.html) during the
-session, is passed to symident for the call. The environment variables a
-user may need are `SYMIDENT_MSOLVE`, the path of the msolve executable
-(unset by default, msolve is then searched in the symident cache and on
-the `PATH`), and `SYMIDENT_CACHE`, the directory of that cache (by
+session, is passed to symident for the call. The relevant environment
+variables are `SYMIDENT_MSOLVE`, the path of the msolve executable
+(unset by default; msolve is then searched for in the symident cache and
+on the `PATH`), and `SYMIDENT_CACHE`, the directory of that cache (by
 default `~/.cache/symident` on Linux). `SYMIDENT_MSOLVE_GB` sets the
 address space in GiB of one call of msolve where `memory` of
 [`discreteSymmetries()`](https://dmodverse.github.io/dMod2/reference/discreteSymmetries.md)
@@ -331,8 +336,6 @@ res
 #> 
 #> exact = proven over Q.
 #> 
-#> 
-#> Discrete symmetries: 0
 summary(res)
 #> ------------------------------------------------------------
 #> detect  |  observability   engine: modular (GF(p) + CRT)

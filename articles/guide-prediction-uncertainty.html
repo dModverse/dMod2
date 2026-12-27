@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -74,21 +73,6 @@
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -121,32 +105,34 @@
     
     
 <p>The <a href="methods-profiles.html#def-prediction-profile-likelihood">prediction
-profile likelihood</a> <span class="citation"><a href="#ref-kreutz2012likelihood">[1]</a></span> gives the confidence
-band of a prediction, here of unmeasured nuclear IκBα after TNFα <span class="citation"><a href="#ref-oppelt2018model">[2, Fig. 5]</a></span>
-in the reduced model of <a href="guide-profiles.html">Profile
-likelihood</a>. Code: <code>prediction.R</code>.</p>
+profile likelihood</a> <span class="citation"><a href="#ref-kreutz2012likelihood">[1]</a></span> yields the confidence
+band of a prediction. In this chapter, the band is computed for
+unmeasured nuclear IκBα after TNFα stimulation <span class="citation"><a href="#ref-oppelt2018model">[2, Fig. 5]</a></span> in the reduced model
+of <a href="guide-profiles.html">Profile likelihood</a>. The code is
+contained in <code>prediction.R</code>.</p>
 <div class="section level2">
 <h2 id="prediction-profiles-and-validation-data-points">Prediction profiles and validation data points<a class="anchor" aria-label="anchor" href="#prediction-profiles-and-validation-data-points"></a>
 </h2>
-<p><code><a href="../reference/datapointL2.html">datapointL2()</a></code> ties a parameter <code>v</code> to the
+<p><code><a href="../reference/datapointL2.html">datapointL2()</a></code> couples a parameter <code>v</code> to the
 prediction by a <a href="methods-profiles.html#def-validation-data-point">validation data
-point</a> of small standard deviation; the <a href="methods-profiles.html#def-profile">profile</a> of <code>v</code>
-is the prediction profile, and the values within the <span class="math inline">\(\chi^2_1\)</span> threshold form the <a href="methods-profiles.html#def-confidence-interval">confidence
+point</a> with small standard deviation. The <a href="methods-profiles.html#def-profile">profile</a> of <code>v</code>
+is the prediction profile, and the values within the <span class="math inline">\(\chi^2_1\)</span> threshold constitute the <a href="methods-profiles.html#def-confidence-interval">confidence
 interval</a>. <code>attrName = "data"</code> adds the validation term to
-the <a href="methods-profiles.html#def-data-term">data term</a>, so
+the <a href="methods-profiles.html#def-data-term">data term</a>, so that
 <code>stop = "data"</code> and <code>confint(val.column = "data")</code>
-leave the <a href="methods-objective.html#prior">prior</a> out (<a href="methods-profiles.html#prediction-profiles">Methods &gt; Prediction
+exclude the <a href="methods-objective.html#prior">prior</a> (<a href="methods-profiles.html#prediction-profiles">Methods &gt; Prediction
 profiles</a>).</p>
 </div>
 <div class="section level2">
 <h2 id="prediction-band">Prediction band<a class="anchor" aria-label="anchor" href="#prediction-band"></a>
 </h2>
-<p><code>prediction.R</code> computes the profile at 44 times of the
-stimulated condition, from 2 minutes on; the results are loaded from
-<code>results/prediction.rds</code>. The prediction spans seven orders
-of magnitude, so the validation point has standard deviation <span class="math inline">\(0.01\,\hat v(t)\)</span>. The profiles run on
-linear scale, since the <a href="methods-steady-states.html#stability">resting state</a> holds no
-nuclear IκBα.</p>
+<p><code>prediction.R</code> computes the profile at 44 time points of
+the stimulated condition, starting at 2 minutes; the results are loaded
+from <code>Results/prediction.rds</code>. Since the prediction spans
+seven orders of magnitude, the standard deviation of the validation
+point is set to <span class="math inline">\(0.01\,\hat v(t)\)</span>.
+The profiles are computed on linear scale, since the <a href="methods-steady-states.html#stability">resting state</a> contains
+no nuclear IκBα.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the readouts of the reduced model and nuclear IκBα, which is 0 at rest</span></span>
 <span><span class="va">gPrediction</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Y.html">Y</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">observablesReduced</span>, nIkb <span class="op">=</span> <span class="st">"nIkb"</span><span class="op">)</span>, <span class="va">xReduced</span>,</span>
@@ -154,7 +140,7 @@ nuclear IκBα.</p>
 <span><span class="va">ePrediction</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/Y.html">Y</a></span><span class="op">(</span><span class="va">errors</span>, <span class="va">gPrediction</span>, modelname <span class="op">=</span> <span class="st">"oppelt_red_prediction_err"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/compile.html">compile</a></span><span class="op">(</span><span class="va">gPrediction</span>, <span class="va">ePrediction</span>, output <span class="op">=</span> <span class="st">"oppelt_red_prediction"</span><span class="op">)</span></span>
 <span><span class="va">prdPrediction</span> <span class="op">&lt;-</span> <span class="va">gPrediction</span> <span class="op">*</span> <span class="va">xReduced</span> <span class="op">*</span> <span class="va">pReduced</span></span>
-<span><span class="va">bestReduced</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/parvec.html">as.parvec</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/reduced.rds"</span><span class="op">)</span><span class="op">$</span><span class="va">fits</span><span class="op">)</span></span>
+<span><span class="va">bestReduced</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/parvec.html">as.parvec</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"Results/reduced.rds"</span><span class="op">)</span><span class="op">$</span><span class="va">fits</span><span class="op">)</span></span>
 <span><span class="va">predicted</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">t</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu">prdPrediction</span><span class="op">(</span><span class="va">t</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">bestReduced</span>, <span class="va">gaugeReduced</span><span class="op">)</span>, deriv <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">$</span><span class="va">TNF</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">out</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">t</span>, <span class="va">out</span><span class="op">[</span>, <span class="st">"time"</span><span class="op">]</span><span class="op">)</span>, <span class="st">"nIkb"</span><span class="op">]</span><span class="op">)</span></span>
@@ -184,35 +170,36 @@ nuclear IκBα.</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>time <span class="op">=</span> <span class="va">t</span>, value <span class="op">=</span> <span class="fu">predicted</span><span class="op">(</span><span class="va">t</span><span class="op">)</span>, lower <span class="op">=</span> <span class="va">ci</span><span class="op">$</span><span class="va">lower</span>, upper <span class="op">=</span> <span class="va">ci</span><span class="op">$</span><span class="va">upper</span><span class="op">)</span></span>
 <span><span class="op">}</span>, <span class="va">times</span>, <span class="va">predictionProfiles</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">saved</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/prediction.rds"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">saved</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"Results/prediction.rds"</span><span class="op">)</span></span>
 <span><span class="va">band</span> <span class="op">&lt;-</span> <span class="va">saved</span><span class="op">$</span><span class="va">band</span></span>
-<span><span class="va">band</span><span class="op">[</span><span class="va">band</span><span class="op">$</span><span class="va">time</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span>, <span class="fl">30</span>, <span class="fl">55</span>, <span class="fl">60</span>, <span class="fl">70</span>, <span class="fl">85</span>, <span class="fl">90</span>, <span class="fl">120</span>, <span class="fl">240</span>, <span class="fl">360</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="va">band</span><span class="op">[</span><span class="va">band</span><span class="op">$</span><span class="va">time</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">30</span>, <span class="fl">60</span>, <span class="fl">70</span>, <span class="fl">90</span>, <span class="fl">120</span>, <span class="fl">240</span>, <span class="fl">360</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="co">#&gt;    time        value        lower        upper</span></span>
 <span><span class="co">#&gt; 3    10 2.020525e-06 2.717045e-07 2.995184e-06</span></span>
 <span><span class="co">#&gt; 7    30 4.396870e-05 3.661171e-05 5.001264e-05</span></span>
-<span><span class="co">#&gt; 12   55 6.834861e-04 4.412469e-04 1.180039e-03</span></span>
 <span><span class="co">#&gt; 16   60 2.175954e-02 2.695389e-03 4.596583e-02</span></span>
 <span><span class="co">#&gt; 18   70 9.074657e-02 6.449853e-02 1.169932e-01</span></span>
-<span><span class="co">#&gt; 21   85 3.227577e-02 4.503377e-03 6.095573e-02</span></span>
 <span><span class="co">#&gt; 26   90 4.750976e-04 9.351126e-05 1.187016e-02</span></span>
 <span><span class="co">#&gt; 32  120 3.424331e-05 1.782182e-05 5.057914e-05</span></span>
 <span><span class="co">#&gt; 38  240 1.082636e-04 8.056947e-05 1.395295e-04</span></span>
 <span><span class="co">#&gt; 44  360 8.493785e-05 5.922719e-05 1.124198e-04</span></span></code></pre></div>
-<p>Profiles at three times, all in <a href="#all-prediction-profiles">All prediction profiles</a>:</p>
+<p>The profiles at three time points are plotted relative to the
+prediction <span class="math inline">\(\hat v(t)\)</span> of the best
+fit:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">times</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">70</span>, <span class="fl">240</span><span class="op">)</span></span>
-<span><span class="va">shown</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">saved</span><span class="op">$</span><span class="va">profiles</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">times</span>, <span class="va">band</span><span class="op">$</span><span class="va">time</span><span class="op">)</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">times</span>, <span class="st">"min"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/plotProfile.html">plotProfile</a></span><span class="op">(</span><span class="va">shown</span>, <span class="va">mode</span> <span class="op">==</span> <span class="st">"data"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">proflist</span>, scales <span class="op">=</span> <span class="st">"free_x"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu">scales</span><span class="fu">::</span><span class="fu"><a href="https://scales.r-lib.org/reference/breaks_pretty.html" class="external-link">breaks_pretty</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, labels <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">x</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guides.html" class="external-link">guides</a></span><span class="op">(</span>color <span class="op">=</span> <span class="st">"none"</span>, x <span class="op">=</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_axis.html" class="external-link">guide_axis</a></span><span class="op">(</span>check.overlap <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>panel.spacing.x <span class="op">=</span> <span class="fu">grid</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/grid/unit.html" class="external-link">unit</a></span><span class="op">(</span><span class="fl">1.5</span>, <span class="st">"lines"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"nuclear IκBα [total NFκB]"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-prediction-uncertainty_files/figure-html/unnamed-chunk-7-1.png" class="r-plt" alt="" width="768"></p>
-<p>Band and prediction of the best fit:</p>
+<code class="sourceCode R"><span><span class="va">shown</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">70</span>, <span class="fl">240</span><span class="op">)</span>, <span class="va">band</span><span class="op">$</span><span class="va">time</span><span class="op">)</span></span>
+<span><span class="va">relative</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/funprog.html" class="external-link">Map</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">pr</span>, <span class="va">v</span><span class="op">)</span> <span class="op">{</span> <span class="va">pr</span><span class="op">$</span><span class="va">v</span> <span class="op">&lt;-</span> <span class="va">pr</span><span class="op">$</span><span class="va">v</span> <span class="op">/</span> <span class="va">v</span>; <span class="va">pr</span> <span class="op">}</span>, <span class="va">saved</span><span class="op">$</span><span class="va">profiles</span><span class="op">[</span><span class="va">shown</span><span class="op">]</span>, <span class="va">band</span><span class="op">$</span><span class="va">value</span><span class="op">[</span><span class="va">shown</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">relative</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">band</span><span class="op">$</span><span class="va">time</span><span class="op">[</span><span class="va">shown</span><span class="op">]</span>, <span class="st">"min"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/plotProfile.html">plotProfile</a></span><span class="op">(</span><span class="va">relative</span>, <span class="va">mode</span> <span class="op">==</span> <span class="st">"data"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">proflist</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">relative</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>aspect.ratio <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guides.html" class="external-link">guides</a></span><span class="op">(</span>color <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"nuclear IκBα / prediction"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="guide-prediction-uncertainty_files/figure-html/unnamed-chunk-6-1.png" class="r-plt" alt="" width="768"></p>
+<p>The confidence band is plotted together with the prediction of the
+best fit:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/controls.html">controls</a></span><span class="op">(</span><span class="va">gReduced</span>, name <span class="op">=</span> <span class="st">"attachInput"</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="cn">TRUE</span></span>
-<span><span class="va">bestReduced</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/parvec.html">as.parvec</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/reduced.rds"</span><span class="op">)</span><span class="op">$</span><span class="va">fits</span><span class="op">)</span></span>
+<span><span class="va">bestReduced</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/parvec.html">as.parvec</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"Results/reduced.rds"</span><span class="op">)</span><span class="op">$</span><span class="va">fits</span><span class="op">)</span></span>
 <span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu">prdReduced</span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">360</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">bestReduced</span>, <span class="va">gaugeReduced</span><span class="op">)</span>, deriv <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">$</span><span class="va">TNF</span></span>
 <span><span class="co"># the resting state holds no nuclear IκBα, which the log scale leaves out</span></span>
 <span><span class="va">course</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>time <span class="op">=</span> <span class="va">out</span><span class="op">[</span>, <span class="st">"time"</span><span class="op">]</span>, value <span class="op">=</span> <span class="va">out</span><span class="op">[</span>, <span class="st">"nIkb"</span><span class="op">]</span><span class="op">)</span>, <span class="va">value</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span></span>
@@ -226,24 +213,8 @@ nuclear IκBα.</p>
 <span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_log10</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"time [min]"</span>, y <span class="op">=</span> <span class="st">"nuclear IκBα [total NFκB]"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/theme_dMod2.html">theme_dMod2</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-prediction-uncertainty_files/figure-html/unnamed-chunk-8-1.png" class="r-plt" alt="" width="768"></p>
-<p>Units of total NFκB follow from the <a href="methods-symmetries.html#gauge-and-reduction">gauge</a> of <a href="guide-symmetries.html">Symmetries</a>.</p>
-</div>
-<div class="section level2">
-<h2 id="all-prediction-profiles">All prediction profiles<a class="anchor" aria-label="anchor" href="#all-prediction-profiles"></a>
-</h2>
-<p>In units of the prediction <span class="math inline">\(\hat
-v(t)\)</span> of the best fit:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">relative</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/funprog.html" class="external-link">Map</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">pr</span>, <span class="va">v</span><span class="op">)</span> <span class="op">{</span> <span class="va">pr</span><span class="op">$</span><span class="va">v</span> <span class="op">&lt;-</span> <span class="va">pr</span><span class="op">$</span><span class="va">v</span> <span class="op">/</span> <span class="va">v</span>; <span class="va">pr</span> <span class="op">}</span>, <span class="va">saved</span><span class="op">$</span><span class="va">profiles</span>, <span class="va">band</span><span class="op">$</span><span class="va">value</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">relative</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">band</span><span class="op">$</span><span class="va">time</span>, <span class="st">"min"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/plotProfile.html">plotProfile</a></span><span class="op">(</span><span class="va">relative</span>, <span class="va">mode</span> <span class="op">==</span> <span class="st">"data"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">proflist</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">relative</span><span class="op">)</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">5</span>, scales <span class="op">=</span> <span class="st">"free_x"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu">scales</span><span class="fu">::</span><span class="fu"><a href="https://scales.r-lib.org/reference/breaks_pretty.html" class="external-link">breaks_pretty</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">3</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_color_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"black"</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">relative</span><span class="op">)</span><span class="op">)</span>, guide <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guides.html" class="external-link">guides</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_axis.html" class="external-link">guide_axis</a></span><span class="op">(</span>check.overlap <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"nuclear IκBα / prediction"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-prediction-uncertainty_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="" width="768"></p>
+<p><img src="guide-prediction-uncertainty_files/figure-html/unnamed-chunk-7-1.png" class="r-plt" alt="" width="768"></p>
+<p>The units of total NFκB result from the <a href="methods-symmetries.html#gauge-and-reduction">gauge</a> of <a href="guide-symmetries.html">Symmetries</a>.</p>
 <p>Reference: <code><a href="../reference/datapointL2.html">datapointL2()</a></code>, <code><a href="../reference/profile.html">profile()</a></code>,
 <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="../reference/plotProfile.html">plotProfile()</a></code></p>
 <p><a href="guide-profiles.html">← 5. Profile likelihood</a> | <a href="guide-nlme.html">7. Nonlinear mixed-effects models →</a></p>

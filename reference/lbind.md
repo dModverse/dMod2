@@ -1,7 +1,7 @@
 # Bind a Named List of Data Frames into One Data Frame
 
 Adds to each data frame a column `condition` with the name of the data
-frame in the list and binds them by rows.
+frame in the list and binds the data frames by rows.
 
 ## Usage
 

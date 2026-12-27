@@ -30,11 +30,12 @@ residuals(
   modes: per group the residual of the group data against \\f(\eta^\*) -
   G \eta^\*\\, whitened by \\G \Omega G^\top + \Sigma\\, \\G\\ the
   sensitivities in the normal random effects; without those equal to
-  IWRES), `"PRES"` or `"PWRES"` (against the population prediction),
-  `"NPDE"` (normalized prediction distribution errors from `nsim`
-  simulated data sets, decorrelated per group, readings at or below
-  their limit imputed as in Nguyen et al. 2012, drawn given the other
-  readings of their group).
+  IWRES; `NA` for a reading at or below the limit of quantification),
+  `"PRES"` or `"PWRES"` (against the population prediction), `"NPDE"`
+  (normalized prediction distribution errors from `nsim` simulated data
+  sets, decorrelated per group, readings at or below their limit imputed
+  as in Nguyen et al. 2012, drawn given the other readings of their
+  group).
 
 - nsim, seed:
 
@@ -81,10 +82,10 @@ x <- Xt()
 g <- Y(c(y = "amt * Ka / (V * Ka - Cl) * (exp(-Cl / V * time) - exp(-Ka * time))"),
        states = "time", modelname = "theoph_obs", compile = FALSE, derivMode = dm,
        outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/theoph_obs.cpp
+#> Overwriting: /tmp/RtmplzC3eK/theoph_obs.cpp
 err <- Y(c(y = "sigma_add"), g, attachInput = FALSE, modelname = "theoph_err", compile = FALSE,
          derivMode = dm, outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/theoph_err.cpp
+#> Overwriting: /tmp/RtmplzC3eK/theoph_err.cpp
 ## one condition per subject with the subject dose; the effect formula replaces each log parameter
 ## by an intercept plus a random effect per subject
 doses <- tapply(th$Dose * th$Wt, th$Subject, `[`, 1)[subjects]

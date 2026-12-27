@@ -21,9 +21,9 @@ likelihoods.
   [`odemodel()`](https://dmodverse.github.io/dMod2/reference/odemodel.md),
   [`Y()`](https://dmodverse.github.io/dMod2/reference/Y.md) and
   [`P()`](https://dmodverse.github.io/dMod2/reference/P.md) write their
-  sources and shared objects to, and where
+  sources and shared objects to, and in which
   [`distributedComputing()`](https://dmodverse.github.io/dMod2/reference/distributedComputing.md)
-  looks for model files when the input objects name none. Default the
+  searches for model files if the input objects name none. Default the
   working directory.
 
 - `dMod2.evaluation`:
@@ -32,7 +32,8 @@ likelihoods.
   [`normL2()`](https://dmodverse.github.io/dMod2/reference/normL2.md),
   with their predictions and the random-effects fits of
   [`em()`](https://dmodverse.github.io/dMod2/reference/em.md) built on
-  them, in C++ per condition where the model allows it (see Details of
+  them, in C++ per condition where the model is supported (see Details
+  of
   [`normL2()`](https://dmodverse.github.io/dMod2/reference/normL2.md));
   `"R"` evaluates every model through the function objects in R. Default
   `"C++"`.
@@ -91,8 +92,8 @@ Exchange formats:
 [`exportPEtab()`](https://dmodverse.github.io/dMod2/reference/exportPEtab.md).
 Identifiability:
 [`symmetryDetection()`](https://dmodverse.github.io/dMod2/reference/symmetryDetection.md).
-Articles: [Get
-started](https://dmodverse.github.io/dMod2/articles/dMod2.html),
+Articles:
+[Guide](https://dmodverse.github.io/dMod2/articles/guide-model.html),
 [Installation and
 troubleshooting](https://dmodverse.github.io/dMod2/articles/installation.html).
 

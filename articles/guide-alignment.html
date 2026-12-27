@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -74,21 +73,6 @@
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -120,11 +104,11 @@
 
     
     
-<p>Western blots, plate readers and similar assays read on
+<p>Western blots, plate readers and similar assays yield measurements on
 experiment-specific scales. <code><a href="../reference/alignmentModel.html">alignmentModel()</a></code> and
-<code><a href="../reference/align.html">align()</a></code> bring all experiments onto one common scale by <a href="methods-objective.html#def-maximum-likelihood">maximum
-likelihood</a>, with the reading model written as an expression, as in
-the R package <a href="https://github.com/JetiLab/blotIt" class="external-link">blotIt</a>.</p>
+<code><a href="../reference/align.html">align()</a></code> transform all experiments to one common scale by <a href="methods-objective.html#def-maximum-likelihood">maximum
+likelihood</a>, with the model of a reading specified as an expression,
+as in the R package <a href="https://github.com/JetiLab/blotIt" class="external-link">blotIt</a>.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dmodverse.github.io/dMod2/">dMod2</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
@@ -133,10 +117,10 @@ the R package <a href="https://github.com/JetiLab/blotIt" class="external-link">
 <div class="section level2">
 <h2 id="simulated-blot-data">Simulated blot data<a class="anchor" aria-label="anchor" href="#simulated-blot-data"></a>
 </h2>
-<p>A phosphorylation at five time points, six biological replicates on
-six gels, every sample in three lanes. Simulated: 20 % biological
-variability per sample, exposure and background per gel, 15 % technical
-noise per lane.</p>
+<p>The example is a phosphorylation at five time points with six
+biological replicates on six gels, where every sample is loaded in three
+lanes. The simulation includes 20 % biological variability per sample,
+exposure and background per gel, and 15 % technical noise per lane.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">times</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span>, <span class="fl">30</span>, <span class="fl">60</span>, <span class="fl">120</span><span class="op">)</span></span>
@@ -161,8 +145,8 @@ noise per lane.</p>
 <div class="section level2">
 <h2 id="alignment-model">Alignment model<a class="anchor" aria-label="anchor" href="#alignment-model"></a>
 </h2>
-<p>A reading is value <code>yi</code> times gel scale <code>sj</code>
-plus background <code>bj</code>, with <a href="methods-objective.html#def-relative-error">relative error</a>.
+<p>A reading is modeled as the product of value <code>yi</code> and gel
+scale <code>sj</code> plus the background <code>bj</code>, with <a href="methods-objective.html#def-relative-error">relative error</a>.
 Each symbol is a linear predictor over the data columns, on log scale.
 <code>technical = "lane"</code> averages the lanes of a sample, see <a href="#technical-and-biological-replicates">technical and biological
 replicates</a>.</p>
@@ -179,16 +163,16 @@ replicates</a>.</p>
 <span><span class="co">#&gt;   sigmaR     error         1 parameter, sigmaR = exp(sigmaR)</span></span>
 <span><span class="co">#&gt;   technical replicates over lane: 90 readings, their geometric means</span></span>
 <span><span class="co">#&gt;   mean of yi normalized in 1 block of experiments</span></span></code></pre></div>
-<p>The geometric mean of the values is held at 1 within each block of
-experiments sharing values.</p>
+<p>The geometric mean of the values is fixed to 1 within each block of
+experiments that share values.</p>
 </div>
 <div class="section level2">
 <h2 id="fit-by-restricted-likelihood">Fit by restricted likelihood<a class="anchor" aria-label="anchor" href="#fit-by-restricted-likelihood"></a>
 </h2>
-<p><code><a href="../reference/align.html">align()</a></code> fits from several perturbed starts and keeps the
-best; <a href="methods-objective.html#def-error-parameters">error
-parameters</a> by restricted maximum likelihood. The fits of this
-chapter are loaded from <code>results/guide-alignment.rds</code>,
+<p><code><a href="../reference/align.html">align()</a></code> performs fits from several perturbed starts and
+returns the best. The <a href="methods-objective.html#def-error-parameters">error parameters</a>
+are estimated by restricted maximum likelihood. The fits of this chapter
+are loaded from <code>results/guide-alignment.rds</code>, which is
 computed by <code>results/guide-alignment.R</code>.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/align.html">align</a></span><span class="op">(</span><span class="va">m</span>, fits <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
@@ -196,22 +180,15 @@ computed by <code>results/guide-alignment.R</code>.</p>
 <pre><code><span><span class="co">#&gt; alignment: 30 readings, 5 biological values, 12 parameters</span></span>
 <span><span class="co">#&gt;   restricted likelihood (REML, 2 rounds): -2 log L 443.68, AIC 467.68</span></span>
 <span><span class="co">#&gt;   maximum likelihood fits, REML from the best: -2 log L 402.98 402.98 402.98 402.98</span></span></code></pre>
-<p>Aligned values with standard errors:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit</span><span class="op">$</span><span class="va">aligned</span></span>
-<span><span class="co">#&gt;   time symbol    estimate         se     value      sigma</span></span>
-<span><span class="co">#&gt; 1    0     yi -1.30707047 0.20234907 0.2706117 0.05475802</span></span>
-<span><span class="co">#&gt; 2   10     yi  0.05228793 0.08559828 1.0536791 0.09019312</span></span>
-<span><span class="co">#&gt; 3   30     yi  1.32520196 0.12659089 3.7629452 0.47635457</span></span>
-<span><span class="co">#&gt; 4   60     yi  0.57316985 0.10333915 1.7738811 0.18331136</span></span>
-<span><span class="co">#&gt; 5  120     yi -0.64358926 0.08604543 0.5254032 0.04520855</span></span></code></pre></div>
+<p><code>fit$aligned</code> contains the aligned values with standard
+errors.</p>
 </div>
 <div class="section level2">
 <h2 id="comparison-with-the-simulation">Comparison with the simulation<a class="anchor" aria-label="anchor" href="#comparison-with-the-simulation"></a>
 </h2>
-<p>Error (log ratio of aligned to simulated course) against the standard
-error <code>se</code>:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<p>The error, defined as the log ratio of aligned to simulated course,
+is compared with the standard error <code>se</code>:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">simulated</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>time <span class="op">=</span> <span class="va">times</span>, value <span class="op">=</span> <span class="va">truth</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">truth</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">errors</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">a</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">aligned</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">times</span>, <span class="va">fit</span><span class="op">$</span><span class="va">aligned</span><span class="op">$</span><span class="va">time</span><span class="op">)</span>, <span class="op">]</span></span>
@@ -225,26 +202,27 @@ error <code>se</code>:</p>
 <span><span class="co">#&gt; 3   30      3.90    3.80 -0.025 0.130</span></span>
 <span><span class="co">#&gt; 4   60      1.90    1.80 -0.084 0.100</span></span>
 <span><span class="co">#&gt; 5  120      0.48    0.53  0.086 0.086</span></span></code></pre></div>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">aligned</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">time</span>, <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_linerange.html" class="external-link">geom_errorbar</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>ymin <span class="op">=</span> <span class="va">value</span> <span class="op">-</span> <span class="va">sigma</span>, ymax <span class="op">=</span> <span class="va">value</span> <span class="op">+</span> <span class="va">sigma</span><span class="op">)</span>, width <span class="op">=</span> <span class="fl">0</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>shape <span class="op">=</span> <span class="st">"aligned"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">simulated</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>shape <span class="op">=</span> <span class="st">"simulated"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_shape_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>aligned <span class="op">=</span> <span class="fl">16</span>, simulated <span class="op">=</span> <span class="fl">4</span><span class="op">)</span>, name <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"time [min]"</span>, y <span class="op">=</span> <span class="st">"value"</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="../reference/theme_dMod2.html">theme_dMod2</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-alignment_files/figure-html/unnamed-chunk-6-1.png" class="r-plt" alt="" width="768"></p>
+<p><img src="guide-alignment_files/figure-html/unnamed-chunk-5-1.png" class="r-plt" alt="" width="672"></p>
 </div>
 <div class="section level2">
 <h2 id="technical-and-biological-replicates">Technical and biological replicates<a class="anchor" aria-label="anchor" href="#technical-and-biological-replicates"></a>
 </h2>
-<p>Technical replicates (lanes, wells) measure the same sample and share
-the biological deviation of that sample. <code>technical = "lane"</code>
-averages them before the alignment; readings agreeing in all columns but
-<code>value</code>, <code>lloq</code> and the technical columns form one
-sample. The mean is geometric for a relative <a href="methods-objective.html#def-error-model">error model</a>,
-arithmetic for an absolute one. The same data with every lane as a
-reading:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<p>Technical replicates (lanes, wells) are measurements of the same
+sample and share the biological deviation of that sample.
+<code>technical = "lane"</code> averages them before the alignment;
+readings that agree in all columns except <code>value</code>,
+<code>lloq</code> and the technical columns form one sample. The mean is
+geometric for a relative <a href="methods-objective.html#def-error-model">error model</a> and
+arithmetic for an absolute one. For comparison, the same data are fitted
+with every lane as a separate reading:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mLanes</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/alignmentModel.html">alignmentModel</a></span><span class="op">(</span><span class="va">d</span>, model <span class="op">=</span> <span class="st">"yi * sj + bj"</span>, errmodel <span class="op">=</span> <span class="st">"sigmaR * prediction"</span>,</span>
 <span>                         biological <span class="op">=</span> <span class="va">yi</span> <span class="op">~</span> <span class="va">time</span>, scaling <span class="op">=</span> <span class="va">sj</span> <span class="op">~</span> <span class="va">gel</span>, error <span class="op">=</span> <span class="va">bj</span> <span class="op">+</span> <span class="va">sigmaR</span> <span class="op">~</span> <span class="fl">1</span>,</span>
 <span>                         trafo <span class="op">=</span> <span class="va">logs</span><span class="op">)</span></span>
@@ -253,7 +231,7 @@ reading:</p>
 <pre><code><span><span class="co">#&gt; alignment: 90 readings, 5 biological values, 12 parameters</span></span>
 <span><span class="co">#&gt;   restricted likelihood (REML, 2 rounds): -2 log L 1293.87, AIC 1317.87</span></span>
 <span><span class="co">#&gt;   maximum likelihood fits, REML from the best: -2 log L 1243.44 1243.44 1243.44 1243.44</span></span></code></pre>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="fu">errors</span><span class="op">(</span><span class="va">fitLanes</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   time simulated aligned  error    se</span></span>
 <span><span class="co">#&gt; 1    0      0.29    0.27 -0.051 0.120</span></span>
@@ -261,18 +239,20 @@ reading:</p>
 <span><span class="co">#&gt; 3   30      3.90    3.70 -0.040 0.074</span></span>
 <span><span class="co">#&gt; 4   60      1.90    1.80 -0.084 0.060</span></span>
 <span><span class="co">#&gt; 5  120      0.48    0.53  0.089 0.050</span></span></code></pre></div>
-<p>The lane fit reports standard errors smaller by about <span class="math inline">\(\sqrt{3}\)</span>; the errors reach 1.8 standard
-errors, those of the fit of means stay within two.</p>
+<p>The standard errors of the lane fit are smaller by a factor of about
+<span class="math inline">\(\sqrt{3}\)</span>. The errors of the lane
+fit amount to up to 1.8 standard errors, whereas those of the fit of
+means remain within two.</p>
 </div>
 <div class="section level2">
 <h2 id="random-background-per-gel">Random background per gel<a class="anchor" aria-label="anchor" href="#random-background-per-gel"></a>
 </h2>
-<p>A <a href="methods-nlme.html#def-random-effect">random effect</a> per
-gel around a common background, integrated by <a href="methods-nlme.html#def-focei">FOCEI</a> as in <a href="guide-nlme.html">Nonlinear mixed-effects models</a>. A <a href="methods-objective.html#def-prior">prior</a> on
-<code>omega_bj_bj</code>, the log standard deviation, normal around
-<span class="math inline">\(\log 0.3\)</span> with standard deviation
-0.3:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<p>The background is modeled by a <a href="methods-nlme.html#def-random-effect">random effect</a> per gel
+around a common background. The random effects are integrated out by <a href="methods-nlme.html#def-focei">FOCEI</a> as in <a href="guide-nlme.html">Nonlinear mixed-effects models</a>. The <a href="methods-objective.html#def-prior">prior</a> on
+<code>omega_bj_bj</code>, the log standard deviation, is normal with
+mean <span class="math inline">\(\log 0.3\)</span> and standard
+deviation 0.3:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/alignmentModel.html">alignmentModel</a></span><span class="op">(</span><span class="va">d</span>, model <span class="op">=</span> <span class="st">"yi * sj + bj"</span>, errmodel <span class="op">=</span> <span class="st">"sigmaR * prediction"</span>,</span>
 <span>                     biological <span class="op">=</span> <span class="va">yi</span> <span class="op">~</span> <span class="va">time</span>, scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">sj</span> <span class="op">~</span> <span class="va">gel</span>, <span class="va">bj</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">gel</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                     error <span class="op">=</span> <span class="va">sigmaR</span> <span class="op">~</span> <span class="fl">1</span>, trafo <span class="op">=</span> <span class="va">logs</span>, technical <span class="op">=</span> <span class="st">"lane"</span>,</span>
@@ -283,7 +263,7 @@ gel around a common background, integrated by <a href="methods-nlme.html#def-foc
 <span><span class="co">#&gt;   restricted likelihood (REML, 5 rounds): -2 log L 443.86, AIC 469.86</span></span>
 <span><span class="co">#&gt;   maximum likelihood fits, REML from the best: -2 log L 402.18 402.18 402.18 535.83</span></span>
 <span><span class="co">#&gt;   standard errors from the Gauss-Newton information, the Hessian of the marginal is not positive definite</span></span></code></pre>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="fu">errors</span><span class="op">(</span><span class="va">fit2</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   time simulated aligned  error    se</span></span>
 <span><span class="co">#&gt; 1    0      0.29    0.30  0.037 0.180</span></span>
@@ -291,8 +271,8 @@ gel around a common background, integrated by <a href="methods-nlme.html#def-foc
 <span><span class="co">#&gt; 3   30      3.90    3.50 -0.084 0.120</span></span>
 <span><span class="co">#&gt; 4   60      1.90    1.70 -0.120 0.098</span></span>
 <span><span class="co">#&gt; 5  120      0.48    0.53  0.100 0.084</span></span></code></pre></div>
-<p>Background per gel against the simulation:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<p>The estimated background per gel is compared with the simulation:</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">bg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">fit2</span><span class="op">$</span><span class="va">parameters</span><span class="op">[[</span><span class="st">"bj"</span><span class="op">]</span><span class="op">]</span> <span class="op">+</span> <span class="va">fit2</span><span class="op">$</span><span class="va">random</span><span class="op">$</span><span class="va">mode</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">gels</span>, <span class="va">fit2</span><span class="op">$</span><span class="va">random</span><span class="op">$</span><span class="va">group</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>gel <span class="op">=</span> <span class="va">gels</span>, simulated <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">background</span><span class="op">)</span>, common <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">parameters</span><span class="op">[[</span><span class="st">"bj"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>           random <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">bg</span><span class="op">)</span><span class="op">)</span></span>
@@ -303,8 +283,9 @@ gel around a common background, integrated by <a href="methods-nlme.html#def-foc
 <span><span class="co">#&gt; G4  G4       126    113     57</span></span>
 <span><span class="co">#&gt; G5  G5        95    113     61</span></span>
 <span><span class="co">#&gt; G6  G6        93    113     62</span></span></code></pre></div>
-<p>Values change by less than their standard errors. Bands far above the
-background leave it unresolved; gels with weak lanes resolve it, see <a href="#western-blot-and-targeted-mass-spectrometry">Western
+<p>The aligned values change by less than their standard errors. The
+background is not resolved by bands far above it, but it is resolved by
+gels with weak lanes, see <a href="#western-blot-and-targeted-mass-spectrometry">Western
 blots</a>.</p>
 </div>
 <div class="section level2">
@@ -352,25 +333,25 @@ likelihood</td>
 </tr>
 </tbody>
 </table>
-<p>Fits stop at tolerances of about <span class="math inline">\(10^{-8}\)</span>. Absolute readings, such as mass
+<p>The fits terminate at tolerances of about <span class="math inline">\(10^{-8}\)</span>. Absolute readings, such as mass
 spectrometry concentrations, are marked in a column
-<code>absolute</code> and fix the scale of their block.</p>
+<code>absolute</code> and determine the scale of their block.</p>
 </div>
 <div class="section level2">
 <h2 id="qpcr-with-censored-wells">qPCR with censored wells<a class="anchor" aria-label="anchor" href="#qpcr-with-censored-wells"></a>
 </h2>
-<p>Target mRNA at seven time points in four experiments, each on a
-subset of time points, every sample in two wells. 36 - Ct is the log2
-concentration in arbitrary units; a well without Ct after 40 cycles lies
-below -4.</p>
+<p>The target mRNA is measured at seven time points in four experiments,
+each of which covers a subset of the time points, with every sample in
+two wells. The log2 concentration in arbitrary units is 36 - Ct; a well
+without Ct after 40 cycles is below -4.</p>
 <div class="section level3">
 <h3 id="qpcr-data">qPCR data<a class="anchor" aria-label="anchor" href="#qpcr-data"></a>
 </h3>
-<p>Column <code>lloq</code> holds the limit of each reading; an
-<code>NA</code> reading is censored there, known only to lie below the
-limit. Standard deviation 0.5 cycles between samples, 0.25 between
-wells.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<p>The column <code>lloq</code> contains the limit of each reading. An
+<code>NA</code> reading is censored at this limit: it is known only to
+be below the limit. The standard deviation is 0.5 cycles between samples
+and 0.25 between wells.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">5</span><span class="op">)</span></span>
 <span><span class="va">times</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.5</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">4</span>, <span class="fl">8</span>, <span class="fl">24</span><span class="op">)</span></span>
 <span><span class="va">log2fold</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.3</span>, <span class="fl">1.6</span>, <span class="fl">3.6</span>, <span class="fl">5.2</span>, <span class="fl">5.6</span>, <span class="fl">4.4</span><span class="op">)</span></span>
@@ -398,11 +379,12 @@ wells.</p>
 <div class="section level3">
 <h3 id="qpcr-model">qPCR model<a class="anchor" aria-label="anchor" href="#qpcr-model"></a>
 </h3>
-<p>A reading is <code>yi + sj</code>, log2 concentration plus experiment
-offset, with absolute error. <code>technical = "well"</code> averages
-the wells; a sample with one well below the limit is censored at the
-mean of the other well and the limit.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<p>A reading is modeled as <code>yi + sj</code>, the log2 concentration
+plus an experiment offset, with absolute error.
+<code>technical = "well"</code> averages the wells; a sample with one
+well below the limit is censored at the mean of the other well and the
+limit.</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/alignmentModel.html">alignmentModel</a></span><span class="op">(</span><span class="va">qpcr</span>, model <span class="op">=</span> <span class="st">"yi + sj"</span>, errmodel <span class="op">=</span> <span class="st">"sigma"</span>,</span>
 <span>                    biological <span class="op">=</span> <span class="va">yi</span> <span class="op">~</span> <span class="va">time</span>,</span>
 <span>                    scaling    <span class="op">=</span> <span class="va">sj</span> <span class="op">~</span> <span class="va">experiment</span>,</span>
@@ -420,15 +402,15 @@ mean of the other well and the limit.</p>
 <div class="section level3">
 <h3 id="qpcr-fit">qPCR fit<a class="anchor" aria-label="anchor" href="#qpcr-fit"></a>
 </h3>
-<p>The mean of the values is held at 0; <code>log2fc</code> is relative
-to the untreated value.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<p>The mean of the values is fixed to 0; <code>log2fc</code> is the
+change relative to the untreated value.</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/align.html">align</a></span><span class="op">(</span><span class="va">m</span>, fits <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">fit</span></span></code></pre></div>
 <pre><code><span><span class="co">#&gt; alignment: 21 readings, 7 biological values, 11 parameters</span></span>
 <span><span class="co">#&gt;   restricted likelihood (REML, 3 rounds): -2 log L 31.96, AIC 53.96</span></span>
 <span><span class="co">#&gt;   maximum likelihood fit, the start of REML: -2 log L 4.08</span></span></code></pre>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">a</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">aligned</span></span>
 <span><span class="va">a</span><span class="op">$</span><span class="va">log2fc</span> <span class="op">&lt;-</span> <span class="va">a</span><span class="op">$</span><span class="va">estimate</span> <span class="op">-</span> <span class="va">a</span><span class="op">$</span><span class="va">estimate</span><span class="op">[</span><span class="va">a</span><span class="op">$</span><span class="va">time</span> <span class="op">==</span> <span class="fl">0</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">a</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"time"</span>, <span class="st">"estimate"</span>, <span class="st">"se"</span>, <span class="st">"log2fc"</span><span class="op">)</span><span class="op">]</span>, simulated <span class="op">=</span> <span class="va">log2fold</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">a</span><span class="op">$</span><span class="va">time</span>, <span class="va">times</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
@@ -440,30 +422,27 @@ to the untreated value.</p>
 <span><span class="co">#&gt; 5  4.0  1.8934505 0.2030375 4.9253261       5.2</span></span>
 <span><span class="co">#&gt; 6  8.0  2.8791506 0.2068818 5.9110262       5.6</span></span>
 <span><span class="co">#&gt; 7 24.0  1.5480179 0.2072289 4.5798935       4.4</span></span></code></pre></div>
-<p>Sample means before and after alignment, censored samples not
-drawn:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<p>Sample means are plotted before and after alignment; censored samples
+are omitted:</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">scaled</span><span class="op">[</span><span class="op">!</span><span class="va">fit</span><span class="op">$</span><span class="va">scaled</span><span class="op">$</span><span class="va">bloq</span>, <span class="op">]</span></span>
 <span><span class="va">both</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">s</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"experiment"</span>, <span class="st">"time"</span><span class="op">)</span><span class="op">]</span>, stage <span class="op">=</span> <span class="st">"before"</span>, value <span class="op">=</span> <span class="va">s</span><span class="op">$</span><span class="va">value</span><span class="op">)</span>,</span>
 <span>              <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">s</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"experiment"</span>, <span class="st">"time"</span><span class="op">)</span><span class="op">]</span>, stage <span class="op">=</span> <span class="st">"after"</span>, value <span class="op">=</span> <span class="va">s</span><span class="op">$</span><span class="va">scaled</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">both</span><span class="op">$</span><span class="va">stage</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">both</span><span class="op">$</span><span class="va">stage</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"before"</span>, <span class="st">"after"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">both</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">time</span><span class="op">)</span>, <span class="va">value</span>, color <span class="op">=</span> <span class="va">experiment</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span> <span class="va">stage</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"time [h]"</span>, y <span class="op">=</span> <span class="st">"log2(conc.) [a.u.]"</span>, color <span class="op">=</span> <span class="st">"experiment"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/scale_color_dMod2.html">scale_color_dMod2</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="../reference/theme_dMod2.html">theme_dMod2</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-alignment_files/figure-html/unnamed-chunk-16-1.png" class="r-plt" alt="" width="768"></p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<span>  <span class="fu"><a href="../reference/scale_color_dMod2.html">scale_color_dMod2</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="../reference/theme_dMod2.html">theme_dMod2</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>aspect.ratio <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<p><img src="guide-alignment_files/figure-html/unnamed-chunk-15-1.png" class="r-plt" alt="" width="768"></p>
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plotAligned.html">plotAligned</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_sqrt</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="va">times</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"time [h]"</span>, y <span class="op">=</span> <span class="st">"log2(conc.) [a.u.]"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-alignment_files/figure-html/unnamed-chunk-17-1.png" class="r-plt" alt="" width="768"></p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotResiduals.html">plotResiduals</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-alignment_files/figure-html/unnamed-chunk-18-1.png" class="r-plt" alt="" width="768"></p>
+<p><img src="guide-alignment_files/figure-html/unnamed-chunk-16-1.png" class="r-plt" alt="" width="672"></p>
 </div>
 <div class="section level3">
 <h3 id="aligned-values-as-data">Aligned values as data<a class="anchor" aria-label="anchor" href="#aligned-values-as-data"></a>
 </h3>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/datalist.html">as.datalist</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
 <span><span class="co">#&gt; C1:</span></span>
 <span><span class="co">#&gt;   name time      value     sigma lloq</span></span>
@@ -479,19 +458,21 @@ drawn:</p>
 <div class="section level2">
 <h2 id="western-blot-and-targeted-mass-spectrometry">Western blot and targeted mass spectrometry<a class="anchor" aria-label="anchor" href="#western-blot-and-targeted-mass-spectrometry"></a>
 </h2>
-<p>A phosphoprotein on ten gels, five with a short course up to 4 h and
-five with a long one up to 48 h, sharing the untreated lane and 4 h, and
-by targeted mass spectrometry in nM at four time points. The background
-per gel is a normal random effect. Mass spectrometry readings are marked
-in column <code>absolute</code>, predicted by the expression
-<code>absolute</code> (by default the first biological symbol) and have
-gel <code>NA</code>; the block comes out in nM.</p>
+<p>A phosphoprotein is measured on ten gels and by targeted mass
+spectrometry in nM at four time points. Five gels cover a short course
+up to 4 h and five a long course up to 48 h; the untreated lane and 4 h
+are common to both. The background per gel is a normal random effect.
+Mass spectrometry readings are marked in the column
+<code>absolute</code>, predicted by the expression <code>absolute</code>
+(by default the first biological symbol) and have gel <code>NA</code>.
+The aligned values of the block are therefore in nM.</p>
 <div class="section level3">
 <h3 id="blot-and-mass-spectrometry-data">Blot and mass spectrometry data<a class="anchor" aria-label="anchor" href="#blot-and-mass-spectrometry-data"></a>
 </h3>
-<p>Log2 band in arbitrary units or log2 concentration in nM; gels S1 to
-S5 short, L1 to L5 long.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<p>The values are log2 band intensities in arbitrary units or log2
+concentrations in nM. Gels S1 to S5 contain the short course, gels L1 to
+L5 the long course.</p>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">6</span><span class="op">)</span></span>
 <span><span class="va">short</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span>, <span class="fl">30</span>, <span class="fl">60</span>, <span class="fl">120</span>, <span class="fl">240</span><span class="op">)</span></span>
 <span><span class="va">long</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">240</span>, <span class="fl">480</span>, <span class="fl">1440</span>, <span class="fl">2880</span><span class="op">)</span></span>
@@ -520,11 +501,12 @@ S5 short, L1 to L5 long.</p>
 <div class="section level3">
 <h3 id="blot-and-mass-spectrometry-model">Blot and mass spectrometry model<a class="anchor" aria-label="anchor" href="#blot-and-mass-spectrometry-model"></a>
 </h3>
-<p>A band reads <code>log2(2^yi + 2^(b + bj)) + sj</code>, a mass
-spectrometry reading <code>yi</code>, with absolute error per method.
-Priors: <code>omega_bj_bj</code> normal around <span class="math inline">\(\log 0.3\)</span> with standard deviation 0.3,
-<code>b</code> normal around 0 with standard deviation 2.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<p>A band is modeled as <code>log2(2^yi + 2^(b + bj)) + sj</code> and a
+mass spectrometry reading as <code>yi</code>, with an absolute error per
+method. The priors are normal, with mean <span class="math inline">\(\log 0.3\)</span> and standard deviation 0.3 for
+<code>omega_bj_bj</code>, and with mean 0 and standard deviation 2 for
+<code>b</code>.</p>
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/alignmentModel.html">alignmentModel</a></span><span class="op">(</span><span class="va">wbms</span>, model <span class="op">=</span> <span class="st">"log2(2^yi + 2^(b + bj)) + sj"</span>, errmodel <span class="op">=</span> <span class="st">"sigma"</span>,</span>
 <span>                    biological <span class="op">=</span> <span class="va">yi</span> <span class="op">~</span> <span class="va">time</span>,</span>
 <span>                    scaling    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">sj</span> <span class="op">~</span> <span class="va">gel</span>, <span class="va">b</span> <span class="op">~</span> <span class="fl">1</span>, <span class="va">bj</span> <span class="op">~</span> <span class="fl">0</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">gel</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -545,14 +527,15 @@ Priors: <code>omega_bj_bj</code> normal around <span class="math inline">\(\log 
 <div class="section level3">
 <h3 id="blot-and-mass-spectrometry-fit">Blot and mass spectrometry fit<a class="anchor" aria-label="anchor" href="#blot-and-mass-spectrometry-fit"></a>
 </h3>
-<p>Values in log2 nM, also at time points without mass spectrometry:</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<p>The aligned values are obtained in log2 nM, also at time points
+without mass spectrometry:</p>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/align.html">align</a></span><span class="op">(</span><span class="va">m</span>, fits <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">fit</span></span></code></pre></div>
 <pre><code><span><span class="co">#&gt; alignment: 52 readings, 9 biological values, 23 parameters</span></span>
 <span><span class="co">#&gt;   restricted likelihood (REML, 3 rounds): -2 log L 87.55, AIC 133.55</span></span>
 <span><span class="co">#&gt;   maximum likelihood fit, the start of REML: -2 log L 83.41</span></span></code></pre>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">a</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">aligned</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">aligned</span><span class="op">$</span><span class="va">time</span><span class="op">)</span>, <span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">a</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"time"</span>, <span class="st">"estimate"</span>, <span class="st">"se"</span><span class="op">)</span><span class="op">]</span>, nM <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">2</span><span class="op">^</span><span class="va">a</span><span class="op">$</span><span class="va">estimate</span>, <span class="fl">1</span><span class="op">)</span>, simulated <span class="op">=</span> <span class="va">conc</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">a</span><span class="op">$</span><span class="va">time</span>, <span class="va">times</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   time  estimate        se   nM simulated</span></span>
@@ -565,18 +548,18 @@ Priors: <code>omega_bj_bj</code> normal around <span class="math inline">\(\log 
 <span><span class="co">#&gt; 9  480 2.7898484 0.6140610  6.9         6</span></span>
 <span><span class="co">#&gt; 7 1440 1.4840426 0.3025079  2.8         3</span></span>
 <span><span class="co">#&gt; 8 2880 0.9797516 0.9334751  2.0         2</span></span></code></pre></div>
-<p>Background in nM and standard deviations of both methods on log2
-scale:</p>
-<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
+<p>The background in nM and the standard deviations of both methods on
+log2 scale are:</p>
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">parameters</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">2</span><span class="op">^</span><span class="va">p</span><span class="op">[[</span><span class="st">"b"</span><span class="op">]</span><span class="op">]</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 2.2</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>MS <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">p</span><span class="op">[[</span><span class="st">"sigma"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>, WB <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">p</span><span class="op">[[</span><span class="st">"sigma"</span><span class="op">]</span><span class="op">]</span> <span class="op">+</span> <span class="va">p</span><span class="op">[[</span><span class="st">"sigma_methodWB"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        MS        WB </span></span>
 <span><span class="co">#&gt; 0.5679049 0.7157826</span></span></code></pre></div>
-<p>Readings before and after alignment; absolute readings stay
-unchanged:</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<p>Readings are plotted before and after alignment; absolute readings
+remain unchanged:</p>
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">s</span> <span class="op">&lt;-</span> <span class="va">fit</span><span class="op">$</span><span class="va">scaled</span></span>
 <span><span class="va">s</span><span class="op">$</span><span class="va">gel</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">s</span><span class="op">$</span><span class="va">absolute</span>, <span class="st">"MS"</span>, <span class="va">s</span><span class="op">$</span><span class="va">gel</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">gels</span>, <span class="st">"MS"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"before: WB [a.u.]"</span>, <span class="st">"before: MS [nM]"</span>, <span class="st">"after [nM]"</span><span class="op">)</span></span>
@@ -584,28 +567,29 @@ unchanged:</p>
 <span>                         panel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">s</span><span class="op">$</span><span class="va">absolute</span>, <span class="va">panel</span><span class="op">[</span><span class="fl">2</span><span class="op">]</span>, <span class="va">panel</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>              <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">s</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gel"</span>, <span class="st">"method"</span>, <span class="st">"time"</span><span class="op">)</span><span class="op">]</span>, reading <span class="op">=</span> <span class="va">s</span><span class="op">$</span><span class="va">scaled</span>, panel <span class="op">=</span> <span class="va">panel</span><span class="op">[</span><span class="fl">3</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">both</span><span class="op">$</span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">both</span><span class="op">$</span><span class="va">panel</span>, <span class="va">panel</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">both</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite</a></span><span class="op">(</span><span class="va">both</span><span class="op">$</span><span class="va">reading</span><span class="op">)</span>, <span class="op">]</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">time</span><span class="op">)</span>, <span class="va">reading</span>, color <span class="op">=</span> <span class="va">gel</span>, shape <span class="op">=</span> <span class="va">method</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span> <span class="va">panel</span>, scales <span class="op">=</span> <span class="st">"free_y"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guides.html" class="external-link">guides</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_axis.html" class="external-link">guide_axis</a></span><span class="op">(</span>angle <span class="op">=</span> <span class="fl">45</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"time [min]"</span>, y <span class="op">=</span> <span class="st">"log2(conc.)"</span>, color <span class="op">=</span> <span class="st">"gel"</span>, shape <span class="op">=</span> <span class="st">"method"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/scale_color_dMod2.html">scale_color_dMod2</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"dMod"</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="../reference/theme_dMod2.html">theme_dMod2</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-alignment_files/figure-html/unnamed-chunk-24-1.png" class="r-plt" alt="" width="768"></p>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<span>  <span class="fu"><a href="../reference/scale_color_dMod2.html">scale_color_dMod2</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"dMod"</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="../reference/theme_dMod2.html">theme_dMod2</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span>, aspect.ratio <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<p><img src="guide-alignment_files/figure-html/unnamed-chunk-22-1.png" class="r-plt" alt="" width="768"></p>
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plotAligned.html">plotAligned</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_sqrt</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="va">times</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guides.html" class="external-link">guides</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_axis.html" class="external-link">guide_axis</a></span><span class="op">(</span>angle <span class="op">=</span> <span class="fl">45</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"time [min]"</span>, y <span class="op">=</span> <span class="st">"log2(conc.) [nM]"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-alignment_files/figure-html/unnamed-chunk-25-1.png" class="r-plt" alt="" width="768"></p>
-<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
+<p><img src="guide-alignment_files/figure-html/unnamed-chunk-23-1.png" class="r-plt" alt="" width="672">
+The standardized residuals are plotted against the prediction:</p>
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plotResiduals.html">plotResiduals</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-alignment_files/figure-html/unnamed-chunk-26-1.png" class="r-plt" alt="" width="768"></p>
+<p><img src="guide-alignment_files/figure-html/unnamed-chunk-24-1.png" class="r-plt" alt="" width="672"></p>
 </div>
 <div class="section level3">
 <h3 id="random-background">Random background<a class="anchor" aria-label="anchor" href="#random-background"></a>
 </h3>
-<p>Standard deviation of the log2 background between gels, and per gel
-the <a href="methods-sparsity-priors.html#def-mode">mode</a> with <a href="methods-nlme.html#def-conditional-standard-error">conditional
+<p>The fit contains the standard deviation of the log2 background
+between gels and, per gel, the <a href="methods-sparsity-priors.html#def-mode">mode</a> with <a href="methods-nlme.html#def-conditional-standard-error">conditional
 standard error</a>:</p>
-<div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span><span class="op">$</span><span class="va">omega</span></span>
 <span><span class="co">#&gt;     type eta1 eta2  estimate         se</span></span>
 <span><span class="co">#&gt; row   sd   bj   bj 0.2988148 0.08553806</span></span>
@@ -621,23 +605,17 @@ standard error</a>:</p>
 <span><span class="co">#&gt; 8     L3  bj eta_bj_L3  0.004758834 0.2810873</span></span>
 <span><span class="co">#&gt; 9     L4  bj eta_bj_L4  0.026913625 0.2755418</span></span>
 <span><span class="co">#&gt; 10    L5  bj eta_bj_L5 -0.039047130 0.2856489</span></span></code></pre></div>
-<p>Shrinkage <span class="math inline">\(1 -
-\operatorname{SD}(\text{modes}) / \omega\)</span>; aligned values,
+<p>The shrinkage is defined as <span class="math inline">\(1 -
+\operatorname{SD}(\text{modes}) / \omega\)</span>. The aligned values,
 <code>b</code> and <span class="math inline">\(\omega\)</span> do not
 depend on the modes.</p>
-<div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span><span class="op">$</span><span class="va">fit</span><span class="op">$</span><span class="va">shrinkage</span></span>
 <span><span class="co">#&gt; eta_bj </span></span>
 <span><span class="co">#&gt; 0.8728</span></span></code></pre></div>
-<p>Conditional draws from the <a href="methods-nlme.html#def-posterior">posterior</a> against the
-estimated normal:</p>
-<div class="sourceCode" id="cb38"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotRandomEffects.html">plotRandomEffects</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-alignment_files/figure-html/unnamed-chunk-29-1.png" class="r-plt" alt="" width="768"></p>
-<p>Individual (IPRED) and population prediction (PRED), as in <a href="guide-nlme.html#model-diagnostics">Model diagnostics</a>:</p>
-<div class="sourceCode" id="cb39"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">fit</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"right"</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>color <span class="op">=</span> <span class="st">"gel"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="guide-alignment_files/figure-html/unnamed-chunk-30-1.png" class="r-plt" alt="" width="768"></p>
+<p><code>fit$fit</code> is the <code><a href="../reference/em.html">em()</a></code> fit, to which the plots
+of <a href="guide-nlme.html#model-diagnostics">Model diagnostics</a> can
+be applied.</p>
 <p>Reference: <code><a href="../reference/alignmentModel.html">alignmentModel()</a></code>, <code><a href="../reference/align.html">align()</a></code>,
 <code><a href="../reference/plotAligned.html">plotAligned()</a></code>, <code><a href="../reference/plotResiduals.html">plotResiduals()</a></code>,
 <code><a href="../reference/plotRandomEffects.html">plotRandomEffects()</a></code></p>

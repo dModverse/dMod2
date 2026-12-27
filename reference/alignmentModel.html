@@ -5,63 +5,59 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Alignment model of replicate measurements — alignmentModel"><meta name="description" content="Builds the model of an alignment: readings of several experiments (gels,
-plates, runs) that measure the same biological values up to experiment
-specific factors, written as a free expression per reading as in blotIt.
-align() fits it.
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><script src="../extra.js"></script><meta property="og:title" content="Alignment model of replicate measurements — alignmentModel"><meta name="description" content="Defines the model for the alignment of readings of several experiments (gels,
+plates, runs) that measure the same biological values up to experiment-specific
+factors. As in blotIt, the prediction of a reading is a user-defined
+expression. The model is fitted by align().
 Every symbol of the expressions is a linear predictor over the columns of
 data, set by the formulas of the roles in the coding of
 stats::model.matrix() with treatment contrasts, as in insert() with
-effect formulas: yi ~ target * time gives one value per combination of
-target and time, sj ~ gel + target additive effects. A column gives one
-level per value, numeric or not; I(dose) enters a numeric column as a
-covariate with one slope. Random terms, (1 | gel), (1 + dose | p | gel)
-and gr(gel, dist = spikeSlab()), add random effects per group as in
-randomEffects(). trafo sets the scale of a symbol, &quot;sj &amp;lt;- 10^sj&quot;: the
-predictor is then on the log10 scale.
-Values and scales share a common factor. As in blotIt, the experiments that
-share biological values form blocks, and in each block the mean of the
-predictors of the first biological symbol over the values of that symbol is
-held at 0, by a
-residual of weight 1000: the geometric mean of the values is 1 for
-&quot;yi &amp;lt;- exp(yi)&quot; or &quot;yi &amp;lt;- 2^yi&quot;, the mean of a symbol without trafo,
-a log scale or an offset, is 0.
-Absolute readings, on the scale the values are wanted on, such as
-concentrations in nM by targeted mass spectrometry, are marked in a logical
-column absolute. Their prediction is the expression absolute in the
-biological symbols and data columns, so they depend on no scaling
-parameter; the scaling formulas are coded over the other readings, and
-their columns may be NA in absolute rows. A block that holds absolute
-readings is not normalized: the values in it and the experiments connected to
-them come out in the units of absolute."><meta property="og:description" content="Builds the model of an alignment: readings of several experiments (gels,
-plates, runs) that measure the same biological values up to experiment
-specific factors, written as a free expression per reading as in blotIt.
-align() fits it.
+effect formulas: yi ~ target * time yields one value per combination of
+target and time, sj ~ gel + target additive effects. Every distinct value of
+a column, numeric or not, defines one level; I(dose) enters a numeric column
+as a covariate with one slope. Random terms, (1 | gel),
+(1 + dose | p | gel) and gr(gel, dist = spikeSlab()), add random effects
+per group as in randomEffects(). trafo defines the scale of a symbol: with
+&quot;sj &amp;lt;- 10^sj&quot; the predictor is on the log10 scale.
+Values and scales are determined only up to a common factor. As in blotIt, the
+experiments that share biological values form blocks, and in each block the
+mean of the predictors of the first biological symbol over the values of that
+symbol is constrained to 0 by a residual of weight 1000: the geometric mean of
+the values is 1 for &quot;yi &amp;lt;- exp(yi)&quot; or &quot;yi &amp;lt;- 2^yi&quot;, the mean of a symbol
+without trafo, a log scale or an offset, is 0.
+Absolute readings, on the target scale of the values, such as concentrations in
+nM by targeted mass spectrometry, are marked in a logical column absolute.
+Their prediction is the expression absolute in the biological symbols and
+data columns, so it does not depend on scaling parameters; the scaling formulas
+are coded over the other readings, and their columns may be NA in absolute
+rows. A block that holds absolute readings is not normalized: the values in it
+and the experiments connected to them are obtained in the units of absolute."><meta property="og:description" content="Defines the model for the alignment of readings of several experiments (gels,
+plates, runs) that measure the same biological values up to experiment-specific
+factors. As in blotIt, the prediction of a reading is a user-defined
+expression. The model is fitted by align().
 Every symbol of the expressions is a linear predictor over the columns of
 data, set by the formulas of the roles in the coding of
 stats::model.matrix() with treatment contrasts, as in insert() with
-effect formulas: yi ~ target * time gives one value per combination of
-target and time, sj ~ gel + target additive effects. A column gives one
-level per value, numeric or not; I(dose) enters a numeric column as a
-covariate with one slope. Random terms, (1 | gel), (1 + dose | p | gel)
-and gr(gel, dist = spikeSlab()), add random effects per group as in
-randomEffects(). trafo sets the scale of a symbol, &quot;sj &amp;lt;- 10^sj&quot;: the
-predictor is then on the log10 scale.
-Values and scales share a common factor. As in blotIt, the experiments that
-share biological values form blocks, and in each block the mean of the
-predictors of the first biological symbol over the values of that symbol is
-held at 0, by a
-residual of weight 1000: the geometric mean of the values is 1 for
-&quot;yi &amp;lt;- exp(yi)&quot; or &quot;yi &amp;lt;- 2^yi&quot;, the mean of a symbol without trafo,
-a log scale or an offset, is 0.
-Absolute readings, on the scale the values are wanted on, such as
-concentrations in nM by targeted mass spectrometry, are marked in a logical
-column absolute. Their prediction is the expression absolute in the
-biological symbols and data columns, so they depend on no scaling
-parameter; the scaling formulas are coded over the other readings, and
-their columns may be NA in absolute rows. A block that holds absolute
-readings is not normalized: the values in it and the experiments connected to
-them come out in the units of absolute."></head><body>
+effect formulas: yi ~ target * time yields one value per combination of
+target and time, sj ~ gel + target additive effects. Every distinct value of
+a column, numeric or not, defines one level; I(dose) enters a numeric column
+as a covariate with one slope. Random terms, (1 | gel),
+(1 + dose | p | gel) and gr(gel, dist = spikeSlab()), add random effects
+per group as in randomEffects(). trafo defines the scale of a symbol: with
+&quot;sj &amp;lt;- 10^sj&quot; the predictor is on the log10 scale.
+Values and scales are determined only up to a common factor. As in blotIt, the
+experiments that share biological values form blocks, and in each block the
+mean of the predictors of the first biological symbol over the values of that
+symbol is constrained to 0 by a residual of weight 1000: the geometric mean of
+the values is 1 for &quot;yi &amp;lt;- exp(yi)&quot; or &quot;yi &amp;lt;- 2^yi&quot;, the mean of a symbol
+without trafo, a log scale or an offset, is 0.
+Absolute readings, on the target scale of the values, such as concentrations in
+nM by targeted mass spectrometry, are marked in a logical column absolute.
+Their prediction is the expression absolute in the biological symbols and
+data columns, so it does not depend on scaling parameters; the scaling formulas
+are coded over the other readings, and their columns may be NA in absolute
+rows. A block that holds absolute readings is not normalized: the values in it
+and the experiments connected to them are obtained in the units of absolute."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -69,7 +65,7 @@ them come out in the units of absolute."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -77,8 +73,7 @@ them come out in the units of absolute."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -112,19 +107,6 @@ them come out in the units of absolute."></head><body>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -145,35 +127,33 @@ them come out in the units of absolute."></head><body>
     </div>
 
     <div class="ref-description section level2">
-    <p>Builds the model of an alignment: readings of several experiments (gels,
-plates, runs) that measure the same biological values up to experiment
-specific factors, written as a free expression per reading as in blotIt.
-<code><a href="align.html">align()</a></code> fits it.</p>
+    <p>Defines the model for the alignment of readings of several experiments (gels,
+plates, runs) that measure the same biological values up to experiment-specific
+factors. As in blotIt, the prediction of a reading is a user-defined
+expression. The model is fitted by <code><a href="align.html">align()</a></code>.</p>
 <p>Every symbol of the expressions is a linear predictor over the columns of
 <code>data</code>, set by the formulas of the roles in the coding of
 <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">stats::model.matrix()</a></code> with treatment contrasts, as in <code><a href="define.html">insert()</a></code> with
-effect formulas: <code>yi ~ target * time</code> gives one value per combination of
-target and time, <code>sj ~ gel + target</code> additive effects. A column gives one
-level per value, numeric or not; <code>I(dose)</code> enters a numeric column as a
-covariate with one slope. Random terms, <code>(1 | gel)</code>, <code>(1 + dose | p | gel)</code>
-and <code>gr(gel, dist = spikeSlab())</code>, add random effects per group as in
-<code><a href="randomEffects.html">randomEffects()</a></code>. <code>trafo</code> sets the scale of a symbol, <code>"sj &lt;- 10^sj"</code>: the
-predictor is then on the log10 scale.</p>
-<p>Values and scales share a common factor. As in blotIt, the experiments that
-share biological values form blocks, and in each block the mean of the
-predictors of the first biological symbol over the values of that symbol is
-held at 0, by a
-residual of weight 1000: the geometric mean of the values is 1 for
-<code>"yi &lt;- exp(yi)"</code> or <code>"yi &lt;- 2^yi"</code>, the mean of a symbol without <code>trafo</code>,
-a log scale or an offset, is 0.</p>
-<p>Absolute readings, on the scale the values are wanted on, such as
-concentrations in nM by targeted mass spectrometry, are marked in a logical
-column <code>absolute</code>. Their prediction is the expression <code>absolute</code> in the
-biological symbols and data columns, so they depend on no scaling
-parameter; the scaling formulas are coded over the other readings, and
-their columns may be <code>NA</code> in absolute rows. A block that holds absolute
-readings is not normalized: the values in it and the experiments connected to
-them come out in the units of <code>absolute</code>.</p>
+effect formulas: <code>yi ~ target * time</code> yields one value per combination of
+target and time, <code>sj ~ gel + target</code> additive effects. Every distinct value of
+a column, numeric or not, defines one level; <code>I(dose)</code> enters a numeric column
+as a covariate with one slope. Random terms, <code>(1 | gel)</code>,
+<code>(1 + dose | p | gel)</code> and <code>gr(gel, dist = spikeSlab())</code>, add random effects
+per group as in <code><a href="randomEffects.html">randomEffects()</a></code>. <code>trafo</code> defines the scale of a symbol: with
+<code>"sj &lt;- 10^sj"</code> the predictor is on the log10 scale.</p>
+<p>Values and scales are determined only up to a common factor. As in blotIt, the
+experiments that share biological values form blocks, and in each block the
+mean of the predictors of the first biological symbol over the values of that
+symbol is constrained to 0 by a residual of weight 1000: the geometric mean of
+the values is 1 for <code>"yi &lt;- exp(yi)"</code> or <code>"yi &lt;- 2^yi"</code>, the mean of a symbol
+without <code>trafo</code>, a log scale or an offset, is 0.</p>
+<p>Absolute readings, on the target scale of the values, such as concentrations in
+nM by targeted mass spectrometry, are marked in a logical column <code>absolute</code>.
+Their prediction is the expression <code>absolute</code> in the biological symbols and
+data columns, so it does not depend on scaling parameters; the scaling formulas
+are coded over the other readings, and their columns may be <code>NA</code> in absolute
+rows. A block that holds absolute readings is not normalized: the values in it
+and the experiments connected to them are obtained in the units of <code>absolute</code>.</p>
     </div>
 
     <div class="section level2">
@@ -206,8 +186,8 @@ them come out in the units of <code>absolute</code>.</p>
 named in the formulas and expressions. An optional column <code>lloq</code> holds the
 lower limit of quantification of each reading (<code>NA</code> for none); a reading
 with a limit and <code>value &lt;= lloq</code> or <code>value</code> <code>NA</code> is censored (M3). A
-reading without a limit whose value is not finite is dropped with a
-warning. An optional logical column <code>absolute</code> marks the absolute readings.</p></dd>
+reading without a limit whose value is not finite is removed with a warning.
+An optional logical column <code>absolute</code> marks the absolute readings.</p></dd>
 
 
 <dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
@@ -226,36 +206,35 @@ the prediction of the reading, e.g. <code>"sqrt(sigmaA^2 + (sigmaR * prediction)
 <dd><p>Formulas, or lists of formulas, with one or
 more symbols on the left, <code>sj + bj ~ gel</code>, and their predictor on the
 right; all three are required, <code>error = NULL</code> for an error model without
-symbols, a known standard deviation. <code>biological</code> names the values that
-are reported. Random terms group by a column or a combination of
-columns, <code>(1 | gel:lane)</code>; terms of several groupings, nested or crossed,
-are normal and integrated per connected component, see <code><a href="em.html">em()</a></code>.</p></dd>
+symbols, a known standard deviation. <code>biological</code> defines the reported
+values. Random terms group by a column or a combination of columns,
+<code>(1 | gel:lane)</code>; terms of several groupings, nested or crossed, are normal
+and integrated per connected component, see <code><a href="em.html">em()</a></code>.</p></dd>
 
 
 <dt id="arg-absolute">absolute<a class="anchor" aria-label="anchor" href="#arg-absolute"></a></dt>
 <dd><p>Expression of the prediction of an absolute reading in the
-biological symbols, on the scale their <code>trafo</code> gives them, and data
-columns, e.g. <code>"yi + log2(1000)"</code> for readings in pM of values in nM.
-<code>NULL</code> (default) is the first biological symbol. A scaling symbol in it
-is an error.</p></dd>
+biological symbols, on the scale defined by their <code>trafo</code>, and data columns,
+e.g. <code>"yi + log2(1000)"</code> for readings in pM of values in nM. <code>NULL</code> (default)
+is the first biological symbol. A scaling symbol in it is an error.</p></dd>
 
 
 <dt id="arg-trafo">trafo<a class="anchor" aria-label="anchor" href="#arg-trafo"></a></dt>
 <dd><p>Character vector of <code>"symbol &lt;- expression"</code>, the scale of a
-symbol in the predictor of that symbol, e.g. <code>c("yi &lt;- 10^yi", "sj &lt;- 10^sj")</code>. Symbols
-not named are their predictor.</p></dd>
+symbol in the predictor of that symbol, e.g.
+<code>c("yi &lt;- 10^yi", "sj &lt;- 10^sj")</code>. Symbols not named are equal to their
+predictor.</p></dd>
 
 
 <dt id="arg-technical">technical<a class="anchor" aria-label="anchor" href="#arg-technical"></a></dt>
-<dd><p>Names of the columns of <code>data</code> that tell technical
-replicates apart, such as the lanes of one sample on a gel. Readings that
-agree in all other columns but <code>value</code> and <code>lloq</code> are one sample and are
-replaced by their mean before the alignment. The mean is geometric,
-taken on the log scale, for an error model in <code>prediction</code> (relative
-errors), and arithmetic otherwise, as for readings already on a log
-scale. A sample with censored readings
-is censored at the mean of the sample readings with the limits in place of the
-censored ones. <code>NULL</code> (default): every reading is a sample.</p></dd>
+<dd><p>Names of the columns of <code>data</code> that distinguish technical
+replicates, such as the lanes of one sample on a gel. Readings that agree in
+all other columns but <code>value</code> and <code>lloq</code> are one sample and are replaced by
+their mean before the alignment. The mean is geometric, taken on the log
+scale, for an error model in <code>prediction</code> (relative errors), and arithmetic
+otherwise, as for readings already on a log scale. A sample with censored
+readings is censored at the mean of the sample readings with the limits in
+place of the censored ones. <code>NULL</code> (default): every reading is a sample.</p></dd>
 
 
 <dt id="arg-distribution">distribution<a class="anchor" aria-label="anchor" href="#arg-distribution"></a></dt>

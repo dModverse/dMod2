@@ -1,10 +1,9 @@
 # List, Get and Set Controls
 
-Reads and changes the settings an object of class `objfn`, `parfn`,
-`prdfn` or `obsfn` was built with. `controls(x)` lists the available
-controls; with `name`, the value of that control is returned or
-replaced. Elements of a list or data frame value can be changed with `$`
-or `[]`.
+Returns or changes the settings of an object of class `objfn`, `parfn`,
+`prdfn` or `obsfn`. `controls(x)` lists the available controls; with
+`name`, the value of that control is returned or replaced. Elements of a
+list or data frame value can be changed with `$` or `[]`.
 
 ## Usage
 
@@ -53,32 +52,32 @@ controls(x, condition = NULL, name, ...) <- value
 For an `fn`, `controls(x)` prints the available controls and returns
 them invisibly, a list with one entry per function; for an `objfn`, it
 returns their names. With `name`, the value of the control, or `NULL` if
-no function holds it. The setter returns `x`.
+no function has it. The setter returns `x`.
 
 ## Details
 
-A control belongs to the function built with it and is shared by every
-sum or composition that contains this function. Changing it on one of
-them changes it for all of them.
+A control is a property of the function built with it and is shared by
+all sums and compositions that contain this function. A change in one of
+them applies to all of them.
 
-On an `fn`, the lookup covers the functions `x` is made of, e.g. the
-factors of `g * x * p`. `condition` restricts it to the functions
-defined for that condition; a function built without a condition counts
-for every condition. With `condition = NULL`, the getter returns the
-value of the first function that holds the control and the setter
-changes every function that holds it. On an `objfn`, including sums,
-scaled objectives and objectives composed with a parameter
-transformation, the lookup covers the objective terms and the functions
-they evaluate: the prediction and error model given to
+For an `fn`, the lookup covers the functions `x` is composed of, e.g.
+the factors of `g * x * p`. `condition` restricts it to the functions
+defined for that condition; a function built without a condition applies
+to every condition. With `condition = NULL`, the getter returns the
+value of the first function that has the control and the setter changes
+every function that has it. For an `objfn`, including sums, scaled
+objectives and objectives composed with a parameter transformation, the
+lookup covers the objective terms and the functions they evaluate: the
+prediction and error model given to
 [`normL2()`](https://dmodverse.github.io/dMod2/reference/normL2.md) and
 the parameter transformation of an `objfn * parfn`. The solver
-tolerances of an objective can so be changed without the prediction
-function it was built from. A control of the objective term itself is
-found first. Setting a control that no function holds is an error, as is
-an unknown condition.
+tolerances of an objective can thus be changed without access to the
+prediction function it was built from. A control of the objective term
+itself takes precedence. Setting a control that no function has is an
+error, as is an unknown condition.
 
 The second positional argument is `name` for an `objfn` and `condition`
-for an `fn`; name both arguments to avoid confusion.
+for an `fn`; passing both arguments by name avoids ambiguity.
 
 ## See also
 

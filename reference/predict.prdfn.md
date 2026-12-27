@@ -17,7 +17,8 @@ predict(object, ..., times, pars, data = NULL)
 
 - ...:
 
-  further arguments going to the prediction function, e.g. `conditions`.
+  further arguments passed to the prediction function, e.g.
+  `conditions`.
 
 - times:
 

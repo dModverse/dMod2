@@ -14,20 +14,21 @@ Hessians](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.md).
 [`Y()`](https://dmodverse.github.io/dMod2/reference/Y.md),
 [`P()`](https://dmodverse.github.io/dMod2/reference/P.md) and
 [`Pimpl()`](https://dmodverse.github.io/dMod2/reference/Pimpl.md)
-selects the derivatives a function object is built with: `"forward"`,
-`"reverse"`, `"forward-forward"`, `"forward-reverse"`, or `"none"`. The
-arguments `deriv`, `deriv2` and `sweep` of a call select what the call
-computes; a call that asks for a derivative not built is an error.
+determines the derivatives for which a function object is built:
+`"forward"`, `"reverse"`, `"forward-forward"`, `"forward-reverse"`, or
+`"none"`. The arguments `deriv`, `deriv2` and `sweep` of a call select
+the derivatives that are computed in the call. A request for a
+derivative that was not built results in an error.
 
 ## Forward sensitivities
 
-The default, `derivMode = "forward"`:
+The default is `derivMode = "forward"`:
 [`Xs()`](https://dmodverse.github.io/dMod2/reference/Xs.md) integrates
-\\\partial x / \partial \theta\\ with the states, the objective returns
-gradient and [Gauss-Newton
+\\\partial x / \partial \theta\\ together with the states, and the
+objective returns the gradient and the [Gauss-Newton
 Hessian](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#gauss-newton-with-an-error-model).
-`sensErrCon` in `optionsSens` sets whether sensitivities enter the error
-test (default `TRUE`).
+`sensErrCon` in `optionsSens` determines whether the sensitivities are
+included in the error test (default `TRUE`).
 
 ## Forward over forward
 
@@ -39,26 +40,28 @@ test (default `TRUE`).
 second-order sensitivities, and a call with `deriv2 = TRUE` returns the
 [exact
 Hessian](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#forward-over-forward)
-from them. The equation count grows with the square of the parameters
-(guide model: 63); it suits small models such as those of [Nonlinear
-mixed-effects
+from them. The number of equations increases quadratically with the
+number of parameters (guide model: 63). The method is therefore suited
+to small models such as those of [Nonlinear mixed-effects
 models](https://dmodverse.github.io/dMod2/articles/guide-nlme.md).
 
 ## Reverse sweep
 
 One backward sweep of the
 [adjoint](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#def-adjoint)
-system gives the gradient at a cost independent of the parameter count
-([Methods \> Reverse
+system yields the gradient at a computational cost independent of the
+number of parameters ([Methods \> Reverse
 sweep](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#reverse-sweep)).
-Build with `derivMode = c("forward", "reverse")`
-([`Pimpl()`](https://dmodverse.github.io/dMod2/reference/Pimpl.md)
-passes the sweep through the [Jacobian of the
-root](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#derivatives-of-the-root)),
-call with `sweep = "reverse"`. Both passes solve with `options` alone;
-solves with sensitivities use `optionsSens` merged over `options`. In
+The function objects are built with
+`derivMode = c("forward", "reverse")` and called with
+`sweep = "reverse"`.
+[`Pimpl()`](https://dmodverse.github.io/dMod2/reference/Pimpl.md)
+propagates the sweep through the [Jacobian of the
+root](https://dmodverse.github.io/dMod2/articles/methods-steady-states.html#derivatives-of-the-root).
+Both passes use only the solver settings in `options`, whereas solves
+with sensitivities use `optionsSens` merged over `options`. In
 [`trust()`](https://dmodverse.github.io/dMod2/reference/trust.md) the
-sweep is set per
+sweep is specified per
 [phase](https://dmodverse.github.io/dMod2/articles/methods-trust.html#hessian-phases):
 
 ``` r
@@ -69,17 +72,16 @@ fit <- trust(obj, start,
 fit$phaseSweep
 ```
 
-Without `sweep`, `"bfgs"` and `"sr1"` (quasi-Newton updates) phases
-sweep backwards if the objective allows it. Gauss-Newton needs forward
-sensitivities: a `"gn"` phase with `sweep = "reverse"` is an error.
-`"exact"` with `sweep = "reverse"` and `deriv2 = TRUE` uses forward over
-reverse.
+If `sweep` is not specified, `"bfgs"` and `"sr1"` (quasi-Newton updates)
+phases use the reverse sweep whenever the objective supports it.
+Gauss-Newton requires forward sensitivities: a `"gn"` phase with
+`sweep = "reverse"` results in an error. `"exact"` with
+`sweep = "reverse"` and `deriv2 = TRUE` uses forward over reverse.
 
-The backward sweep follows the step grid of the [value
-pass](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#def-value-pass)
-by default; on the cppDE backend `optionsReverse` of
-[`Xs()`](https://dmodverse.github.io/dMod2/reference/Xs.md) sets the
-accuracy, see
+By default, the backward sweep uses the step grid of the [value
+pass](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#def-value-pass).
+On the cppDE backend the accuracy is controlled by `optionsReverse` of
+[`Xs()`](https://dmodverse.github.io/dMod2/reference/Xs.md), see
 [`cppDE::adjointControl()`](https://dmodverse.github.io/cppDE/reference/adjointControl.html):
 
 ``` r
@@ -91,24 +93,26 @@ controls(x, name = "optionsReverse") <- list(refine = FALSE)   # the grid of the
 
 | entry | controls |
 |----|----|
-| `refine` | `TRUE`: each sweep step passes the error test of the solve, else is redone in substeps |
+| `refine` | `TRUE`: each sweep step must satisfy the error test of the solve, otherwise it is repeated in substeps |
 | `gradtol` | absolute tolerance for the share of each step in the gradient |
 
-Under `refine`, value and `chi2` include the change to the refined
-trajectory, attribute `correction` ([Methods \> Accuracy of a reverse
+With `refine`, the value and `chi2` include the change to the refined
+trajectory. This change is returned in the attribute `correction`
+([Methods \> Accuracy of a reverse
 gradient](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#accuracy-of-a-reverse-gradient)).
 
 ## Forward over reverse
 
-The exact Hessian without second-order sensitivities, one column per
-parameter ([Methods \> Forward over
+Forward over reverse computes the exact Hessian without second-order
+sensitivities, one column per parameter ([Methods \> Forward over
 reverse](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#forward-over-reverse)).
-Build with `derivMode = c("forward", "reverse", "forward-reverse")`,
-call with `sweep = "reverse", deriv2 = TRUE`.
+The function objects are built with
+`derivMode = c("forward", "reverse", "forward-reverse")` and called with
+`sweep = "reverse", deriv2 = TRUE`.
 [FOCEI](https://dmodverse.github.io/dMod2/articles/methods-nlme.html#def-focei)
 in [Nonlinear mixed-effects
 models](https://dmodverse.github.io/dMod2/articles/guide-nlme.md) uses
-it for [directional second
+this method for [directional second
 derivatives](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.html#second-derivatives-along-directions).
 
 ## ODE backends
@@ -121,7 +125,7 @@ derivatives](https://dmodverse.github.io/dMod2/articles/methods-sensitivities.ht
 | `"Sundials"` | CVODES, [`cppDE::cvode()`](https://dmodverse.github.io/cppDE/reference/cvode.html) | CVODES | no | CVODES ASA | no | first-order derivatives |
 | `"deSolve"` | `lsodes`, cOde | sens. equations | no | no | no | dMod models |
 
-cppDE on
+The cppDE documentation describes
 [stepping](https://dmodverse.github.io/cppDE/articles/methods-stepping.html),
 [CVODES](https://dmodverse.github.io/cppDE/articles/methods-cvode.html)
 and
@@ -134,7 +138,7 @@ against CVODES.
 models](https://dmodverse.github.io/dMod2/articles/guide-model.md) at
 the best fit of
 [Optimization](https://dmodverse.github.io/dMod2/articles/guide-optimization.md);
-the results are loaded from `results/sensitivities.rds`.
+the results are loaded from `Results/sensitivities.rds`.
 
 ``` r
 
@@ -156,7 +160,7 @@ objR <- normL2(data, gR * xR * pSSR * pR, eR) + constraintL2(mu, sigma = sigma) 
 
 ``` r
 
-s <- readRDS("results/sensitivities.rds")
+s <- readRDS("Results/sensitivities.rds")
 ```
 
 Relative difference of reverse and forward gradient:
@@ -164,7 +168,7 @@ Relative difference of reverse and forward gradient:
 ``` r
 
 # the data term, whose gradient the prior balances at the optimum, so that it does not vanish
-best <- as.parvec(readRDS("results/fits.rds"))
+best <- as.parvec(readRDS("Results/fits.rds"))
 dataTerm <- normL2(data, gR * xR * pSSR * pR, eR)
 forward <- dataTerm(best, fixed = gauge, sweep = "forward")
 reverse <- dataTerm(best, fixed = gauge, sweep = "reverse")
@@ -202,8 +206,8 @@ s$timing
 #>           0.007           0.185           0.024           1.014
 ```
 
-Forward over reverse costs about 5.5 forward gradients; forward over
-forward, once:
+The cost of forward over reverse corresponds to about 5.5 forward
+gradients. Forward over forward, evaluated once:
 
 ``` r
 
@@ -223,9 +227,9 @@ c(seconds = s$forwardForward, s$memory)
 #>     16.0610000      0.6090393      0.7765503
 ```
 
-It takes 16 times as long as forward over reverse and raises the peak
-memory of the process from 0.6 to 0.8 GB. Relative difference of the two
-Hessians:
+Forward over forward requires 16 times the computation time of forward
+over reverse and raises the peak memory of the process from 0.6 to 0.8
+GB. Relative difference of the two Hessians:
 
 ``` r
 

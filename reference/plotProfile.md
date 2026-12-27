@@ -54,17 +54,17 @@ plotProfile(profs, ...)
 
 - ncol:
 
-  Number of columns of the plot grid. `NULL` (default) lets
-  [`ggplot2::facet_wrap()`](https://ggplot2.tidyverse.org/reference/facet_wrap.html)
-  choose.
+  Number of columns of the plot grid. `NULL` (default) leaves the choice
+  to
+  [`ggplot2::facet_wrap()`](https://ggplot2.tidyverse.org/reference/facet_wrap.html).
 
 - threshold:
 
   Numeric, the horizontal lines and y-axis breaks above the optimum,
   which is always drawn. Defaults to the chi-square thresholds for 68%,
-  90% and 95%. Names are used as axis labels. Pass the value of
-  [`profileThreshold()`](https://dmodverse.github.io/dMod2/reference/profileThreshold.md)
-  to match
+  90% and 95%. Names are used as axis labels. With the value of
+  [`profileThreshold()`](https://dmodverse.github.io/dMod2/reference/profileThreshold.md),
+  the lines match
   [`confint.parframe()`](https://dmodverse.github.io/dMod2/reference/confint.parframe.md).
 
 ## Value

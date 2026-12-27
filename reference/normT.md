@@ -2,11 +2,11 @@
 
 Builds the objective of a fit whose residuals follow a Student-t
 distribution with `df` degrees of freedom and scale given by the error
-model or the data's `sigma`: the `-2 log` likelihood of the data, summed
-over the conditions. The tails are heavier than those of
-[`normL2()`](https://dmodverse.github.io/dMod2/reference/normL2.md), so
-single outliers move the fit less; the limit of large `df` is
-[`normL2()`](https://dmodverse.github.io/dMod2/reference/normL2.md).
+model or the `sigma` of the data: the `-2 log` likelihood of the data,
+summed over the conditions. The tails are heavier than those of
+[`normL2()`](https://dmodverse.github.io/dMod2/reference/normL2.md),
+which reduces the influence of single outliers; the limit of large `df`
+is [`normL2()`](https://dmodverse.github.io/dMod2/reference/normL2.md).
 
 ## Usage
 
@@ -49,22 +49,22 @@ normT(
 
   Optional time points at which the prediction is evaluated in addition
   to the data times: a numeric vector for all conditions, which then
-  share one grid, or a list named by condition, which gives each
-  condition a separate grid. The prediction of a condition starts at the
-  first time of the grid, where the initial values take effect, so a
-  single time per condition sets the start of that condition. A model
-  built with `odemodel(..., includeTimeZero = TRUE)`, the default, has 0
-  in every grid and so starts at 0 at the latest. Fixed-time events
-  before the start do not fire. Event times should be included if the
-  model uses events.
+  share one grid, or a list named by condition, which defines a separate
+  grid per condition. The prediction of a condition starts at the first
+  time of the grid, where the initial values apply, so a single time per
+  condition sets the start of that condition. A model built with
+  `odemodel(..., includeTimeZero = TRUE)`, the default, includes 0 in
+  every grid and thus starts at 0 at the latest. Fixed-time events
+  before the start are not executed. Event times should be included if
+  the model uses events.
 
 - attrName:
 
   Character string. The objective value is additionally returned as an
-  attribute of this name, and the sum of squares behind it under `chi2`.
-  Adding objectives pools the terms sharing an `attrName`, so `chi2`
-  stays one number; where two `attrName`s meet it splits into
-  `chi2_<attrName>` per contribution.
+  attribute of this name, and the corresponding sum of squares as
+  `chi2`. In a sum of objectives the terms with the same `attrName` are
+  pooled into a single `chi2`; with different `attrName`s one
+  `chi2_<attrName>` is returned per contribution.
 
 - optBLOQ:
 

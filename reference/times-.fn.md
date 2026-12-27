@@ -29,9 +29,10 @@ and `prdfn * parfn` a `prdfn`, `parfn * parfn` a `parfn` and
 
 ## Details
 
-A function defined for one condition combines only with one for the same
-condition or for no specific condition (`conditions = NULL`); with one
-for another condition or for several conditions it is an error.
+A function defined for one condition can be concatenated only with a
+function for the same condition or for no specific condition
+(`conditions = NULL`); a function for another condition or for several
+conditions is an error.
 
 ## See also
 
@@ -49,7 +50,7 @@ x <- Xd(grid)
 ## An observation function
 g <- Y(c(Aobs = "s*A"), states = "A", parameters = "s",
        modelname = "prediction_obs", outdir = tempdir())
-#> Overwriting: /tmp/RtmpgsTo7o/prediction_obs.cpp
+#> Overwriting: /tmp/RtmplzC3eK/prediction_obs.cpp
 
 ## One parameter transformation per condition
 innerpars <- c(getParameters(x), getParameters(g))

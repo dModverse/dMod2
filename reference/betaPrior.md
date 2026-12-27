@@ -45,7 +45,7 @@ invGammaPrior(shape = 1, rate = 1, integrate = FALSE)
 
 - integrate:
 
-  Logical. `FALSE` (default) takes the posterior mode of `tau`, `TRUE`
+  Logical. `FALSE` (default) uses the posterior mode of `tau`, `TRUE`
   integrates over `log tau` in the phase `"exact"`.
 
 - shape, rate:

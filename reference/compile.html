@@ -17,7 +17,7 @@ them."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -25,8 +25,7 @@ them."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -59,19 +58,6 @@ them."></head><body>
     <li><a class="dropdown-item" href="../articles/methods-sparsity-priors.html">Sparsity priors</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
-  </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -120,8 +106,8 @@ them.</p>
 
 <dt id="arg-output">output<a class="anchor" aria-label="anchor" href="#arg-output"></a></dt>
 <dd><p>character, the name of a combined shared object. Default
-<code>NULL</code>. A bare name places it next to the generated sources, a name with
-a directory is taken as given.</p></dd>
+<code>NULL</code>. Without a directory in the name, the file is written next to the
+generated sources; a name with a directory is used unchanged.</p></dd>
 
 
 <dt id="arg-args">args<a class="anchor" aria-label="anchor" href="#arg-args"></a></dt>
@@ -152,17 +138,16 @@ call when the link command would exceed the command-line limit. Default
     <p>Compile and link flags are taken per source from the <code>"compileInfo"</code>
 attribute of the objects. Objects without it are matched to sources in the
 working directory by model name.</p>
-<p>Without <code>output</code>, each source goes through <code>R CMD SHLIB</code> and becomes a
-shared object named after it, i.e. after the model name. With <code>output</code>, all
+<p>Without <code>output</code>, each source is compiled with <code>R CMD SHLIB</code> to a shared
+object named after the source, i.e. after the model name. With <code>output</code>, all
 sources are linked into one shared object of that name, and the model name
 of every <code>prdfn</code>, <code>obsfn</code> or <code>parfn</code> passed as a plain variable is set to
-<code>output</code>, see <code><a href="modelname.html">modelname()</a></code>. The object file of a source is then reused while
-the source, the compile command and the installed <span class="pkg">cppDE</span> and <span class="pkg">cOde</span>
-are unchanged. If a shared object of that
-name is already loaded, a suffix <code>_2</code>, <code>_3</code>, ... is appended with a warning.
-With many sources, set <code>output</code>: R limits the number of loaded shared
-objects.</p>
-<p>Named arguments other than the ones below are an error.</p>
+<code>output</code>, see <code><a href="modelname.html">modelname()</a></code>. The object file of a source is then reused as
+long as the source, the compile command and the installed <span class="pkg">cppDE</span> and
+<span class="pkg">cOde</span> are unchanged. If a shared object of that name is already loaded, a
+suffix <code>_2</code>, <code>_3</code>, ... is appended with a warning. <code>output</code> is recommended for
+a large number of sources, since R limits the number of loaded shared objects.</p>
+<p>Named arguments other than those listed below are an error.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

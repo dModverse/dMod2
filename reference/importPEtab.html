@@ -19,7 +19,7 @@ read by importSbml()."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,8 +27,7 @@ read by importSbml()."></head><body>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
-<li class="nav-item dropdown">
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide"><li><a class="dropdown-item" href="../articles/guide-model.html">1. Setting up models</a></li>
     <li><a class="dropdown-item" href="../articles/guide-symmetries.html">2. Symmetries</a></li>
@@ -61,19 +60,6 @@ read by importSbml()."></head><body>
     <li><a class="dropdown-item" href="../articles/methods-sparsity-priors.html">Sparsity priors</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
-  </ul></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples"><li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -133,7 +119,7 @@ passed to <code><a href="odemodel.html">odemodel()</a></code>.</p></dd>
 
 <dt id="arg-compile">compile<a class="anchor" aria-label="anchor" href="#arg-compile"></a></dt>
 <dd><p>Logical. If <code>TRUE</code> (default), the generated sources are
-compiled. <code>FALSE</code> leaves them uncompiled for inspection.</p></dd>
+compiled. With <code>FALSE</code> they are only written, for inspection.</p></dd>
 
 
 <dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
@@ -149,27 +135,28 @@ name of the YAML file.</p></dd>
 <dt id="arg-derivmode">derivMode<a class="anchor" aria-label="anchor" href="#arg-derivmode"></a></dt>
 <dd><p>Derivative directions to build, passed to <code><a href="odemodel.html">odemodel()</a></code>,
 <code><a href="Y.html">Y()</a></code> and <code><a href="P.html">P()</a></code>: <code>"forward"</code> (default), <code>"reverse"</code>,
-<code>c("forward", "reverse")</code> or <code>"none"</code>. <code>"reverse"</code> and <code>"none"</code> need
-<code>backend = "cppDE"</code> or <code>"Sundials"</code>; with <code>"none"</code> the objective has to be
+<code>c("forward", "reverse")</code> or <code>"none"</code>. <code>"reverse"</code> and <code>"none"</code> require
+<code>backend = "cppDE"</code> or <code>"Sundials"</code>; with <code>"none"</code> the objective must be
 called with <code>deriv = FALSE</code>. First order only.</p></dd>
 
 
 <dt id="arg-options-optionssens">options, optionsSens<a class="anchor" aria-label="anchor" href="#arg-options-optionssens"></a></dt>
 <dd><p>Lists passed to <code><a href="Xs.html">Xs()</a></code>: the solver options of
 every solve and their overrides for the solves with sensitivities.
-Default <code>NULL</code>, the backend's defaults.</p></dd>
+Default <code>NULL</code>, the defaults of the backend.</p></dd>
 
 
 <dt id="arg-sparse">sparse<a class="anchor" aria-label="anchor" href="#arg-sparse"></a></dt>
-<dd><p><code>NULL</code> (default) lets the cppDE or Sundials backend choose a
-sparse (KLU) or dense linear solver; <code>TRUE</code> or <code>FALSE</code> sets it.</p></dd>
+<dd><p><code>TRUE</code> or <code>FALSE</code> selects a sparse (KLU) or dense linear
+solver; with <code>NULL</code> (default) the cppDE or Sundials backend selects it.</p></dd>
 
 
 <dt id="arg-stability">stability<a class="anchor" aria-label="anchor" href="#arg-stability"></a></dt>
-<dd><p>If <code>TRUE</code> (default), a problem with preequilibration gets a
-<code><a href="constraintStability.html">constraintStability()</a></code> term per steady state in <code>obj</code>, zero on a stable
-one away from the stability boundary; the steady states are then built with second derivatives. <code>FALSE</code>
-leaves the term out.</p></dd>
+<dd><p>If <code>TRUE</code> (default), <code>obj</code> of a problem with
+preequilibration includes a <code><a href="constraintStability.html">constraintStability()</a></code> term per steady state,
+which is zero for a stable steady state away from the stability boundary.
+The steady states are then built with second derivatives. With <code>FALSE</code> the
+term is omitted.</p></dd>
 
 
 <dt id="arg-outdir">outdir<a class="anchor" aria-label="anchor" href="#arg-outdir"></a></dt>
@@ -185,12 +172,12 @@ working directory.</p></dd>
 <code>g * x * p</code>), <code>obj</code>, <code>stability</code>, <code>bestfit</code>, <code>parlower</code> and <code>parupper</code>.
 <code>stability</code> is the <code><a href="constraintStability.html">constraintStability()</a></code> term in <code>obj</code>, or <code>NULL</code>. With several
 models, <code>reactions</code>, <code>odemodel</code>, <code>g</code>, <code>x</code> and <code>p</code> are lists by model id.
-<code>obj</code> has the PEtab fixed parameters set; <code>bestfit</code> is the PEtab
+The PEtab fixed parameters are set in <code>obj</code>; <code>bestfit</code> is the PEtab
 <code>nominalValue</code> of each estimated parameter on the PEtab <code>parameterScale</code>,
 with the scales in the attribute <code>"petab_scales"</code>, and <code>parlower</code> and
 <code>parupper</code> are the bounds on that scale. The attribute <code>"petab_meta"</code> of the
-list holds what <code><a href="exportPEtabObject.html">exportPEtabObject()</a></code> needs, among it the fixed parameters
-as <code>fixed</code>, on the linear scale.</p>
+list contains the information required by <code><a href="exportPEtabObject.html">exportPEtabObject()</a></code>, including
+the fixed parameters as <code>fixed</code>, on the linear scale.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

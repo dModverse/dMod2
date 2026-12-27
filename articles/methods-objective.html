@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -74,21 +73,6 @@
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -120,44 +104,47 @@
 
     
     
-<p>Without a prior, dMod2 estimates by <span id="def-maximum-likelihood">maximum likelihood</span>: it chooses the
-parameters <span class="math inline">\(\theta\)</span> that maximize the
-<span id="def-likelihood">likelihood</span> <span class="math inline">\(L(\theta)\)</span>, the probability density of the
-observed data read as a function of <span class="math inline">\(\theta\)</span>, and minimizes <span id="def-minus-2-log-l"><span class="math inline">\(-2 \log
-L\)</span></span>, minus twice the log-likelihood, (1). With a <span id="def-prior">prior</span>, a probability density <span class="math inline">\(\pi(\theta)\)</span> of the parameters before the
-data (<a href="#prior">Prior</a>), it minimizes <span class="math inline">\(-2 \log\)</span> of the posterior up to a
-constant, and the minimum is the maximum a posteriori estimate <span class="citation"><a href="#ref-kaschek2019dmod">[1]</a></span>. The
-methods articles call the minimized quantity the <span id="def-objective-function">objective function</span> <span class="math inline">\(\ell(\theta)\)</span>, <span class="math inline">\(-2 \log L\)</span> or <span class="math inline">\(-2 \log\)</span> of the posterior; in dMod2 it is
-an <span id="def-objfn"><code>objfn</code></span>, a function object
-that returns value, gradient and Hessian. Guide: <a href="guide-model.html#likelihood-and-prior">Setting up models</a>;
+<p>Without a prior, the parameters <span class="math inline">\(\theta\)</span> are estimated by <span id="def-maximum-likelihood">maximum likelihood</span>: the estimate
+maximizes the <span id="def-likelihood">likelihood</span> <span class="math inline">\(L(\theta)\)</span>, the probability density of the
+observed data as a function of <span class="math inline">\(\theta\)</span>. Equivalently, it minimizes <span id="def-minus-2-log-l"><span class="math inline">\(-2 \log
+L\)</span></span>, minus twice the log-likelihood (1). With a <span id="def-prior">prior</span>, a probability density <span class="math inline">\(\pi(\theta)\)</span> of the parameters before the
+data (<a href="#prior">Prior</a>), <span class="math inline">\(-2
+\log\)</span> of the posterior is minimized up to a constant, and the
+minimum is the maximum a posteriori estimate <span class="citation"><a href="#ref-kaschek2019dmod">[1]</a></span>. The minimized quantity,
+<span class="math inline">\(-2 \log L\)</span> or <span class="math inline">\(-2 \log\)</span> of the posterior, is denoted the
+<span id="def-objective-function">objective function</span> <span class="math inline">\(\ell(\theta)\)</span> in the methods articles. In
+dMod2 it is an <span id="def-objfn"><code>objfn</code></span>, a
+function object that returns value, gradient and Hessian. Guide: <a href="guide-model.html#likelihood-and-prior">Setting up models</a>;
 derivatives: <a href="methods-sensitivities.html">Sensitivities and
 Hessians</a>.</p>
 <div class="section level2">
 <h2 id="data-term">Data term<a class="anchor" aria-label="anchor" href="#data-term"></a>
 </h2>
 <p><code><a href="../reference/normL2.html">normL2()</a></code> computes twice the negative log-likelihood of
-independent Gaussian errors, for data <span class="math inline">\(y_j\)</span>, <span id="def-prediction">predictions</span> <span class="math inline">\(g_j(\theta)\)</span>, the model values of the
-observables at the measurement times from the chain <code>g*x*p</code>
-(<a href="guide-model.html">Setting up models</a>), and standard
-deviations <span class="math inline">\(\sigma_j(\theta)\)</span>:</p>
+independent Gaussian errors for data <span class="math inline">\(y_j\)</span>, <span id="def-prediction">predictions</span> <span class="math inline">\(g_j(\theta)\)</span> and standard deviations <span class="math inline">\(\sigma_j(\theta)\)</span>. The predictions are the
+model values of the observables at the measurement times, computed by
+the chain <code>g*x*p</code> (<a href="guide-model.html">Setting up
+models</a>):</p>
 <p><span class="math display">\[-2 \log L(\theta) = \sum_j \left(
 \frac{(y_j - g_j(\theta))^2}{\sigma_j(\theta)^2} +
 \log \sigma_j(\theta)^2 \right) + \text{const}. \tag{1}\]</span></p>
-<p><span class="math inline">\(\log \sigma_j^2\)</span> is constant for
-given <span class="math inline">\(\sigma_j\)</span> and bounds an
-estimated <span class="math inline">\(\sigma_j\)</span>: the first term
-of (1) falls as <span class="math inline">\(\sigma_j\)</span> grows, the
-second rises.</p>
+<p>The term <span class="math inline">\(\log \sigma_j^2\)</span> is
+constant for given <span class="math inline">\(\sigma_j\)</span> and
+bounds an estimated <span class="math inline">\(\sigma_j\)</span>: with
+increasing <span class="math inline">\(\sigma_j\)</span>, the first term
+of (1) decreases and the second increases.</p>
 </div>
 <div class="section level2">
 <h2 id="error-model">Error model<a class="anchor" aria-label="anchor" href="#error-model"></a>
 </h2>
-<p><span class="math inline">\(\sigma_j\)</span> comes from the data
-column <code>sigma</code> where set, otherwise from the <span id="def-error-model">error model</span> <span class="math inline">\(\sigma = e(g, \theta)\)</span>, a function of
-prediction and parameters. The error model is an <span id="def-obsfn"><code>obsfn</code></span>, a function object from
+<p>The standard deviation <span class="math inline">\(\sigma_j\)</span>
+is read from the data column <code>sigma</code> where specified and is
+otherwise computed by the <span id="def-error-model">error model</span>
+<span class="math inline">\(\sigma = e(g, \theta)\)</span>, a function
+of prediction and parameters. The error model is an <span id="def-obsfn"><code>obsfn</code></span>, a function object from
 <code><a href="../reference/Y.html">Y()</a></code> that maps states to observables or, here, to standard
-deviations. The parameters of <span class="math inline">\(\theta\)</span> that enter <span class="math inline">\(e\)</span> are the <span id="def-error-parameters">error parameters</span>; (1) estimates them
-with the model parameters. A constant <span class="math inline">\(\sigma\)</span> on a log-scale observable <span class="math inline">\(y = \log(s\, x + o)\)</span> is a <span id="def-relative-error">relative error</span>, a standard deviation
+deviations. The parameters of <span class="math inline">\(\theta\)</span> that enter <span class="math inline">\(e\)</span> are the <span id="def-error-parameters">error parameters</span>; they are estimated
+from (1) jointly with the model parameters. A constant <span class="math inline">\(\sigma\)</span> on a log-scale observable <span class="math inline">\(y = \log(s\, x + o)\)</span> is a <span id="def-relative-error">relative error</span>, a standard deviation
 proportional to the value: to first order, <span class="math inline">\(\sigma\)</span> in <span class="math inline">\(\log z\)</span> is <span class="math inline">\(\sigma z\)</span> in <span class="math inline">\(z\)</span>.</p>
 </div>
 <div class="section level2">
@@ -167,33 +154,35 @@ proportional to the value: to first order, <span class="math inline">\(\sigma\)<
 <p><span class="math display">\[-2 \log \pi(\theta) = \sum_k \left(
 \left( \frac{\theta_k - \mu_k}{s_k} \right)^2 + \log s_k^2 \right)
 + \text{const}, \tag{2}\]</span></p>
-<p>added to the data term by <code>+</code>; <span class="math inline">\(\log s_k^2\)</span> enters only where <span class="math inline">\(s_k\)</span> is a parameter. It keeps an estimated
-<span class="math inline">\(s_k\)</span> from growing, but (2) then has
-no minimum: <span class="math inline">\(\theta_k = \mu_k\)</span> with
-<span class="math inline">\(s_k \to 0\)</span> lowers it without limit,
-so an estimated <span class="math inline">\(s_k\)</span> needs a lower
-bound. On the log scale, a prior far wider than the data leaves
-determined parameters in place and keeps undetermined ones finite, so
-the minimum exists without bounds. A <span id="def-determined-parameter">determined parameter</span> has a profile
-likelihood with a confidence interval of finite length (<a href="methods-profiles.html">Profiles</a>); an undetermined one moves to
-<span class="math inline">\(\pm\infty\)</span> at almost constant <span class="math inline">\(-2 \log L\)</span>. The Hessian of (2) is <span class="math inline">\(2/s_k^2\)</span> on the diagonal.</p>
+<p>which is added to the data term by <code>+</code>. The term <span class="math inline">\(\log s_k^2\)</span> is included only where <span class="math inline">\(s_k\)</span> is a parameter. It limits the growth
+of an estimated <span class="math inline">\(s_k\)</span>, but (2) then
+has no minimum: for <span class="math inline">\(\theta_k =
+\mu_k\)</span> and <span class="math inline">\(s_k \to 0\)</span> it
+decreases without limit. An estimated <span class="math inline">\(s_k\)</span> therefore requires a lower bound. On
+the log scale, a prior that is much wider than the range determined by
+the data does not displace determined parameters and confines
+undetermined ones to finite values, so that the minimum exists without
+bounds. A <span id="def-determined-parameter">determined
+parameter</span> has a profile likelihood with a confidence interval of
+finite length (<a href="methods-profiles.html">Profiles</a>); an
+undetermined parameter diverges to <span class="math inline">\(\pm\infty\)</span> at almost constant <span class="math inline">\(-2 \log L\)</span>. The Hessian of (2) is <span class="math inline">\(2/s_k^2\)</span> on the diagonal.</p>
 </div>
 <div class="section level2">
 <h2 id="further-terms">Further terms<a class="anchor" aria-label="anchor" href="#further-terms"></a>
 </h2>
 <ul>
 <li>
-<code><a href="../reference/constraintStability.html">constraintStability()</a></code>: keeps the steady state of a
-<code><a href="../reference/Pimpl.html">Pimpl()</a></code> stable (<a href="methods-steady-states.html#stability">Steady states</a>).</li>
+<code><a href="../reference/constraintStability.html">constraintStability()</a></code>: confines the steady state of a
+<code><a href="../reference/Pimpl.html">Pimpl()</a></code> to the stable region (<a href="methods-steady-states.html#stability">Steady states</a>).</li>
 <li>
 <code><a href="../reference/datapointL2.html">datapointL2()</a></code>: a data point whose value is a parameter,
 for <span id="def-validation-profile">validation profiles</span>,
 profiles over the value of a hypothetical data point that give a
 confidence interval of a prediction <span class="citation"><a href="#ref-kreutz2012likelihood">[2]</a></span>.</li>
 </ul>
-<p>Each term is an <code>objfn</code>; a sum keeps the parts as
-attributes, so profiles and likelihood ratios read the data term
-alone.</p>
+<p>Each term is an <code>objfn</code>; a sum retains the individual
+terms as attributes, so that profiles and likelihood ratios can be
+evaluated on the data term alone.</p>
 <p>Reference: <code><a href="../reference/normL2.html">normL2()</a></code>, <code><a href="../reference/constraintL2.html">constraintL2()</a></code>,
 <code><a href="../reference/datapointL2.html">datapointL2()</a></code>, <code><a href="../reference/constraintStability.html">constraintStability()</a></code>,
 <code><a href="../reference/Y.html">Y()</a></code></p>

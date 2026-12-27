@@ -43,8 +43,8 @@ reduceReplicates(
 
 - keep:
 
-  Names of columns that are kept although their values differ within a
-  condition; the first value is used. Default `NULL`.
+  Names of columns that are retained although their values differ within
+  a condition; the first value is used. Default `NULL`.
 
 - weighted:
 
@@ -80,11 +80,11 @@ A data frame with the columns
   The values of the `select` columns other than `name` and `time`,
   joined by `"_"`.
 
-followed by the kept columns.
+followed by the retained columns.
 
 ## Details
 
-A column not in `select` is kept when it has the same value for all
+A column not in `select` is retained if the value is identical for all
 replicates of every condition, otherwise it is dropped with a message.
 
 ## See also

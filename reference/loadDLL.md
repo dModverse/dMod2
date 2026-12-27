@@ -2,9 +2,9 @@
 
 Loads the shared objects of dMod functions by their model names and the
 names of their generated sources, e.g. after restoring a workspace in a
-new R session. Searched are the working directory,
-`getOption("dMod2.outdir")` and the directories the sources were
-generated in. Shared objects already loaded are skipped.
+new R session. The search covers the working directory,
+`getOption("dMod2.outdir")` and the directories in which the sources
+were generated. Shared objects already loaded are skipped.
 
 ## Usage
 

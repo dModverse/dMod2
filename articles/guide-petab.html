@@ -26,7 +26,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">dMod2</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.18.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,7 +35,6 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/dMod2.html">Get started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guide" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guide</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guide">
@@ -74,21 +73,6 @@
     <li><a class="dropdown-item" href="../articles/index-terms.html">Index</a></li>
   </ul>
 </li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-examples" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Examples</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-examples">
-<li><h6 class="dropdown-header" data-toc-skip>Signaling models</h6></li>
-    <li><a class="dropdown-item" href="../articles/oppeltNPJSystBiolAppl2018.html">NFκB signaling (Oppelt 2018)</a></li>
-    <li><a class="dropdown-item" href="../articles/bachmannMSB2011.html">JAK2-STAT5 signaling (Bachmann 2011)</a></li>
-    <li><a class="dropdown-item" href="../articles/boehmJProteomeRes2014.html">STAT5 dimerization (Boehm 2014)</a></li>
-    <li><a class="dropdown-item" href="../articles/kokMSB2020.html">IFN-α sensitization (Kok 2020)</a></li>
-    <li><a class="dropdown-item" href="../articles/bileAcidTransport.html">Bile acid transport</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Pharmacometrics</h6></li>
-    <li><a class="dropdown-item" href="../articles/pharmacometrics.html">Theophylline, warfarin and mavoglurant</a></li>
-    <li><a class="dropdown-item" href="../articles/TMDD.html">Target-mediated drug disposition</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
@@ -120,59 +104,62 @@
 
     
     
-<p>PEtab is the exchange format for ODE parameter estimation problems:
-an SBML model plus tables of measurements, observables, conditions and
-parameters, joined by a YAML file. <code>petab.R</code> writes the guide
-model at the best fit as a PEtab problem and reads it back, as for
-problems of the <a href="https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab" class="external-link">PEtab
+<p>PEtab is the exchange format for ODE parameter estimation problems. A
+PEtab problem consists of an SBML model and tables of measurements,
+observables, conditions and parameters, which are linked by a YAML file.
+The script <code>petab.R</code> exports the guide model at the best fit
+as a PEtab problem and imports it again, in the same way as problems of
+the <a href="https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab" class="external-link">PEtab
 benchmark collection</a>.</p>
 <div class="section level2">
 <h2 id="petab-export">PEtab export<a class="anchor" aria-label="anchor" href="#petab-export"></a>
 </h2>
-<p><code><a href="../reference/exportPEtab.html">exportPEtab()</a></code> writes reactions as SBML, observables,
-errors, data, and the <a href="methods-steady-states.html#def-parameter-transformation">parameter
+<p><code><a href="../reference/exportPEtab.html">exportPEtab()</a></code> writes the reactions as SBML, the
+observables, errors and data, and the <a href="methods-steady-states.html#def-parameter-transformation">parameter
 transformation</a> <code>p</code> with fixed values and values per
-condition. PEtab 2, the default, has no parameter scales: values of
-parameters entering as <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp()</a></code> are written on linear scale,
-with a warning. The <a href="methods-symmetries.html#def-gauge">gauge</a> of <a href="guide-symmetries.html">Symmetries</a> becomes fixed values.</p>
+condition. PEtab 2, the default, does not support parameter scales:
+values of parameters that enter as <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp()</a></code> are written on
+linear scale, with a warning. The <a href="methods-symmetries.html#def-gauge">gauge</a> of <a href="guide-symmetries.html">Symmetries</a> is exported as fixed
+values.</p>
 <ul>
 <li>
-<strong>State at rest.</strong> <code>steadyState = pSS</code> gives
-a pre-equilibration, a <a href="methods-steady-states.html#def-steady-state">steady state</a>
+<strong>State at rest.</strong> <code>steadyState = pSS</code>
+defines a pre-equilibration, a <a href="methods-steady-states.html#def-steady-state">steady state</a>
 before time 0, shared by both conditions. One species per <a href="methods-steady-states.html#conserved-quantities">conserved
-total</a> starts at the total (<code>NfkIkb</code>, <code>Ikk</code>),
-all others at 0.</li>
+total</a> is initialized at the total (<code>NfkIkb</code>,
+<code>Ikk</code>), all others at 0.</li>
 <li>
 <strong>Event.</strong> <code>events = events</code> writes the <a href="methods-sensitivities.html#def-event">event</a> at time 0 as the
 <code>TNF</code> value of the condition.</li>
 <li>
-<strong>Errors.</strong> Imaging readouts get the <a href="methods-objective.html#def-error-model">error model</a>, blots the
-data standard deviations as noise parameters per measurement.</li>
+<strong>Errors.</strong> Imaging readouts are assigned the <a href="methods-objective.html#def-error-model">error model</a>; for
+blots, the standard deviations of the data are written as noise
+parameters per measurement.</li>
 </ul>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># the estimated parameters at the best fit, the gauge as fixed values on the linear scale of the</span></span>
 <span><span class="co"># model</span></span>
-<span><span class="va">best</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/parvec.html">as.parvec</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"results/fits.rds"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">best</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/parvec.html">as.parvec</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="st">"Results/fits.rds"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">yaml</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/exportPEtab.html">exportPEtab</a></span><span class="op">(</span><span class="va">data</span>, <span class="va">reactions</span>, observables <span class="op">=</span> <span class="va">g</span>, p <span class="op">=</span> <span class="va">p</span>, pouter <span class="op">=</span> <span class="va">best</span>, errors <span class="op">=</span> <span class="va">e</span>,</span>
 <span>                    fixed <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">gauge</span><span class="op">)</span>, steadyState <span class="op">=</span> <span class="va">pSS</span>, events <span class="op">=</span> <span class="va">events</span>,</span>
-<span>                    modelID <span class="op">=</span> <span class="st">"oppelt"</span>, dir <span class="op">=</span> <span class="st">"results/petab"</span>, overwrite <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="st">"results/petab"</span><span class="op">)</span></span>
+<span>                    modelID <span class="op">=</span> <span class="st">"oppelt"</span>, dir <span class="op">=</span> <span class="st">"Results/petab"</span>, overwrite <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="st">"Results/petab"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "conditions_oppelt.tsv"   "experiments_oppelt.tsv" </span></span>
 <span><span class="co">#&gt; [3] "measurements_oppelt.tsv" "observables_oppelt.tsv" </span></span>
 <span><span class="co">#&gt; [5] "oppelt.xml"              "oppelt.yaml"            </span></span>
 <span><span class="co">#&gt; [7] "parameters_oppelt.tsv"</span></span></code></pre></div>
 <p>The export uses the best fit of <code>fit.R</code>, loaded from
-<code>results/fits.rds</code>. Each experiment starts with the
+<code>Results/fits.rds</code>. Each experiment starts with the
 pre-equilibration at <span class="math inline">\(t = -\infty\)</span>,
-then the experiment condition at 0:</p>
+followed by the experiment condition at 0:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.delim</a></span><span class="op">(</span><span class="st">"results/petab/experiments_oppelt.tsv"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.delim</a></span><span class="op">(</span><span class="st">"Results/petab/experiments_oppelt.tsv"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                experimentId time conditionId</span></span>
 <span><span class="co">#&gt; 1     preequilibration__TNF -Inf            </span></span>
 <span><span class="co">#&gt; 2     preequilibration__TNF    0         TNF</span></span>
 <span><span class="co">#&gt; 3 preequilibration__control -Inf            </span></span>
 <span><span class="co">#&gt; 4 preequilibration__control    0     control</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.delim</a></span><span class="op">(</span><span class="st">"results/petab/conditions_oppelt.tsv"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.delim</a></span><span class="op">(</span><span class="st">"Results/petab/conditions_oppelt.tsv"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   conditionId targetId targetValue</span></span>
 <span><span class="co">#&gt; 1         TNF      TNF           1</span></span>
 <span><span class="co">#&gt; 2     control      TNF           0</span></span></code></pre></div>
@@ -180,11 +167,11 @@ then the experiment condition at 0:</p>
 <div class="section level2">
 <h2 id="petab-import">PEtab import<a class="anchor" aria-label="anchor" href="#petab-import"></a>
 </h2>
-<p><code><a href="../reference/importPEtab.html">importPEtab()</a></code> builds <code>prdfn</code>, the <a href="methods-objective.html#def-obsfn"><code>obsfn</code>s</a> of
-observables and errors, the <code>parfn</code>, data and
-<code>objfn</code>; a pre-equilibration becomes a <code><a href="../reference/Pimpl.html">Pimpl()</a></code>.
-With <code>compile = FALSE</code>, <code><a href="../reference/compile.html">compile()</a></code> builds the
-sources.</p>
+<p><code><a href="../reference/importPEtab.html">importPEtab()</a></code> constructs the <code>prdfn</code>, the <a href="methods-objective.html#def-obsfn"><code>obsfn</code>s</a> of
+observables and errors, the <code>parfn</code>, the data and the
+<code>objfn</code>; a pre-equilibration is represented by a
+<code><a href="../reference/Pimpl.html">Pimpl()</a></code>. With <code>compile = FALSE</code>, the sources are
+compiled separately by <code><a href="../reference/compile.html">compile()</a></code>.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">petab</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/importPEtab.html">importPEtab</a></span><span class="op">(</span><span class="va">yaml</span>, backend <span class="op">=</span> <span class="st">"cppDE"</span>, options <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>atol <span class="op">=</span> <span class="fl">1e-10</span>, rtol <span class="op">=</span> <span class="fl">1e-8</span><span class="op">)</span>,</span>
 <span>                     modelname <span class="op">=</span> <span class="st">"oppelt_petab"</span>, compile <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
@@ -197,9 +184,10 @@ sources.</p>
 <span><span class="co">#&gt;   model.R     PEtab </span></span>
 <span><span class="co">#&gt; -511.1689 -511.1690</span></span></code></pre></div>
 <p>The imported problem reproduces the <a href="methods-objective.html#data-term">data term</a> of
-<code>model.R</code> at the best fit. <code>petab$bestfit</code> holds
-the nominal values on the problem scales, <code>petab$parlower</code>
-and <code>petab$parupper</code> the bounds.</p>
+<code>model.R</code> at the best fit. <code>petab$bestfit</code>
+contains the nominal values on the problem scales,
+<code>petab$parlower</code> and <code>petab$parupper</code> contain the
+bounds.</p>
 </div>
 <div class="section level2">
 <h2 id="sbml-models">SBML models<a class="anchor" aria-label="anchor" href="#sbml-models"></a>
@@ -207,12 +195,12 @@ and <code>petab$parupper</code> the bounds.</p>
 <p><code><a href="../reference/exportSbml.html">exportSbml()</a></code> writes species with compartments,
 reactions, parameters and initial assignments; concentration rates are
 multiplied by the <a href="methods-steady-states.html#def-compartment-volume">compartment
-volume</a>, <code><a href="../reference/importSbml.html">importSbml()</a></code> divides again.
+volume</a>, and <code><a href="../reference/importSbml.html">importSbml()</a></code> reverts this by division.
 <code><a href="../reference/importSbml.html">importSbml()</a></code> returns the equation list in
 <code>reactions</code>, parameter and initial values, observables,
 assignment rules and events:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">sbml</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/importSbml.html">importSbml</a></span><span class="op">(</span><span class="st">"results/petab/oppelt.xml"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">sbml</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/importSbml.html">importSbml</a></span><span class="op">(</span><span class="st">"Results/petab/oppelt.xml"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">sbml</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "reactions"        "pars"             "inits"            "observables"     </span></span>
 <span><span class="co">#&gt; [5] "assignmentRules"  "events"           "eventsSource"     "compartmentInits"</span></span>
@@ -232,12 +220,12 @@ writes an equation list without PEtab tables.</p>
 <li>SBML and PEtab run through reticulate with
 <code>python-libsbml</code>; <code>DMOD_LIBSBML_PYTHON</code> selects
 the interpreter.</li>
-<li>PEtab 1 and 2 are read.
-<code>exportPEtab(formatVersion = "1")</code> keeps scales but writes
-condition expressions that only dMod2 reads.</li>
+<li>The import supports PEtab 1 and 2.
+<code>exportPEtab(formatVersion = "1")</code> preserves scales but
+writes condition expressions that only dMod2 can read.</li>
 <li>
-<code><a href="../reference/exportPEtab.html">exportPEtab()</a></code> writes events at time 0 that replace a
-state and refuses others.</li>
+<code><a href="../reference/exportPEtab.html">exportPEtab()</a></code> supports events at time 0 that replace a
+state and rejects all others.</li>
 </ul>
 <p>Reference: <code><a href="../reference/exportPEtab.html">exportPEtab()</a></code>, <code><a href="../reference/importPEtab.html">importPEtab()</a></code>,
 <code><a href="../reference/exportSbml.html">exportSbml()</a></code>, <code><a href="../reference/importSbml.html">importSbml()</a></code></p>
