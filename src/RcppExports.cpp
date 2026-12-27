@@ -510,8 +510,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // pimpl_root
-List pimpl_root(SEXP xp, NumericVector pv, NumericVector guess, int order);
-RcppExport SEXP _dMod2_pimpl_root(SEXP xpSEXP, SEXP pvSEXP, SEXP guessSEXP, SEXP orderSEXP) {
+List pimpl_root(SEXP xp, NumericVector pv, NumericVector guess, int order, std::string key);
+RcppExport SEXP _dMod2_pimpl_root(SEXP xpSEXP, SEXP pvSEXP, SEXP guessSEXP, SEXP orderSEXP, SEXP keySEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -519,7 +519,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< NumericVector >::type pv(pvSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type guess(guessSEXP);
     Rcpp::traits::input_parameter< int >::type order(orderSEXP);
-    rcpp_result_gen = Rcpp::wrap(pimpl_root(xp, pv, guess, order));
+    Rcpp::traits::input_parameter< std::string >::type key(keySEXP);
+    rcpp_result_gen = Rcpp::wrap(pimpl_root(xp, pv, guess, order, key));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -558,6 +559,18 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type K(KSEXP);
     Rcpp::traits::input_parameter< int >::type level(levelSEXP);
     rcpp_result_gen = Rcpp::wrap(sparseGridGK(K, level));
+    return rcpp_result_gen;
+END_RCPP
+}
+// unique_rows
+List unique_rows(NumericMatrix x, IntegerVector cols);
+RcppExport SEXP _dMod2_unique_rows(SEXP xSEXP, SEXP colsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type x(xSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type cols(colsSEXP);
+    rcpp_result_gen = Rcpp::wrap(unique_rows(x, cols));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -835,10 +848,11 @@ static const R_CallMethodDef CallEntries[] = {
     {"_dMod2_pimpl_state", (DL_FUNC) &_dMod2_pimpl_state, 1},
     {"_dMod2_pimpl_controls", (DL_FUNC) &_dMod2_pimpl_controls, 3},
     {"_dMod2_pimpl_stats", (DL_FUNC) &_dMod2_pimpl_stats, 2},
-    {"_dMod2_pimpl_root", (DL_FUNC) &_dMod2_pimpl_root, 4},
+    {"_dMod2_pimpl_root", (DL_FUNC) &_dMod2_pimpl_root, 5},
     {"_dMod2_pimpl_spectrum", (DL_FUNC) &_dMod2_pimpl_spectrum, 5},
     {"_dMod2_pimpl_live", (DL_FUNC) &_dMod2_pimpl_live, 1},
     {"_dMod2_sparseGridGK", (DL_FUNC) &_dMod2_sparseGridGK, 2},
+    {"_dMod2_unique_rows", (DL_FUNC) &_dMod2_unique_rows, 2},
     {"_dMod2_graph_reach", (DL_FUNC) &_dMod2_graph_reach, 4},
     {"_dMod2_sparse_integral", (DL_FUNC) &_dMod2_sparse_integral, 10},
     {"_dMod2_sparse_factor", (DL_FUNC) &_dMod2_sparse_factor, 6},

@@ -9,7 +9,7 @@
 \arguments{
 \item{object}{object of class \code{prdfn}.}
 
-\item{...}{further arguments going to the prediction function, e.g.
+\item{...}{further arguments passed to the prediction function, e.g.
 \code{conditions}.}
 
 \item{times}{numeric vector of time points.}

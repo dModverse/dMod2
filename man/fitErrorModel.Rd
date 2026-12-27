@@ -25,8 +25,8 @@ fitErrorModel(
 combinations define groups. The model is fitted separately per group.}
 
 \item{errorModel}{Character, the variance of a single measurement as an
-expression in the mean \code{x} and the parameters, built from the functions
-\code{\link[stats:deriv]{stats::deriv()}} differentiates. Default \code{"exp(s0)+exp(srel)*x^2"}.}
+expression in the mean \code{x} and the parameters, composed of functions
+supported by \code{\link[stats:deriv]{stats::deriv()}}. Default \code{"exp(s0)+exp(srel)*x^2"}.}
 
 \item{par}{Named numeric vector of starting values for the parameters of
 \code{errorModel}. Default \code{c(s0 = 1, srel = 0.1)}.}
@@ -44,8 +44,8 @@ under Value. Default \code{FALSE}.}
 \code{"L-BFGS-B"}.}
 }
 \value{
-\code{data} with \code{sigma} replaced by the standard error of the mean that
-the fitted model gives.
+\code{data} with \code{sigma} replaced by the standard error of the mean
+according to the fitted model.
 
 With \code{blather = TRUE}, a data frame with the columns of \code{data}, \code{sigma}
 replaced as above, one column per parameter of \code{errorModel} with the

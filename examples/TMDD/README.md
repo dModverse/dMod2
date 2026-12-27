@@ -1,390 +1,149 @@
 # Target-mediated drug disposition
 
-Shows: `steadyStates()`, `log10Transform()`, `symmetryDetection()`, `randomEffects()`, `em()`, `vcov()`, `plotVPC()`, `plotResiduals()`.
-
-Simulated target-mediated drug disposition: steady state, identifiability, censored readings, FOCEI and quadrature.
-
-## Files
-
-| file | content |
-|---|---|
-| `analysis.R` | the analysis, shown below |
-| `results/cache.rds` | saved fits; delete it to fit again, on Windows with `cores <- 1` in `analysis.R`, where `parallel::mclapply()` runs on one core only |
-
-## Run
-
-With this folder as working directory: `source("analysis.R")`.
-
-
-``` r
-library(dMod2)
-dir.create("build", showWarnings = FALSE)
-# generated sources and shared objects in build/, reused when nothing changed
-options(dMod2.outdir = "build")
-cores <- max(1L, min(20L, parallel::detectCores() - 2L))
-nstart <- 100L
-
-# fits are saved in results/cache.rds under a key and read from there when present; delete the
-# file to fit everything again
-cached <- function(key, expr) {
-  file <- "results/cache.rds"
-  dir.create("results", showWarnings = FALSE)
-  store <- if (file.exists(file)) readRDS(file) else list()
-  if (is.null(store[[key]])) {
-    store[[key]] <- expr
-    saveRDS(store, file)
-  }
-  store[[key]]
-}
-# a fit of em() cached without the model, which an evaluation at the fit estimates restores
-cachedEm <- function(key, obj, random, start, control = list(), ...) {
-  model <- c("design", "prdfn", "errfn", "data")
-  f <- cached(key, { f <- em(obj, random, start, control = control, ...); f[model] <- NULL; f })
-  f[model] <- em(obj, random, f$argument, control = modifyList(control, list(trustControl = list(iterlim = 0))),
-                 verbose = FALSE)[model]
-  f
-}
-
-dm <- c("forward", "reverse", "forward-reverse")
-```
+Can a population fit recover the parameters of target-mediated drug disposition (TMDD) when only
+the free drug is measured, part of it below the limit of quantification? The project simulates a
+dose-ranging study of an antibody against a membrane-bound target, checks structural
+identifiability, and fits the full TMDD model by FOCEI and by adaptive quadrature, each from 100
+starts.
 
 ## Model
 
-Concentrations in nmol/L, time in days; the rates of distribution and linear elimination are
-fluxes in nmol per day in a frame of volume 1, binding and turnover concentration rates in the
-central compartment.
+Free drug C binds the target R; the complex RC dissociates or is internalized; the target is
+synthesized and degraded. Before the dose the target rests at R0 = ksyn / kdeg
+(`steadyStates()`), and the free drug is integrated in log10 coordinates (`log10Transform()`).
 
-``` r
-net <- eqnlist() |>
-  assignCompartment(C = "central", volume = "V") |>
-  assignCompartment(Cp = "peripheral", volume = "Vp") |>
-  assignCompartment(R = "central") |>
-  assignCompartment(RC = "central") |>
-  setCompartmentVolume(unit = "1") |>
-  addReaction("C", "", "CL * C", "elimination", rateCompartment = "unit") |>
-  addReaction("C", "Cp", "Q * C", "distribution", rateCompartment = "unit") |>
-  addReaction("Cp", "C", "Q * Cp", "redistribution", rateCompartment = "unit") |>
-  addReaction("C + R", "RC", "kon * C * R", "binding") |>
-  addReaction("RC", "C + R", "koff * RC", "dissociation") |>
-  addReaction("RC", "", "kint * RC", "internalization") |>
-  addReaction("", "R", "ksyn", "synthesis", compartment = "central") |>
-  addReaction("R", "", "kdeg * R", "degradation")
-net
-```
+| reaction | rate |
+|---|---|
+| C -> | CL C / V |
+| C -> Cp, Cp -> C | Q C / V, Q Cp / Vp |
+| C + R -> RC | kon C R |
+| RC -> C + R | koff RC |
+| RC -> | kint RC |
+| -> R | ksyn = kdeg R0 |
+| R -> | kdeg R |
 
-```
-#> 
-#> Compartments:
-#>   central (V=V)
-#>   peripheral (V=Vp)
-#>   unit (V=1)
-#> States by compartment:
-#>   central: C, R, RC
-#>   peripheral: Cp
-#> 
-#>   Check Educt -> Product        Rate     Description
-#> 1           C ->              CL * C     elimination
-#> 2           C ->      Cp       Q * C    distribution
-#> 3          Cp ->       C      Q * Cp  redistribution
-#> 4       C + R ->      RC kon * C * R         binding
-#> 5          RC ->   C + R   koff * RC    dissociation
-#> 6          RC ->           kint * RC internalization
-#> 7             ->       R        ksyn       synthesis
-#> 8           R ->            kdeg * R     degradation
-```
+Nine parameters (CL, V, Q, Vp, kon, koff, kint, kdeg, R0), log-normal random effects on CL, V and
+R0 (20% CV), a constant error of 15% on the log scale.
 
-The target before the dose is at the steady state of the drug-free system, R = ksyn / kdeg;
-with R0 as parameter the synthesis is kdeg R0.
+## Data
 
-``` r
-steady <- steadyStates(eqnlist() |> addReaction("", "R", "ksyn", "synthesis") |>
-                         addReaction("R", "", "kdeg * R", "degradation"))
-```
+The true parameters are the nominal ones of an antibody and a membrane-bound target in Gibiansky
+and Gibiansky (2010). Five intravenous dose groups (10 to 1000 nmol) of 9 subjects, 8 samples from
+one hour to eight weeks, free drug censored below 0.1 nmol/L. The seed gives the median share of
+censored readings over seeds 1 to 50: seed 10, 80 of 360 readings (22%) below the limit.
 
-```
-#> Steady state: 1 expressions, 0 states at 0, test passed (mod p), 0 s
-```
-
-``` r
-steady
-```
-
-```
-#>           R 
-#> "ksyn/kdeg"
-```
+![Simulated free drug](Plots/data.png)
 
 ## Identifiability
 
-With the dose known and the target at the steady state, R(0) = R0 and ksyn = kdeg R0, the free
-drug alone determines all nine parameters; total target is not measured.
-
-``` r
-start <- eqnvec(C = "dose / V", Cp = "0", R = "R0", RC = "0", ksyn = "kdeg * R0")
-parameters <- c("CL", "V", "Q", "Vp", "kon", "koff", "kint", "kdeg", "R0")
-identifiability <- symmetryDetection(as.eqnvec(net), eqnvec(lcp = "log(C)"), fixed = "dose",
-                                     trafo = c(start, eqnvec(setNames(parameters, parameters)), eqnvec(dose = "dose")))
-identifiability
-```
-
-```
-#> Result:  structurally locally identifiable (rank 9 / 9)
-#> 
-#> Discrete symmetries: 0
-```
-
-## Design and simulation
-
-Five dose groups of 9 subjects, samples from one hour to eight weeks; clearance, central volume
-and target level vary between subjects with 20% CV, the readings with 15% on the log scale. The
-seed gives a typical draw: the share of censored readings is the median of seeds 1 to 50.
-
-``` r
-truth <- log(c(CL = 0.3, V = 3, Q = 0.2, Vp = 3, kon = 5, koff = 0.25, kint = 15, kdeg = 15, R0 = 0.1))
-omega <- sqrt(log(1 + 0.2^2))
-sigma <- sqrt(log(1 + 0.15^2))
-doses <- c(10, 30, 100, 300, 1000)
-times <- c(1 / 24, 1, 3, 7, 14, 21, 35, 56)
-lloq <- 0.1
-subjects <- sprintf("S%02d", 1:45)
-table <- data.frame(ID = subjects, dose = rep(doses, each = 9), row.names = subjects)
-```
-
-The free drug in log10 coordinates, C = 10^C_l10: it stays positive where binding takes it far
-below the absolute tolerance of the solver, and log(C) is linear in the state.
-
-``` r
-ode <- log10Transform(as.eqnvec(net), states = "C")
-ode
-```
-
-```
-#> Idx Inner <- Outer
-#>   1 C_l10 <- (-CL/V-Q/V-R*kon+Cp*Q/((10^(C_l10))*V)+RC*koff/(10^(C_l10)))/log(10)
-#>   2    Cp <- 1*(Q*(10^(C_l10)))*(1/Vp)-1*(Q*Cp)*(1/Vp)
-#>   3     R <- -1*(kon*(10^(C_l10))*R)+1*(koff*RC)+1*(ksyn)-1*(kdeg*R)
-#>   4    RC <- 1*(kon*(10^(C_l10))*R)-1*(koff*RC)-1*(kint*RC)
-```
-
-``` r
-# solver tolerances 1e-10: at the defaults the solver error moves -2 log L by about 1e-4, more than
-# FOCEI resolves, and the fit stalls short of the optimum
-x <- Xs(odemodel(ode, modelname = "tmdd", compile = FALSE, deriv2 = TRUE, derivMode = dm),
-        options = list(atol = 1e-10, rtol = 1e-10))
-g <- Y(c(lcp = "log(10) * C_l10"), x, modelname = "tmdd_g", compile = FALSE, deriv2 = TRUE, derivMode = dm)
-e <- Y(c(lcp = "sigma"), g, attachInput = FALSE, modelname = "tmdd_e", compile = FALSE, deriv2 = TRUE, derivMode = dm)
-trafo <- branch(define(NULL, "x <- x", x = c("CL", "V", "Q", "Vp", "kon", "koff", "kint", "ksyn", "kdeg",
-                                             "C_l10", "Cp", "R", "RC", "sigma")), table = table)
-trafo <- insert(trafo, "x <- y", x = c("C_l10", "Cp", "RC"), y = c("log10(dose / V)", "0", "0"))
-trafo <- insert(trafo, paste("R <-", steady[["R"]]))
-trafo <- insert(trafo, "ksyn <- kdeg * R0")
-trafo <- insert(trafo, "dose <- d", d = dose)
-trafo <- insert(trafo, "x <- exp(x)", x = c(parameters, "sigma"))
-trafo <- insert(trafo, CL + V + R0 ~ 1 + (1 | ID))
-p <- P(trafo, method = "explicit", modelname = "tmdd_p", compile = FALSE, deriv2 = TRUE, derivMode = dm)
-compile(x, g, e, p, output = "tmdd_all")
-random <- randomEffects(p)
-
-simulateData <- function(seed) {
-  set.seed(seed)
-  eta <- matrix(rnorm(45 * 3, 0, omega), 45, dimnames = list(subjects, c("CL", "V", "R0")))
-  pars <- c(truth, sigma = log(sigma),
-            setNames(as.vector(eta), paste0("eta_", rep(colnames(eta), each = 45), "_", subjects)))
-  pred <- (g * x * p)(times = times, pars = pars, deriv = FALSE)
-  do.call(rbind, lapply(subjects, function(s) {
-    v <- pred[[s]][match(times, pred[[s]][, "time"]), "lcp"] + rnorm(length(times), 0, sigma)
-    data.frame(name = "lcp", time = times, value = pmax(v, log(lloq)), sigma = NA_real_, lloq = log(lloq),
-               condition = s, ID = s, dose = table[s, "dose"])
-  }))
-}
-censored <- vapply(1:50, function(s) mean(simulateData(s)$value <= log(lloq)), 0)
-seed <- which.min(abs(censored - stats::median(censored)))
-c(seed = seed, censored = censored[seed], median = stats::median(censored))
-```
-
-```
-#>       seed   censored     median 
-#> 10.0000000  0.2222222  0.2222222
-```
-
-``` r
-sim <- simulateData(seed)
-data <- as.datalist(sim, splitBy = "condition", keepCovariates = c("ID", "dose"))
-plotData(data) + ggplot2::aes(color = factor(dose)) +
-  ggplot2::labs(x = "time [days]", y = "ln free drug [nmol/L]", color = "dose [nmol]")
-```
-
-
-<img src="figures/unnamed-chunk-8-1.png" width="768" />
+`symmetryDetection()` finds no Lie symmetry with the dose known and the target at rest before the
+dose: structurally locally identifiable, rank 9 of 9, no discrete symmetry. Structurally the free
+drug determines all nine parameters.
 
 ## Fits
 
-The starts: the truth on the log scale and 99 draws around it, N(0, 0.5) per parameter. Every
-fit runs on one core. Up to level 5 the nodes resolve -2 log L only to the level error that
-printing the quadrature fit shows, and a rebuild of the nodes moves it by about 1e-3. A quadrature
-fit converges where a step no longer lowers -2 log L on the rebuilt nodes; one still moving
-after ten rebuilds ends unconverged.
+Each method from the same 100 starts: the true values and 99 draws around them, N(0, 2) per
+parameter on the log scale, one core per fit (`fit.R`, `msem()`, dMod2 0.18.3). A hit lies within
+0.1 of the best -2 log L of the method.
 
-``` r
-obj <- normL2(data, g * x * p, errmodel = e)
-# second derivatives forward over forward; quadrature up to level 5, which the certificate passes
-ctrl <- list(derivMode = "forward-forward", quadrature = list(maxLevel = 5))
-# -2 log L of FOCEI at given estimates, the definition under which all fits are compared
-focei <- function(obj, random, pars)
-  em(obj, random, pars, control = c(ctrl, list(trustControl = list(iterlim = 0))), verbose = FALSE)$value
-init <- c(truth, sigma = log(sigma), omega_CL_CL = log(omega), omega_V_V = log(omega), omega_R0_R0 = log(omega))
-set.seed(1)
-starts <- rbind(init, t(vapply(seq_len(nstart - 1L), function(i) init + rnorm(length(init), 0, 0.5), init)))
-runs <- cached("dMod2", do.call(rbind, unlist(lapply(c(focei = "focei", quadrature = "quadrature"), function(method)
-  parallel::mclapply(seq_len(nrow(starts)), function(i) {
-    options(dMod2.cores = 1L)
-    t <- system.time(f <- tryCatch(em(obj, random, starts[i, ], method = method, control = ctrl, verbose = FALSE),
-                                   error = function(e) NULL))[["elapsed"]]
-    data.frame(method = method, start = i, value = if (is.null(f)) NA_real_ else f$value,
-               focei = if (is.null(f)) NA_real_ else if (method == "focei") f$value else focei(obj, random, f$argument),
-               converged = !is.null(f) && isTRUE(f$converged), seconds = t)
-  }, mc.cores = cores, mc.preschedule = FALSE)), recursive = FALSE)))
-best <- tapply(runs$value, runs$method, min, na.rm = TRUE)
-data.frame(best = best, hits = tapply(runs$value - best[runs$method] < 0.1, runs$method, sum, na.rm = TRUE),
-           converged = tapply(runs$converged, runs$method, sum), failed = tapply(is.na(runs$value), runs$method, sum),
-           medianSeconds = tapply(runs$seconds, runs$method, stats::median))
-```
+| method | best -2 log L | hits | failed | unconverged | median seconds |
+|---|---|---|---|---|---|
+| FOCEI | -40.7168 | 55 | 0 | 13 | 302 |
+| quadrature | -40.5574 | 66 | 0 | 3 | 764 |
 
-```
-#>                 best hits converged failed medianSeconds
-#> focei      -40.71680   96       100      0      220.2585
-#> quadrature -40.51056   96       100      0      259.6215
-```
+FOCEI has a separate objective, so the values do not compare with those of the quadrature. Fits
+more than 10 above the best lie on the upper edge of the figures: 21 of FOCEI and 17 of the quadrature,
+39 or more above it, most of them with the variance of a random effect at 0:
 
-``` r
-fit <- cachedEm("dMod2 focei best", obj, random, starts[which.min(runs$value[runs$method == "focei"]), ],
-                control = ctrl, verbose = FALSE)
-quad <- cachedEm("dMod2 quadrature best", obj, random, starts[which.min(runs$value[runs$method == "quadrature"]), ],
-                 method = "quadrature", verbose = FALSE,
-                 control = modifyList(ctrl, list(quadrature = list(certificate = list(points = 256)))))
-summary(fit)
-```
+<img src="Plots/waterfallFOCEI.png" alt="TMDD waterfall, FOCEI" width="440"> <img src="Plots/waterfallQuadrature.png" alt="TMDD waterfall, the quadrature" width="440">
 
-```
-#> EM summary (focei): -2 log L -40.716801, converged TRUE, 45 iterations
-#>   without the 2 pi constant of the data (NONMEM OBJ): -555.322380
-#> 
-#> Parameters:
-#>             estimate      se  rsePct
-#> CL            -1.198 0.05782   4.827
-#> V              1.099 0.03312   3.013
-#> Q             -1.716 0.05845   3.406
-#> Vp             1.034 0.05842   5.648
-#> kon            2.283 2.30200 100.800
-#> koff          -2.982 0.71610  24.010
-#> kint          -1.208 0.43300  35.830
-#> kdeg           2.922 2.30700  78.940
-#> R0            -2.732 2.30700  84.440
-#> sigma         -1.914 0.05364   2.803
-#> omega_CL_CL   -1.739 0.19630  11.290
-#> omega_V_V     -1.653 0.13130   7.945
-#> omega_R0_R0   -1.627 0.15800   9.713
-#> 
-#> Random effects:
-#>  type eta1 eta2 estimate      se
-#>    sd   CL   CL   0.1756 0.03448
-#>    sd    V    V   0.1915 0.02515
-#>    sd   R0   R0   0.1965 0.03105
-#> 
-#> Shrinkage: eta_CL = 0.303, eta_V = 0.090, eta_R0 = 0.166
-```
+The steps are local optima that differ in the target parameters:
 
-``` r
-quad
-```
+| above the best | FOCEI | quadrature | what differs |
+|---|---|---|---|
+| 1.2 to 1.4 | 1 | 1 | the complex is not internalized, kint runs to 0 |
+| 2.4 | 11 | 12 | fast dissociation, koff 84 per day, and more target, R0 0.50 nmol/L |
+| 4.2 | 11 | 0 | fast internalization, kint above 7 per day, as in the truth |
 
-```
-#> EM (quadrature): -2 log L -40.510556, converged TRUE, 1 iterations, 45 groups
-#>          CL           V           Q          Vp         kon        koff 
-#>   -1.197983    1.099391   -1.715839    1.034337    2.282309   -2.981369 
-#>        kint        kdeg          R0       sigma omega_CL_CL   omega_V_V 
-#>   -1.208029    2.921773   -2.731743   -1.913640   -1.739300   -1.652919 
-#> omega_R0_R0 
-#>   -1.627165 
-#> Random effects:
-#>  type eta1 eta2  estimate         se
-#>    sd   CL   CL 0.1756434 0.03376000
-#>    sd    V    V 0.1914901 0.02509827
-#>    sd   R0   R0 0.1964858 0.03077443
-#> Quadrature: levels 4 to 5, estimated level error 0.56 in -2 log L; importance sampling flags 0 of 45 groups
-```
+The 11 starts that FOCEI leaves at 4.2 end 0.1 above the best with the quadrature, on the flat
+direction of kon, kdeg and R0 described below.
 
-``` r
-round(cbind(truth = init, focei = fit$argument[names(init)], quadrature = quad$argument[names(init)],
-            se = sqrt(pmax(diag(vcov(fit)), 0))[names(init)]), 3)
-```
+Quadrature, up to level 5, ends where a step no longer lowers -2 log L on the rebuilt nodes (stop
+"resolution"), at the best fit with a level error of 0.66 in -2 log L summed over the groups and
+all 45 groups at the level cap. The importance sampling check at the quadrature estimate flags none
+of the 45 groups. At the quadrature estimates FOCEI gives -40.583, 0.13 above the FOCEI optimum.
 
-```
-#>              truth  focei quadrature    se
-#> CL          -1.204 -1.198     -1.198 0.058
-#> V            1.099  1.099      1.099 0.033
-#> Q           -1.609 -1.716     -1.716 0.058
-#> Vp           1.099  1.034      1.034 0.058
-#> kon          1.609  2.283      2.282 2.302
-#> koff        -1.386 -2.982     -2.981 0.716
-#> kint         2.708 -1.208     -1.208 0.433
-#> kdeg         2.708  2.922      2.922 2.307
-#> R0          -2.303 -2.732     -2.732 2.307
-#> sigma       -1.903 -1.914     -1.914 0.054
-#> omega_CL_CL -1.619 -1.739     -1.739 0.196
-#> omega_V_V   -1.619 -1.653     -1.653 0.131
-#> omega_R0_R0 -1.619 -1.627     -1.627 0.158
-```
+## Estimates
+
+| parameter | unit | truth | FOCEI | SE (log) | quadrature | FOCEI at -38.34 | FOCEI at -36.50 |
+|---|---|---|---|---|---|---|---|
+| CL | L/day | 0.3 | 0.302 | 0.058 | 0.298 | 0.290 | 0.295 |
+| V | L | 3 | 3.00 | 0.033 | 3.00 | 2.92 | 3.01 |
+| Q | L/day | 0.2 | 0.180 | 0.058 | 0.179 | 0.190 | 0.187 |
+| Vp | L | 3 | 2.81 | 0.058 | 2.80 | 2.89 | 2.78 |
+| kon | L/(nmol day) | 5 | 9.80 | 2.30 | 9.58 | 33.4 | 7.11 |
+| koff | 1/day | 0.25 | 0.051 | 0.72 | 0.048 | 84.2 | 0.112 |
+| kint | 1/day | 15 | 0.299 | 0.43 | 0.302 | 2.85 | 7.35 |
+| kdeg | 1/day | 15 | 18.6 | 2.31 | 18.8 | 2.69 | 19.1 |
+| R0 | nmol/L | 0.1 | 0.065 | 2.31 | 0.065 | 0.502 | 0.070 |
+| sigma | log scale | 0.149 | 0.148 | 0.054 | 0.147 | 0.149 | 0.149 |
+| omega CL | log scale | 0.198 | 0.176 | 0.20 | 0.174 | 0.176 | 0.177 |
+| omega V | log scale | 0.198 | 0.192 | 0.13 | 0.192 | 0.188 | 0.192 |
+| omega R0 | log scale | 0.198 | 0.197 | 0.16 | 0.196 | 0.202 | 0.197 |
+
+The linear disposition, the error model and the random effects come out close to the truth. The
+target is weakly determined: kon, kdeg and R0 have standard errors of 2.3 on the log scale, a 95%
+interval of a factor of about 90 either way, along one flat direction in which the three move
+together. The best fit has slow internalization; the optimum with fast internalization, as
+in the truth, is 4.2 worse in -2 log L. Structural identifiability holds, but
+these data, free drug alone with a fifth of it censored, do not resolve the target, as Gibiansky
+and Gibiansky (2010) found for a membrane-bound target from pharmacokinetic data.
+
+The figure adds the local optimum at -38.34:
+
+![Estimates against the truth](Plots/estimates.png)
 
 ## Diagnostics
 
-CWRES linearize around the modes, NPDE come from simulations of the fitted model and take the
-censored readings by their simulated fraction.
+The FOCEI fit for the subjects of the two lowest doses, where the readings fall below the limit
+after one to three weeks (points at the limit):
 
-``` r
-plotCombined(fit, conditionsPerPage = 15)[[1]]
-```
+![Data and predictions, doses 10 and 30](Plots/predictions.png)
 
+CWRES, without the censored readings, and NPDE, with the censored readings imputed from 500
+simulations, show no trend; the NPDE tests give p = 0.39 (mean), 0.83 (variance) and 0.57
+(normality).
 
-<img src="figures/unnamed-chunk-10-1.png" width="768" />
+![CWRES and NPDE](Plots/residuals.png)
 
-``` r
-plotResiduals(fit, type = c("CWRES", "NPDE"), nsim = 500, seed = 1)
-```
+The prediction-corrected VPC per dose group, with the fraction of censored readings below:
 
+![Visual predictive check](Plots/vpc.png)
 
-<img src="figures/unnamed-chunk-10-2.png" width="768" />
+Conditional draws of the random effects against their fitted distribution; shrinkage is 30% for
+CL, 9% for V and 17% for R0.
 
-``` r
-attr(residuals(fit, type = "NPDE", nsim = 500, seed = 1), "tests")
-```
+![Random effects](Plots/randomEffects.png)
 
-```
-#>        test statistic         p
-#> 1      mean  0.853457 0.3939750
-#> 2  variance  1.015136 0.8207128
-#> 3 normality  0.996279 0.5659138
-#> 4    global        NA 1.0000000
-```
+## Run
 
-``` r
-plotRandomEffects(fit)
-```
+`main.R` runs the project: `Models/` defines the model, `Scripts/` computes, saves to `Results/`
+and draws `Plots/`. Saved results are read, missing ones computed. Open `TMDD.Rproj` and run it,
+or step through the scripts from the project root:
 
+| script | computes | saves |
+|---|---|---|
+| `Models/model.R` | the reactions, the simulated data, the objective; compiles into `wd/` | |
+| `Scripts/identifiability.R` | Lie symmetries, needs the Python package symident >= 0.19.0 | |
+| `Scripts/fit.R` | FOCEI and quadrature from 100 starts each by `msem()` | `focei.rds`, `quadrature.rds` |
+| `Scripts/plots.R` | the figures of this page from `Results/` | `Plots/*.png` |
 
-<img src="figures/unnamed-chunk-10-3.png" width="768" />
+`Scripts/cache.R` saves the fits without the compiled model and restores the model on
+reading. `fit.R` runs up to 20 fits at once and takes about 6 h on 20 cores; a saved result is read instead of computed, delete it to
+fit again.
 
-``` r
-plotRandomEffects(fit, covariates = "dose")
-```
+## Reference
 
-
-<img src="figures/unnamed-chunk-10-4.png" width="768" />
-
-``` r
-plotVPC(fit, nsim = 500, bins = c(0, (head(times, -1) + tail(times, -1)) / 2, 60), pc = TRUE, logScale = TRUE,
-        strata = "dose", seed = 1)
-```
-
-
-<img src="figures/unnamed-chunk-10-5.png" width="768" />
+Gibiansky L, Gibiansky E (2010). Target-mediated drug disposition model for drugs that bind to more
+than one target. *Journal of Pharmacokinetics and Pharmacodynamics* 37, 323-346.
+[doi:10.1007/s10928-010-9163-3](https://doi.org/10.1007/s10928-010-9163-3)

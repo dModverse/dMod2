@@ -214,6 +214,22 @@ test_that("a fit on uncapped levels is stationary at tolDecrement", {
   expect_lt(max(abs(fit$gradient)), 1e-5)
 })
 
+test_that("the Hessian added to a fit without it is the Hessian of the fit with it, Omega errors included", {
+  m <- .quad_models()
+  ctrl <- list(quadrature = list(tol = 1e-8, tolDecrement = 1e-10, certificate = FALSE))
+  run <- function(qc) suppressMessages(em(m$objE, randomEffects(m$pw), c(mu = 0.7, mu_w = 0.1, s = log(0.3)),
+                                          method = "quadrature", verbose = FALSE,
+                                          control = modifyList(ctrl, list(quadrature = qc))))
+  full <- run(list())
+  bare <- run(list(hessian = FALSE))
+  expect_null(bare$hessian)
+  expect_equal(bare$value, full$value, tolerance = 1e-12)
+  added <- .addHessian(bare)
+  expect_equal(added$hessian, full$hessian, tolerance = 1e-6)
+  expect_equal(added$omega, full$omega, tolerance = 1e-6)
+  expect_equal(vcov(added), vcov(full), tolerance = 1e-6)
+})
+
 test_that("levels over the node budget are rejected and the error comes from the level below", {
   # nodes per group at K = 20 for levels K + 1 to K + 3: the default budget ends at K + 2
   expect_equal(vapply(21:23, function(l) dMod2:::.levelNodes(20L, l), 0L), c(41L, 801L, 10041L))
@@ -223,19 +239,20 @@ test_that("levels over the node budget are rejected and the error comes from the
   # one eta: levels 2, 4 and 9 have 3, 9 and 19 nodes
   logL <- function(level) {
     q <- dMod2:::.quadratureObjective(d, psi, NULL, list())
-    q$rebuild(psi, level)
+    q$rebuild(psi, level, recenter = FALSE)
     vapply(seq_along(d$groups), function(i) {
       n <- q$state$nodes[[i]]
       log(sum(n$signs * exp(q$integrand(d$groups[i], list(n$eta), psi)[[1]] + n$logW)))
     }, 0)
   }
   q <- dMod2:::.quadratureObjective(d, psi, NULL, list(maxNodes = 9))
-  q$rebuild(psi, 1, tol = 1e-6)
+  q$rebuild(psi, 1, tol = 1e-6, recenter = FALSE)
   st <- q$state
   expect_equal(st$levels, rep(4L, 3))
   expect_true(all(st$capped))
   expect_true(all(vapply(st$nodes, function(n) nrow(n$eta), 0L) <= 9L))
-  expect_equal(st$levelError, 2 * abs(logL(4) - logL(2)), tolerance = 1e-8)
+  # the absolute values of the active terms bound the change between the levels
+  expect_true(all(st$levelError >= 2 * abs(logL(4) - logL(2)) - 1e-8))
   expect_false(q$allowed(9L))
   # a requested level over the budget falls to the highest one within it
   q <- dMod2:::.quadratureObjective(d, psi, NULL, list(maxNodes = 9))
@@ -298,4 +315,26 @@ test_that("an adaptive grid refines the direction in which the integrand is not 
   # a direction in which the integrand is Gaussian is not refined
   expect_lte(max(r$indices[, 2]), 1L)
   expect_lt(nrow(r$z), nrow(sparseGridGK(2L, 12L)$nodes))
+})
+
+test_that("the moment reference of a grid is the posterior mean and covariance, NULL at agreement", {
+  m <- c(a = 0.4, b = -0.3)
+  S <- matrix(c(0.5, 0.2, 0.2, 0.3), 2, dimnames = list(names(m), names(m)))
+  Sinv <- solve(S)
+  gridAt <- function(center, P) {
+    R <- chol(P)
+    etaOf <- function(z) t(sqrt(2) * backsolve(R, t(z))) + matrix(center, nrow(z), 2, byrow = TRUE)
+    logf <- function(which, z) lapply(z, function(zz) {
+      d <- t(etaOf(zz)) - m
+      -colSums(d * (Sinv %*% d)) / 2
+    })
+    gr <- dMod2:::.adaptiveGrids(2L, 6L, list(NULL), logf, 1e-10)[[1]]
+    dMod2:::.gridNodes(gr, center, P)
+  }
+  P0 <- diag(c(4, 4), 2)
+  dimnames(P0) <- dimnames(S)
+  ref <- dMod2:::.momentReference(gridAt(c(a = 0, b = 0), P0), c(a = 0, b = 0), P0, names(m))
+  expect_equal(ref$center, m, tolerance = 1e-6)
+  expect_equal(ref$precision, Sinv, tolerance = 1e-6)
+  expect_null(dMod2:::.momentReference(gridAt(m, Sinv), m, Sinv, names(m)))
 })

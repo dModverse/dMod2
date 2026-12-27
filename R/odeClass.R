@@ -62,28 +62,28 @@ print.odemodel <- function(x, ...) {
 #' Compiled ODE Model
 #'
 #' Generates and compiles the code of an ODE system and, as requested, of the
-#' first- and second-order sensitivities and the adjoint. [Xs()] or [Xf()] turn
-#' the result into a prediction function.
+#' first- and second-order sensitivities and the adjoint. The corresponding
+#' prediction function is constructed by [Xs()] or [Xf()].
 #'
 #' @param f Named character vector, [eqnvec] or [eqnlist] with the right-hand
-#'   sides; the names are the states. The functions and operators an equation
-#'   may use are listed in [cppDE::expressions].
+#'   sides; the names are the states. The supported functions and operators
+#'   are listed in [cppDE::expressions].
 #' @param derivMode character, the derivative directions to build, one or
 #'   more of:
 #'   * `"forward"` (default): first-order sensitivities.
-#'   * `"reverse"`: adjoint gradient, needed for `obj(..., sweep = "reverse")`.
+#'   * `"reverse"`: adjoint gradient, required for `obj(..., sweep = "reverse")`.
 #'     Not available on `backend = "deSolve"`.
-#'   * `"forward-forward"`: second-order sensitivities, needed for
+#'   * `"forward-forward"`: second-order sensitivities, required for
 #'     `deriv2 = TRUE` in a call. `backend = "cppDE"` only.
-#'   * `"forward-reverse"`: adjoint Hessian, needed for
+#'   * `"forward-reverse"`: adjoint Hessian, required for
 #'     `obj(..., sweep = "reverse", deriv2 = TRUE)`. `backend = "cppDE"` only.
-#'   * `"none"`: the states alone, for [Xf()].
+#'   * `"none"`: the states only, for [Xf()].
 #'
 #'   Each direction is compiled separately. The two second-order directions
-#'   build `"forward"` as well. A call that asks for a derivative not built is
-#'   an error.
+#'   build `"forward"` as well. A call that requests a derivative not built
+#'   is an error.
 #' @param forcings character, the names of the forcings in `f`. Default
-#'   `NULL`. Their data are given to [Xs()] or [Xf()].
+#'   `NULL`. The forcing data are passed to [Xs()] or [Xf()].
 #' @param events an [eventlist], or a `data.frame` accepted by
 #'   [as.eventlist()]. Default `NULL`. Events defined here also act on the
 #'   sensitivities and the adjoint.
@@ -110,12 +110,12 @@ print.odemodel <- function(x, ...) {
 #'     integration (`cppDE`, `Sundials`).
 #'   * `includeTimeZero`: integrate from 0 rather than from the first
 #'     requested time, default `TRUE`.
-#'   * `sparse`: sparse or dense linear algebra, `NULL` chooses from the
-#'     Jacobian (`cppDE`, `Sundials`).
+#'   * `sparse`: sparse or dense linear algebra; with `NULL` the choice
+#'     depends on the Jacobian (`cppDE`, `Sundials`).
 #'   * `stepTrace`: record per-step diagnostics, see `traceFile` in [Xs()]
 #'     (`cppDE`, `Sundials`).
-#'   * `compile`: default `TRUE`. `FALSE` writes the sources only;
-#'     [compile()] builds them later.
+#'   * `compile`: default `TRUE`. `FALSE` writes the sources only,
+#'     for a later [compile()].
 #'   * `estimate`, `outputs`, `gridpoints`: the parameters with
 #'     sensitivities, additional outputs and spline nodes of the forcings
 #'     (`deSolve`).
@@ -124,7 +124,7 @@ print.odemodel <- function(x, ...) {
 #'   `func` (states), `extended` (first-order sensitivities), and on
 #'   `cppDE` / `Sundials` `extended2` (second order) and `reversed`,
 #'   `reversed2` (adjoints), each `NULL` where not built. The attribute
-#'   `"compileInfo"` holds the sources and compiler flags [compile()] uses.
+#'   `"compileInfo"` contains the sources and compiler flags for [compile()].
 #'
 #' @seealso [Xs()], [Xf()], [compile()], [eventlist()], [cppDE::expressions],
 #'   [cppDE::cppODE()], [cppDE::cvode()], [cOde::funC()]

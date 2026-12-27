@@ -18,7 +18,7 @@ Rscript bench/harness/run-benchmarks.R --tier tiny   # a few minutes
 
 `--petab-root` points at an existing clone of the
 [Benchmark-Models-PEtab](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab)
-collection instead; both its layouts are read. `--help` lists the options.
+collection instead; both layouts of the collection are read. `--help` lists the options.
 
 ## Tiers
 

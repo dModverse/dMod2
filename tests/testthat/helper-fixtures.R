@@ -105,10 +105,8 @@ fx_decay_compiled <- function() {
 
 ## ---- Four conditions -------------------------------------------------------
 
-# The decay chain over C1..C4 with a separate scale per condition, so each
-# condition has a different derivative basis and every leaf runs batched.
-# Elements: conditions, m, xfn, gfn, pfn, prd, outerpars, and libs, the joint
-# shared objects the chain is linked into, for modelname<- and loadDLL().
+# A chain with a scale per condition, so each condition has a different derivative basis and every leaf
+# runs batched. Elements: conditions, m, xfn, gfn, pfn, prd, outerpars, and libs (joint shared objects).
 .fx_multicond_parts <- function(base) {
   conds <- paste0("C", 1:4)
   gfn <- Y(c(y = "s*A"), f = base$xfn, condition = NULL, attachInput = FALSE,

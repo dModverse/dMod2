@@ -8,8 +8,8 @@ res(data, out, err = NULL)
 }
 \arguments{
 \item{data}{\code{data.frame} with columns \code{time}, \code{name}, \code{value}, \code{sigma}
-and \code{lloq}, one row per data point. Rows with \code{sigma = NA} take it from
-\code{err}.}
+and \code{lloq}, one row per data point. For rows with \code{sigma = NA} the value
+is taken from \code{err}.}
 
 \item{out}{Prediction matrix, a \link{prdframe}: column \code{time}, then one column
 per observable. Optional attributes \code{"deriv"},
@@ -25,8 +25,8 @@ An \code{\link[=objframe]{objframe()}} with one row per data point and columns \
 \code{bloq} and \code{weighted.0}. Attributes \code{"deriv"} and \code{"deriv.err"} are the
 derivatives of the prediction and of \code{sigma}, \verb{[data point, parameter]};
 \code{"deriv2"} and \code{"deriv2.err"}, \verb{[data point, parameter, parameter]}, the
-second derivatives when \code{out} or \code{err} have them. Each is \code{NULL} when
-missing on the input.
+second derivatives if \code{out} or \code{err} provide them. Each is \code{NULL} if
+missing in the input.
 }
 \description{
 Matches data to the prediction by time and name and computes

@@ -7,22 +7,22 @@
 profileThreshold(level = 0.95, method = c("chisq", "F"), n = NULL, p = NULL)
 }
 \arguments{
-\item{level}{the confidence level required.}
+\item{level}{the confidence level.}
 
 \item{method}{\code{"chisq"} (default) or \code{"F"}.}
 
 \item{n}{number of data points. Only for \code{method = "F"}.}
 
 \item{p}{number of estimated mean parameters, that is without the
-error-model parameters. Only for \code{method = "F"}. \link{remlLeverage} reports the
-effective count, which is what to pass when directions are non-identifiable.}
+error-model parameters. Only for \code{method = "F"}. With non-identifiable
+directions, the effective number returned by \link{remlLeverage} is to be used.}
 }
 \value{
 A single number.
 }
 \description{
-How far a profile has to rise for a parameter value to leave the confidence
-region. \code{"chisq"} is the asymptotic \eqn{\chi^2_1} quantile. \code{"F"} is the
+Computes the increase of a profile that delimits the confidence region of a
+parameter. \code{"chisq"} is the asymptotic \eqn{\chi^2_1} quantile. \code{"F"} is the
 finite-sample threshold \eqn{n\log(1 + F_{1,\nu,1-\alpha}/\nu)},
 \eqn{\nu = n - p}, exact for Gaussian errors with a single sigma profiled
 out and the generalization of the classical t interval.

@@ -51,6 +51,12 @@ An \link{objlist}.
 \description{
 Computes the contribution of one condition to \code{\link[=normL2]{normL2()}}.
 }
+\examples{
+times <- 0:4
+pred <- prdframe(cbind(time = times, A = exp(-times)), parameters = c(k = 1))
+data <- data.frame(name = "A", time = 1:3, value = c(0.4, 0.1, 0.06), sigma = 0.05)
+evalConditionResidual(data, pred, deriv = FALSE)
+}
 \seealso{
 \code{\link[=normL2]{normL2()}}
 }

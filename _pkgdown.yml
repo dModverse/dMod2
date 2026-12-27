@@ -6,12 +6,9 @@ template:
 
 navbar:
   structure:
-    left: [intro, guide, methods, examples, reference, news]
+    left: [guide, methods, reference, news]
     right: [search, cppde, github]
   components:
-    intro:
-      text: Get started
-      href: articles/dMod2.html
     guide:
       text: Guide
       menu:
@@ -70,26 +67,6 @@ navbar:
       - text: "---"
       - text: "Index"
         href: articles/index-terms.html
-    examples:
-      text: Examples
-      menu:
-      - text: "Signaling models"
-      - text: "NFκB signaling (Oppelt 2018)"
-        href: articles/oppeltNPJSystBiolAppl2018.html
-      - text: "JAK2-STAT5 signaling (Bachmann 2011)"
-        href: articles/bachmannMSB2011.html
-      - text: "STAT5 dimerization (Boehm 2014)"
-        href: articles/boehmJProteomeRes2014.html
-      - text: "IFN-α sensitization (Kok 2020)"
-        href: articles/kokMSB2020.html
-      - text: "Bile acid transport"
-        href: articles/bileAcidTransport.html
-      - text: "---"
-      - text: "Pharmacometrics"
-      - text: "Theophylline, warfarin and mavoglurant"
-        href: articles/pharmacometrics.html
-      - text: "Target-mediated drug disposition"
-        href: articles/TMDD.html
     cppde:
       text: cppDE
       href: https://dmodverse.github.io/cppDE/
@@ -100,19 +77,12 @@ navbar:
       aria-label: GitHub
 
 articles:
-- title: Get started
-  navbar: ~
-  contents:
-  - '`articles/dMod2`'
-  - '`articles/installation`'
-  - '`articles/migrating`'
-
 - title: Guide
   navbar: ~
   desc: >
-    The NFκB project of Oppelt et al. (2018), chapter by chapter. The mixed-effects chapter fits
-    theophylline; the alignment chapter aligns simulated Western blots, qPCR and targeted mass
-    spectrometry.
+    Model definition, parameter estimation and uncertainty analysis for the NFκB model of Oppelt et
+    al. (2018). Mixed effects are introduced on theophylline data, alignment on simulated Western
+    blot, qPCR and targeted mass spectrometry data.
   contents:
   - '`articles/guide-model`'
   - '`articles/guide-symmetries`'
@@ -126,9 +96,15 @@ articles:
   - '`articles/guide-petab`'
   - '`articles/guide-remote-computing`'
 
+- title: Installation and migration
+  navbar: ~
+  contents:
+  - '`articles/installation`'
+  - '`articles/migrating`'
+
 - title: Methods
   navbar: ~
-  desc: Derivations behind the guide, with the comparisons that support them.
+  desc: Mathematical derivations and method comparisons.
   contents:
   - '`articles/methods-objective`'
   - '`articles/methods-sensitivities`'
@@ -140,27 +116,6 @@ articles:
   - '`articles/methods-nlme`'
   - '`articles/methods-sparsity-priors`'
   - '`articles/index-terms`'
-
-- title: "Examples: signaling models"
-  navbar: ~
-  desc: >
-    Published models of signaling pathways and bile acid transport, each a project in
-    `examples/` of the repository with data, scripts and saved results.
-  contents:
-  - '`articles/oppeltNPJSystBiolAppl2018`'
-  - '`articles/bachmannMSB2011`'
-  - '`articles/boehmJProteomeRes2014`'
-  - '`articles/kokMSB2020`'
-  - '`articles/bileAcidTransport`'
-
-- title: "Examples: pharmacometrics"
-  navbar: ~
-  desc: >
-    Population pharmacokinetics with mixed effects, each a project in `examples/` of the
-    repository.
-  contents:
-  - '`articles/pharmacometrics`'
-  - '`articles/TMDD`'
 
 reference:
 - title: Package
@@ -244,7 +199,7 @@ reference:
   - coordTransform
 
 - title: Structural identifiability
-  desc: Symmetries of ODE models by the Python package symident.
+  desc: Symmetry detection and reduction of ODE models with the Python package symident.
   contents:
   - symmetryDetection
   - symmetryReduction
@@ -252,7 +207,7 @@ reference:
   - reconstControl
 
 - title: Likelihood and prior
-  desc: Likelihoods of the data, priors and constraints, sums of objectives.
+  desc: Data likelihoods, priors, constraints and sums of objectives.
   contents:
   - normL2
   - normT
@@ -307,7 +262,7 @@ reference:
   - plotTrace
 
 - title: Mixed effects
-  desc: Random effects on parameter transformations, fits by marginal likelihood and their diagnostics.
+  desc: Random effects on parameter transformations, estimation by marginal likelihood, and diagnostics.
   contents:
   - randomEffects
   - normal
@@ -331,7 +286,7 @@ reference:
   - plotVPC
 
 - title: Alignment
-  desc: Measurements on unknown scales aligned to common values.
+  desc: Alignment of measurements on unknown scales to a common scale.
   contents:
   - align
   - alignmentModel

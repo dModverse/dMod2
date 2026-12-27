@@ -19,17 +19,17 @@
 
 #' Read a PEtab YAML File
 #'
-#' Reads a PEtab v1 or v2 YAML file, as selected by the `format_version` entry, and
-#' resolves the paths of the files it names. Only one problem per file is
+#' Reads a PEtab v1 or v2 YAML file, as specified by the `format_version` entry, and
+#' resolves the paths of the referenced files. Only one problem per file is
 #' supported.
 #'
 #' @param yamlPath Path to the PEtab YAML file.
 #' @return A list with `baseDir`, `formatVersion` (integer major version),
-#'   `parameterFile`, and a one-element list `problems` whose entry holds the
+#'   `parameterFile`, and a one-element list `problems` whose entry contains the
 #'   absolute paths `sbmlFile`, `conditionFile`, `measurementFile`,
 #'   `observableFile`, `experimentFile` and `mappingFile`, as well as `modelID`,
 #'   the first model id, and `models`, the SBML path of every model id. A file
-#'   the problem does not name is `NULL`. For v1, `experimentFile` and
+#'   not referenced by the problem is `NULL`. For v1, `experimentFile` and
 #'   `mappingFile` are `NULL`, `modelID` is `NA` and the one entry of `models`
 #'   is named `"model"`.
 #' @seealso [readPEtabTables()], [importPEtab()]
@@ -387,11 +387,6 @@ readPEtabTables <- function(yamlPath) {
   })
 
   exp_map <- list()  # experimentId -> list(sim=..., preeq=...)
-
-  exp_ids_in_meas <- if ("experimentId" %in% colnames(meas))
-                       unique(meas$experimentId[!is.na(meas$experimentId) &
-                                                nzchar(meas$experimentId)])
-                     else character(0)
 
   if (!is.null(exp_df) && nrow(exp_df) > 0L) {
     needed <- c("experimentId", "time", "conditionId")
@@ -1005,7 +1000,6 @@ readPEtabTables <- function(yamlPath) {
   for (gk in unique(group_key)) {
     ix <- which(group_key == gk)
     sc   <- m$simulationConditionId[ix[1L]]
-    peq  <- m$preequilibrationConditionId[ix[1L]]
     plab <- peq_lab[ix[1L]]
 
     # Per observableId in this group: distinct (obsPar, noisePar) tuples.
@@ -1258,9 +1252,11 @@ readPEtabTables <- function(yamlPath) {
     tr <- .petab_apply_subs_map(tr, obs_subs, prefix = "observableParameter")
     tr <- .petab_apply_subs_map(tr, noi_subs, prefix = "noiseParameter")
     # A placeholder no measurement row fills cannot reach a residual; it is
-    # pinned so it does not become an undeclared outer parameter.
+    # pinned so it does not become an undeclared outer parameter. An id that
+    # parameters.tsv declares is a parameter, whatever the name.
     unfilled <- grepl("^(observable|noise)Parameter[0-9]+_", names(tr)) &
-                names(tr) == unname(tr)
+                names(tr) == unname(tr) &
+                !names(tr) %in% c(pouter_names, names(fixed))
     tr[unfilled] <- "1"
     tr
   }
@@ -1328,6 +1324,15 @@ readPEtabTables <- function(yamlPath) {
     #    inner pars identity, observable/noise placeholders pre-substituted).
     tr_pre <- build_default()
     for (st in names(peq_state_subs)) tr_pre[st] <- peq_state_subs[[st]]
+    # Outer parameters named in the overrides reach the equilibration rates and p_post
+    # only through p_pre, so p_pre passes them on.
+    sim_vals <- if (sim %in% rownames(conditions))
+      trimws(as.character(unlist(conditions[sim, override_cols]))) else character(0)
+    sim_vals <- sim_vals[!is.na(sim_vals) & nzchar(sim_vals)]
+    pass <- intersect(getSymbols(c(unlist(peq_param_subs), sim_vals)),
+                      c(pouter_names, names(fixed)))
+    pass <- setdiff(pass, names(tr_pre))
+    tr_pre[pass] <- pass
 
     # States the equilibration cannot move are undetermined by the steady-state
     # equations; they leave the network and pass to p_post with their initial
@@ -1347,16 +1352,19 @@ readPEtabTables <- function(yamlPath) {
     # network without the structurally zero states, as Pimpl derives them.
     peq_totals <- if (length(peq_reactions$states)) {
       zs <- .zeroStatesFromSmatrix(peq_reactions)
-      Filter(function(e) !all(intersect(getSymbols(e), zs$eqnlist$states) %in% zs$resting),
-             conservedQuantities(zs$eqnlist))
+      S <- peq_reactions$smatrix; S[is.na(S)] <- 0
+      held <- colnames(S)[colSums(abs(S)) == 0]
+      .restingTotals(peq_reactions, zs$eqnlist, zs$zero_states, c(held, zs$resting))
     }
     for (tn in names(peq_totals)) {
-      sp <- intersect(getSymbols(peq_totals[[tn]]), peq_reactions$states)
+      sp <- intersect(getSymbols(attr(peq_totals, "full")[[tn]] %||% peq_totals[[tn]]),
+                      peq_reactions$states)
       if (!all(sp %in% names(tr_pre)))
         stop("PEtab: the preequilibration total ", tn, " needs initial values for ",
              paste(setdiff(sp, names(tr_pre)), collapse = ", "), ".", call. = FALSE)
-      sy <- intersect(getSymbols(peq_totals[[tn]]), names(tr_pre))
-      tr_pre[tn] <- replaceSymbols(sy, paste0("(", tr_pre[sy], ")"), peq_totals[[tn]])
+      tot <- attr(peq_totals, "full")[[tn]] %||% peq_totals[[tn]]
+      sy <- intersect(getSymbols(tot), names(tr_pre))
+      tr_pre[tn] <- replaceSymbols(sy, paste0("(", tr_pre[sy], ")"), tot)
     }
 
     pre_tr[[sub]] <- tr_pre
@@ -1955,25 +1963,26 @@ readPEtabTables <- function(yamlPath) {
 #' @param backend Required, one of `"deSolve"`, `"cppDE"` or `"Sundials"`,
 #'   passed to [odemodel()].
 #' @param compile Logical. If `TRUE` (default), the generated sources are
-#'   compiled. `FALSE` leaves them uncompiled for inspection.
+#'   compiled. With `FALSE` they are only written, for inspection.
 #' @param cores Number of parallel compilation jobs, passed to [compile()].
 #'   Default `1`.
 #' @param modelname Base name of the generated files. Default `NULL`, the base
 #'   name of the YAML file.
 #' @param derivMode Derivative directions to build, passed to [odemodel()],
 #'   [Y()] and [P()]: `"forward"` (default), `"reverse"`,
-#'   `c("forward", "reverse")` or `"none"`. `"reverse"` and `"none"` need
-#'   `backend = "cppDE"` or `"Sundials"`; with `"none"` the objective has to be
+#'   `c("forward", "reverse")` or `"none"`. `"reverse"` and `"none"` require
+#'   `backend = "cppDE"` or `"Sundials"`; with `"none"` the objective must be
 #'   called with `deriv = FALSE`. First order only.
 #' @param options,optionsSens Lists passed to [Xs()]: the solver options of
 #'   every solve and their overrides for the solves with sensitivities.
-#'   Default `NULL`, the backend's defaults.
-#' @param sparse `NULL` (default) lets the cppDE or Sundials backend choose a
-#'   sparse (KLU) or dense linear solver; `TRUE` or `FALSE` sets it.
-#' @param stability If `TRUE` (default), a problem with preequilibration gets a
-#'   [constraintStability()] term per steady state in `obj`, zero on a stable
-#'   one away from the stability boundary; the steady states are then built with second derivatives. `FALSE`
-#'   leaves the term out.
+#'   Default `NULL`, the defaults of the backend.
+#' @param sparse `TRUE` or `FALSE` selects a sparse (KLU) or dense linear
+#'   solver; with `NULL` (default) the cppDE or Sundials backend selects it.
+#' @param stability If `TRUE` (default), `obj` of a problem with
+#'   preequilibration includes a [constraintStability()] term per steady state,
+#'   which is zero for a stable steady state away from the stability boundary.
+#'   The steady states are then built with second derivatives. With `FALSE` the
+#'   term is omitted.
 #' @param outdir Directory of the generated sources and shared objects, one
 #'   source per condition. Default `getOption("dMod2.outdir")`, else the
 #'   working directory.
@@ -1982,12 +1991,12 @@ readPEtabTables <- function(yamlPath) {
 #'   `g * x * p`), `obj`, `stability`, `bestfit`, `parlower` and `parupper`.
 #'   `stability` is the [constraintStability()] term in `obj`, or `NULL`. With several
 #'   models, `reactions`, `odemodel`, `g`, `x` and `p` are lists by model id.
-#'   `obj` has the PEtab fixed parameters set; `bestfit` is the PEtab
+#'   The PEtab fixed parameters are set in `obj`; `bestfit` is the PEtab
 #'   `nominalValue` of each estimated parameter on the PEtab `parameterScale`,
 #'   with the scales in the attribute `"petab_scales"`, and `parlower` and
 #'   `parupper` are the bounds on that scale. The attribute `"petab_meta"` of the
-#'   list holds what [exportPEtabObject()] needs, among it the fixed parameters
-#'   as `fixed`, on the linear scale.
+#'   list contains the information required by [exportPEtabObject()], including
+#'   the fixed parameters as `fixed`, on the linear scale.
 #' @seealso [exportPEtabObject()], [readPEtabTables()], [importSbml()]; the guide
 #'   chapter [PEtab](https://dmodverse.github.io/dMod2/articles/guide-petab.html).
 #' @examplesIf requireNamespace("reticulate", quietly = TRUE) && requireNamespace("rjson", quietly = TRUE) && requireNamespace("yaml", quietly = TRUE) && reticulate::py_module_available("libsbml")
@@ -2411,25 +2420,29 @@ print.petabproblem <- function(x, ...) {
   invisible(TRUE)
 }
 
-# Compensate a log/log10-scaled outer parameter `op` in `expr` for the importer's
-# chain rule: a direct `10^(op)` / `exp(op)` exponent stays bare, every other
-# occurrence is wrapped in `log10(.)` / `log(.)`, so any expression round-trips.
-.petab_compensate_chain_rule <- function(expr, op, scale) {
-  op_sym  <- as.symbol(op)
-  if (scale == "log10") {
-    inv_head     <- as.symbol("log10")
-  } else {  # "log"
-    inv_head     <- as.symbol("log")
+# Compensate the log/log10-scaled outer parameters `scales` (named "log10"/"log") in
+# `expr` for the importer's chain rule, in one pass: a direct `10^(op)` / `exp(op)`
+# exponent stays bare, every other occurrence is wrapped in `log10(.)` / `log(.)`.
+.petab_compensate_chain_rule <- function(expr, scales) {
+  if (!length(scales)) return(expr)
+  # the symbol of a wrap exp(.), exp10(.) or b^(.) of a bare symbol, else NULL
+  wrapped <- function(e) {
+    x <- if (length(e) == 2L) e[[2L]] else if (length(e) == 3L && identical(e[[1L]], as.name("^"))) e[[3L]]
+    while (is.call(x) && length(x) == 2L && identical(x[[1L]], as.name("("))) x <- x[[2L]]
+    if (is.name(x)) x
   }
-  is_clean_wrap <- function(e) identical(.petab_wrap_scale(e, op_sym), scale)
   walk <- function(e) {
-    if (is_clean_wrap(e)) return(op_sym)
-    if (is.call(e)) {
-      for (i in seq_along(e)[-1L]) e[[i]] <- walk(e[[i]])
-      return(e)
+    if (is.name(e)) {
+      sc <- scales[as.character(e)]
+      return(if (is.na(sc)) e else call(sc[[1L]], e))
     }
-    if (is.symbol(e) && identical(e, op_sym))
-      return(call(as.character(inv_head), op_sym))
+    if (!is.call(e)) return(e)
+    s <- wrapped(e)
+    if (!is.null(s)) {
+      sc <- scales[as.character(s)]
+      if (!is.na(sc) && identical(.petab_wrap_scale(e, s), sc[[1L]])) return(s)
+    }
+    for (i in seq_along(e)[-1L]) e[[i]] <- walk(e[[i]])
     e
   }
   walk(expr)
@@ -2445,27 +2458,17 @@ print.petabproblem <- function(x, ...) {
                    error = function(e)
                      stop("Cannot parse trafo RHS `", s, "`: ",
                           conditionMessage(e), call. = FALSE))
-  log10_pars <- names(scales)[scales == "log10"]
-  log_pars   <- names(scales)[scales == "log"]
-  for (op in log10_pars)
-    expr <- .petab_compensate_chain_rule(expr, op, "log10")
-  for (op in log_pars)
-    expr <- .petab_compensate_chain_rule(expr, op, "log")
+  expr <- .petab_compensate_chain_rule(expr, scales[scales %in% c("log10", "log")])
   expr <- .petab_expand_exp10(expr)
   paste(deparse(expr, width.cutoff = 500L), collapse = "")
 }
 
-# Apply the strip to every per-condition eqnvec.
+# Apply the strip to every per-condition eqnvec; each distinct right-hand side once.
 .petab_strip_trafo <- function(eqs, scales) {
-  lapply(eqs, function(eqv) {
-    nm  <- names(eqv)
-    raw <- as.character(unclass(eqv))
-    out <- vapply(raw,
-                  function(rhs) .petab_strip_param_scale(rhs, scales),
-                  character(1))
-    names(out) <- nm
-    out
-  })
+  raw <- lapply(eqs, function(eqv) as.character(unclass(eqv)))
+  rhs <- unique(unlist(raw, use.names = FALSE))
+  done <- vapply(rhs, .petab_strip_param_scale, character(1), scales = scales, USE.NAMES = FALSE)
+  Map(function(eqv, r) setNames(done[match(r, rhs)], names(eqv)), eqs, raw)
 }
 
 # Classify one LHS across conditions as "missing", "identity" (RHS == LHS in
@@ -2691,7 +2694,7 @@ print.petabproblem <- function(x, ...) {
 #' Writes a PEtab v1 or v2 problem to `dir`: the parameter, observable,
 #' condition and measurement tables, for v2 also the experiment table, an SBML
 #' model and a YAML file. Parameter scales, fixed values and per-condition
-#' values are read off the parameter transformation `p`.
+#' values are determined from the parameter transformation `p`.
 #'
 #' @section Limitations:
 #' Only events at time 0 that replace a state are written; any other event in
@@ -2706,35 +2709,41 @@ print.petabproblem <- function(x, ...) {
 #' @param observables Observable formulas keyed by observableId. Accepts a
 #'   named character vector, an [eqnvec], or an observation function produced
 #'   by [Y()] (formulas read from `attr(observables, "equations")`).
-#' @param p A `parfn` produced by [P()]. Required: parameters.tsv,
-#'   conditions.tsv and the `<initialAssignment>` formulas are read off the
-#'   symbolic trafo.
+#' @param p A `parfn` produced by [P()], or a product of such, whose
+#'   equations are inserted into each other per condition. Required, since
+#'   parameters.tsv, conditions.tsv and the `<initialAssignment>` formulas are
+#'   derived from the symbolic transformation.
 #' @param pouter Named numeric vector of estimated outer parameters, on the
 #'   chosen `parameterScale`. Names become `parameterId`s in parameters.tsv.
 #' @param errors Noise formulas keyed by observableId. Accepts a named
-#'   character vector, [eqnvec], or a Y-built error function. An observable it
-#'   leaves out takes the column `sigma` of the data, or the noise `"1"` without
-#'   data; a data row of such an observable without a sigma is an error. If
-#'   `NULL`, every observable takes the column `sigma` of the data, or has the
-#'   noise `"1"` when the data hold no sigma.
+#'   character vector, [eqnvec], or an error function built by [Y()]. For an
+#'   observable without a formula the column `sigma` of the data is used, or the
+#'   noise `"1"` without data; a data row of such an observable without a sigma
+#'   is an error. If `NULL`, the column `sigma` of the data is used for every
+#'   observable, or the noise `"1"` if the data contain no sigma.
 #' @param lower,upper Named numeric vectors of bounds, on the same scale as
 #'   `pouter`. Default `NULL`: five decades around `pouter` for log and log10
 #'   parameters, `-Inf` and `Inf` for linear ones.
 #' @param fixed Named numeric vector of parameters that are not estimated, on
 #'   the linear scale. Default `NULL`.
+#' @param priors A data.frame with the columns `parameterId`, `distribution`
+#'   and `parameters`, one row per estimated parameter with a prior, or `NULL`
+#'   (default). `distribution` is a PEtab prior type such as `"normal"`,
+#'   `"laplace"` or `"parameterScaleNormal"`, `parameters` the `;`-separated
+#'   PEtab prior parameters, e.g. `"0;1"`.
 #' @param steadyState The `parfn` of [Pimpl()] between `p` and the prediction,
-#'   or `NULL` (default). Every condition then starts from the steady state of
-#'   `reactions`, written as a pre-equilibration: one species per conserved
-#'   total starts at the total divided by the coefficient of that species, the other states it
-#'   sets at 0, and the conditions with equal parameters share one
-#'   pre-equilibration condition.
+#'   or `NULL` (default). With a `parfn`, every condition starts from the steady
+#'   state of `reactions`, written as a pre-equilibration: one species per
+#'   conserved total starts at the total divided by the coefficient of that
+#'   species, the other states set by `steadyState` start at 0, and conditions
+#'   with equal parameters share one pre-equilibration condition.
 #' @param events An `eventlist` of the model, or `NULL` (default). Events at
-#'   time 0 that replace a state set it in the condition table, after the
-#'   pre-equilibration where there is one; their values are evaluated with the
-#'   trafo of each condition.
-#' @param parameterScale `NULL` (default) reads the scale off `p`: a
-#'   parameter entering only as `exp(X)` is `"log"`, one entering only as
-#'   `10^(X)` or `exp10(X)` is `"log10"`, anything else `"lin"`. Otherwise a
+#'   time 0 that replace a state are written to the condition table and applied
+#'   after a pre-equilibration, if present; their values are evaluated with the
+#'   transformation of each condition.
+#' @param parameterScale With `NULL` (default) the scale is determined from `p`:
+#'   a parameter entering only as `exp(X)` is `"log"`, one entering only as
+#'   `10^(X)` or `exp10(X)` is `"log10"`, any other `"lin"`. Otherwise a
 #'   scalar `"lin"`/`"log"`/`"log10"` (broadcast to all names in `pouter`) or
 #'   a named character vector keyed by parameterId.
 #' @param observableTransformation `"lin"` (default), `"log"` or `"log10"`,
@@ -2749,10 +2758,11 @@ print.petabproblem <- function(x, ...) {
 #'   an error.
 #' @return Path to the written YAML manifest, invisibly.
 #' @details An outer parameter named like a state (e.g. `"A <- exp(A)"`) cannot
-#'   share the species id in SBML. It is written as `init_<state>` and the
-#'   condition table sets the species to it. An outer parameter named
-#'   like an inner parameter keeps the name when the trafo is a pure scale
-#'   wrap; for any other mapping it is written as `<name>_outer`.
+#'   share the species id in SBML. It is written as `init_<state>`, and the
+#'   species is set to this parameter in the condition table. The name of an
+#'   outer parameter named like an inner parameter is preserved if the
+#'   transformation is a pure change of scale; for any other mapping it is
+#'   written as `<name>_outer`.
 #' @seealso [exportPEtabObject()] for a problem returned by [importPEtab()],
 #'   [importPEtab()]; the guide chapter
 #'   [PEtab](https://dmodverse.github.io/dMod2/articles/guide-petab.html).
@@ -2771,6 +2781,7 @@ print.petabproblem <- function(x, ...) {
 exportPEtab <- function(data, reactions, observables, p, pouter,
                         errors = NULL,
                         lower = NULL, upper = NULL, fixed = NULL,
+                        priors = NULL,
                         steadyState = NULL, events = NULL,
                         parameterScale = NULL,
                         observableTransformation = "lin",
@@ -2793,6 +2804,10 @@ exportPEtab <- function(data, reactions, observables, p, pouter,
   conds <- names(eqs)
   if (is.null(conds) || any(!nzchar(conds)))
     stop("`getEquations(p)` returned an unnamed list: every condition must have a name.")
+  if (any(vapply(eqs, is.null, TRUE)))
+    stop("`p` has no explicit equations in condition(s) ",
+         paste(conds[vapply(eqs, is.null, TRUE)], collapse = ", "),
+         ": a product with an implicit steady state cannot be written as a trafo.", call. = FALSE)
 
   ## --- 3. reactions / observables / errors --------------------------------
   if (!inherits(reactions, "eqnlist"))
@@ -2852,6 +2867,12 @@ exportPEtab <- function(data, reactions, observables, p, pouter,
   rate_syms <- unique(unlist(lapply(reactions$rates, function(r)
                 getSymbols(r, exclude = c(states, "time")))))
   inner_pars <- setdiff(rate_syms, states)
+  # Compartment volumes the trafo sets are inner parameters as well, so a volume per condition
+  # reaches the condition table.
+  vol_syms <- unique(unlist(lapply(reactions$compartments, function(cm)
+    getSymbols(c(cm$volume, cm$rule), exclude = c(states, "time")))))
+  inner_pars <- union(inner_pars,
+                      intersect(vol_syms, unique(unlist(lapply(eqs, names)))))
   obs_syms <- unique(unlist(lapply(obs_eqns, function(f)
                 getSymbols(f, exclude = c(states, "time")))))
   noise_syms <- unique(unlist(lapply(err_eqns, function(f) {
@@ -2942,10 +2963,32 @@ exportPEtab <- function(data, reactions, observables, p, pouter,
       names(x)[hit] <- renames[names(x)[hit]]
       x
     }
+    if (!is.null(priors)) {
+      hit <- priors$parameterId %in% names(renames)
+      priors$parameterId[hit] <- renames[priors$parameterId[hit]]
+    }
     pouter <- rn(pouter); lower <- rn(lower); upper <- rn(upper)
     scales_pouter <- rn(scales_pouter); fixed <- rn(fixed)
     scales_all <- rn(scales_all)
     pouter_ids <- names(pouter)
+  }
+
+  ## --- 6c. priors ----------------------------------------------------------
+  # Checked and stored as the records importPEtab() parses, so exportPEtabObject() writes them.
+  if (!is.null(priors)) {
+    priors <- as.data.frame(priors, stringsAsFactors = FALSE)
+    miss <- setdiff(c("parameterId", "distribution", "parameters"), colnames(priors))
+    if (length(miss))
+      stop("`priors` lacks the column(s) ", paste(miss, collapse = ", "), ".", call. = FALSE)
+    bad <- setdiff(priors$parameterId, pouter_ids)
+    if (length(bad))
+      stop("`priors` names parameters that are not estimated: ", paste(bad, collapse = ", "),
+           call. = FALSE)
+    priors <- .petab_parse_priors(data.frame(
+      parameterId = priors$parameterId, priorDistribution = priors$distribution,
+      priorParameters = as.character(priors$parameters), estimate = 1L,
+      lowerBound = NA_real_, upperBound = NA_real_, stringsAsFactors = FALSE),
+      scales_pouter)
   }
 
   ## --- 7. decompose trafo -------------------------------------------------
@@ -3080,6 +3123,7 @@ exportPEtab <- function(data, reactions, observables, p, pouter,
     data           = data_filtered,
     reactions      = reactions,
     inits          = decomp$inits,
+    priors         = priors,
     modelID        = modelID)
 
   exportPEtabObject(petab, dir, modelID = modelID,
@@ -3092,8 +3136,8 @@ exportPEtab <- function(data, reactions, observables, p, pouter,
 #'
 #' Writes a problem returned by [importPEtab()] back to PEtab: the parameter,
 #' observable, condition and measurement tables, for v2 also the experiment
-#' table, the SBML model and a YAML file. Conditions the importer split are
-#' merged again. For a problem built in dMod, use [exportPEtab()].
+#' table, the SBML model and a YAML file. Conditions split by the import are
+#' merged again. Problems built in dMod are exported with [exportPEtab()].
 #'
 #' Limits:
 #' \itemize{
@@ -3109,8 +3153,8 @@ exportPEtab <- function(data, reactions, observables, p, pouter,
 #'   \item v2 has no `log10` observable transformation: it is written as
 #'     `"log-normal"` noise, with a warning.
 #'   \item Initial values set per condition only in the parameter
-#'     transformation are not written to a v2 condition table; use
-#'     `formatVersion = "1"` to keep them.
+#'     transformation are not written to a v2 condition table; they are
+#'     preserved with `formatVersion = "1"`.
 #'   \item SBML `<algebraicRule>` elements are not imported and therefore not
 #'     written.
 #' }
@@ -3300,7 +3344,7 @@ exportPEtabObject <- function(petab, dir, modelID = NULL,
   # Round-trip priors verbatim: the parsed record keeps the declared
   # spelling and parameter string, so a re-export reproduces the source
   # tables rather than collapsing every distribution onto one.
-  priors <- param_meta$priors
+  priors <- param_meta$priors %||% petab$priors
   if (!is.null(priors)) {
     pd <- rep(NA_character_, nrow(est_df))
     pp <- rep(NA_character_, nrow(est_df))

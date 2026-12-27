@@ -23,170 +23,119 @@ inFraction <- function(x) if (round(1 / x) %in% 2:10) c("half", "a third", "a qu
 ```
 
 Single shooting integrates from the initial state over the whole time axis. For oscillating or
-spiking systems the objective is [rugged]{#def-rugged-objective}, with many local minima and
-narrow valleys: a parameter change shifts every later period, and a peak moved by more than the
-peak width leaves the residuals without direction, so few starts reach the narrow valleys.
-`trust()` offers multiple shooting instead ([trust region](methods-trust.html)).
+spiking systems the objective is [rugged]{#def-rugged-objective}, with many local minima and narrow
+valleys, because a parameter change shifts all subsequent periods. In multiple shooting, short segments of
+the trajectory are fitted and joined in the course of the optimization, so more starts converge to the optimum.
 
 ## Usage
 
-Multiple shooting is a control of the objective:
+Multiple shooting is enabled by a control of the objective, which is minimized by [`trust()`](methods-trust.html):
 
 ```{r, eval = FALSE}
 obj <- normL2(data, g * x * p, multipleShootingControl = TRUE)
 fit <- trust(obj, start)
-fit$multipleShooting$violation
+fit$multipleShooting$violation                     # size of the remaining gaps
 controls(obj, "multipleShootingControl") <- NULL   # single shooting again
 ```
 
-The chain must be `g * x * p` with one `Xs()` built on `odemodel(..., includeTimeZero = FALSE)`.
-Not available with it: `hessianMethod = "exact"`, `qnControl$hessianInit = "exact"`, several
-phases, `switches`, `hessianReseed`, `qnMemory`, `nonmonotone`, `boundary = "clip"`,
-`minimize = FALSE`, `traceFile`.
-
-| entry of `multipleShootingControl` | default | controls |
-|---|---|---|
-| `nodes` | `"auto"` | `"auto"`, `"transitions"`, or node times |
-| `growth`, `misfit` | `10`, `3` | thresholds at which `"auto"` cuts a segment |
-| `minPoints` | states + 1 | data points per half of a cut |
-| `charts` | all linear | `"log10"`, `"linear"` or `"angle"` per state |
-| `scale` | from the data | scale of the gaps and node steps |
-| `init` | `"data"` | node values: `"data"`, `"spline"`, `"simulation"` or a list |
-| `breaks` | none | node times without continuity |
-
-| entry of `stepControl` | default | controls |
-|---|---|---|
-| `acceptance` | `"filter"` | `"filter"`, `"merit"` or `"natural"` |
-| `soc` | `TRUE` | second-order correction of a rejected step |
-| `anneal` | `TRUE` | penalty on the gaps raised in stages |
-| `twoPhase`, `restore`, `regularize` | off | further globalizations |
-
-`converged = TRUE` requires the scaled gaps below `tolControl$ctol`. The result has a list
-`multipleShooting` with `nodes`, `gaps`, `violation` and the counts of the globalization.
+The chain must have the form `g * x * p` with one `Xs()` built on `odemodel(..., includeTimeZero = FALSE)`.
+Exact Hessians, structured secant updates and Hessian phases are not available with multiple shooting; the
+complete list is given in `?trust`.
 
 ## Segments and gaps
 
 [Multiple shooting]{#def-multiple-shooting} [@bock1983recent; @baake1992fitting] cuts the time axis
 at [nodes]{#def-node} $\tau_1 < \dots < \tau_M$ into [segments]{#def-segment} and integrates
 segment $j$ from node values $s_j$, the first from the initial state of the parameter transformation.
-The node values are fitted with the parameters. The [gap]{#def-gap} $c_j$ is the difference between
+The node values are estimated together with the parameters. The [gap]{#def-gap} $c_j$ is the difference between
 the end state of segment $j$ and the node value of the next segment, and the
-[continuity constraint]{#def-continuity-constraint} demands every gap to be zero:
+[continuity constraint]{#def-continuity-constraint} requires every gap to be zero:
 
 $$c_j = x(\tau_{j+1};\, \tau_j, s_j, \theta) - s_{j+1} = 0 . \tag{1}$$
 
-Observed states start at the data, so every segment stays close to the data it covers for any
-parameters. At convergence the trajectory is continuous and the result is a stationary point of the
-single-shooting objective.
+The node values of observed states are initialized at the data, so every segment remains close to the data it covers
+for any parameters. At convergence the trajectory is continuous and the result is a stationary point of the
+single-shooting objective. With open gaps the node values compensate for deviations that the
+parameters do not explain, so the data term is not a measure of the goodness of fit.
 
 ## Condensed step
 
 Bock's [generalized Gauss-Newton]{#def-generalized-gauss-newton} method, Gauss-Newton for least
-squares with equality constraints, linearizes the residuals and the constraints (1) and takes the
-step from the linear problem. With the end-state sensitivities
-$G_j = \partial x_j / \partial s_j$ and $P_j = \partial x_j / \partial \theta$,
+squares with equality constraints, linearizes the residuals and the constraints (1). With the
+end-state sensitivities $G_j = \partial x_j / \partial s_j$ and $P_j = \partial x_j / \partial \theta$,
 
 $$\Delta s_{j+1} = \alpha\, c_j + G_j\, \Delta s_j + P_j\, \Delta \theta , \tag{2}$$
 
-and the recursion gives $\Delta s = \alpha z + S\, \Delta\theta$. Substituted into the linearized
-residuals it leaves a Gauss-Newton model in $\Delta\theta$ alone, of single-shooting size, so
-subproblem solver and bounds of `trust()` apply unchanged. This elimination of the node steps is
-[condensing]{#def-condensing}. The nodes follow the step by the
-linearization, not by simulation, so the gaps close only at convergence.
+and the recursion yields $\Delta s = \alpha z + S\, \Delta\theta$. Substitution into the linearized
+residuals results in a Gauss-Newton model in $\Delta\theta$ alone, with the dimension of single shooting. This
+elimination of the node steps is [condensing]{#def-condensing}. $\alpha = 1$ closes the linearized
+gaps, $\alpha < 1$ closes a fraction of them where the trust region does not allow the full step.
 
-The trust region bounds parameters and nodes together,
+The trust region jointly bounds the steps of parameters and nodes,
 
 $$\lVert D^{-1} \Delta\theta \rVert^2 + \lVert V (\alpha z + S\, \Delta\theta) \rVert^2 \le r^2 , \tag{3}$$
 
-with $D = \operatorname{diag}(\lvert v \rvert^{1/2})$ for the distances $v$ to the bounds of
-[Bound constraints](methods-trust.html#bound-constraints), the identity without bounds, since a
-region on $\theta$ alone leaves $S\, \Delta\theta$ unbounded, which is huge across a spike.
-$V$ is one over the state scale (`multipleShootingControl$scale`): data range for observed states,
-simulation range otherwise, a decade for log10 node values. The
-[scaled gap size]{#def-scaled-gap-size} $h = \lVert V c \rVert$ is the Euclidean norm of the gaps in
-units of the state scale. $\alpha = 1$ closes the linearized gaps
-(Bock's step); under an active region $\alpha \le 1$ is the share of the node part of the full step
-that the radius allows. A link of the condensing chain that would propagate a gap through expanding
-segments beyond a bound is dropped for the step. Other summands, a prior or a single-shooting
-`normL2()`, enter with value, gradient and Gauss-Newton Hessian.
+with $D$ the scaling of the [bound constraints](methods-trust.html#bound-constraints), the identity
+without bounds, and $V$ the reciprocal scale of each state: the data range for observed states, the
+simulation range otherwise.
 
-| control | effect |
-|---|---|
-| `stepControl$acceptance = "filter"` (default) | [filter]{#def-filter} of Fletcher and Leyffer [@fletcher2002nonlinear] on the objective function $\ell(\theta)$, $-2 \log L$ or $-2 \log$ of the posterior, and the scaled gap size $h$: a trial point is accepted if it lowers $h$ or $\ell$ by a margin against the current point and every pair $(h, \ell)$ stored from earlier iterates |
-| `stepControl$acceptance = "merit"` | exact penalty $\ell + \mu h$ |
-| `stepControl$soc` (on) | one [second-order correction]{#def-second-order-correction} of a rejected step whose gaps did not close as predicted: the step repeated with the gaps at the trial point closed by the current linearization |
-| `tolControl$ctol` | `converged = TRUE` only for $h$ below it; stagnation, `rmin`, ten failed solves in a row, `iterlim`, and under `acceptance = "natural"` a zero full step or one failed solve end the run with `converged = FALSE` above it |
-| `hessianMethod = "gn"` | condensed Gauss-Newton blocks |
-| `hessianMethod = "bfgs"`, `"sr1"` | one quasi-Newton block per segment Lagrangian, from gradients alone, so usable with `sweep = "reverse"` |
+The acceptance of a step depends on both the objective function $\ell(\theta)$ and the
+[scaled gap size]{#def-scaled-gap-size} $h = \lVert V c \rVert$, the Euclidean norm of the gaps in
+units of the state scale. `stepControl$acceptance` selects the rule:
 
-With open gaps the nodes absorb what the parameters do not explain, so the data term does not
-measure the fit.
+| `acceptance` | accepts a trial point if |
+|---|------------|
+| `"filter"` (default) | it lowers $h$ or $\ell$ by a margin against the current point and every pair $(h, \ell)$ stored from earlier iterates, the [filter]{#def-filter} of Fletcher and Leyffer [@fletcher2002nonlinear] |
+| `"merit"` | it lowers the exact penalty $\ell + \mu h$ |
+| `"natural"` | the simplified step at the trial point, current Jacobians with trial residuals and gaps, has shrunk: Bock's [natural level function]{#def-natural-level-function} [@peifer2007parameter]; Gauss-Newton Hessian and fixed $\sigma$ only |
+
+A rejected step whose gaps did not close as predicted is repeated once with the gaps of the trial
+point, the [second-order correction]{#def-second-order-correction}. `converged = TRUE` requires $h$
+below `tolControl$ctol`.
 
 ## Continuity annealing
 
-From a distant start the condensed step can be forced through a regime the data never show, such
-as a spike threshold. `stepControl$anneal` (on) therefore first minimizes
+For a start far from the optimum, the condensed step can be forced through a regime that does not occur in the data, such
+as a spike threshold. With `stepControl$anneal` (enabled by default), the function
 
 $$\ell + w \lVert V c \rVert^2 \tag{4}$$
 
-over parameters and nodes on the sparse Gauss-Newton matrix, $w$ rising tenfold per stage from one,
-then hands over to the exact method: precision annealing [@ye2015improved] with a fixed schedule. A
-stage ends when a step gains less than a thousandth of the objective; annealing ends early where a
-whole stage no longer closes the gaps. It needs forward sensitivities.
+is therefore first minimized over parameters and nodes, where $w$ starts at one and increases tenfold per stage. The
+optimization then proceeds with the exact method. This procedure is precision annealing [@ye2015improved] with a fixed
+schedule and requires forward sensitivities.
 
 ## Node placement
 
-`multipleShootingControl$nodes = "auto"` (default) starts from ten segments per condition, or one
-per half oscillation of the data if more, and halves a segment where
+`nodes = "auto"` (default) starts from ten segments per condition, or one per half oscillation of the
+data if this number is larger, and bisects a segment during the fit where
 
-- the spectral radius of $G_j$ exceeds `growth` (default 10), the expansion of the linearized flow in
-  the coordinates of the nodes;
-- the RMS of the weighted residuals exceeds `misfit` (default 3) and twice the condition median;
-- or the solve fails.
+- the spectral radius of $G_j$, the expansion of the linearized flow, exceeds `growth`,
+- the RMS of the weighted residuals exceeds `misfit` and twice the condition median, or
+- the solve fails.
 
-Cuts happen before the first step and at every iterate, never below half the finest data spacing,
-and keep `minPoints` (default: states plus one) data points per half, so no node fits a segment alone.
+`nodes = "transitions"` places a fixed node immediately before every fast change in the data, such as a spike or the
+jump of a relaxation oscillator, so that an incorrect timing results in a gap. Numeric node times fix the
+layout.
 
-Over a period an oscillator has growth near one; what grows is the phase sensitivity to the
-frequency, linearly in the periods, until the segment fits the data a period off. One segment per half oscillation,
-counted at turning points of the data, bounds that slip. A misfit on every segment, from wrong
-parameters, cuts nothing, since no node removes it.
+The node values of observed states are initialized at the data. The remaining node values are obtained from a simulation
+in which the observed states are reset to the data at each data time,
+[replacement synchronization]{#def-replacement-synchronization}
+[@pecora1990synchronization]: driven states such as a voltage-gated variable become independent of their initial value
+and follow the measured trajectory.
 
-| setting | node values |
-|---|---|
-| `charts = c(phi = "angle")` | gap counted modulo $2\pi$ |
-| `charts` entry `"log10"` | node values of a positive state on the log scale |
-| default | observed states at the data; others from a run with observed states reset to the data at each data time, [replacement synchronization]{#def-replacement-synchronization} [@pecora1990synchronization] |
-| `init = "spline"` | smoothing spline, roughness by generalized cross-validation [@horbelt2002parameter] |
-| `init = "simulation"` | simulation at the start parameters |
-| list as `fit$multipleShooting$nodes` | given values, node times in `nodes` |
+## Options for difficult fits
 
-Under replacement synchronization, driven states such as a voltage-gated variable forget their
-start and follow the measured trajectory.
+| option | effect |
+|-----|---------|
+| `init = "spline"`, `"simulation"` | node values from a smoothing spline [@horbelt2002parameter] or from the simulation at the start parameters |
+| `charts = c(phi = "angle")`, `"log10"` | gap of an angle modulo $2\pi$; node values of a positive state on the log scale |
+| `breaks` | nodes without continuity constraint [@voss2004nonlinear] |
+| `stepControl$twoPhase` | first fits the parameters with the nodes held at the start [@horbelt2002parameter]; for noisy node values, as on spiking traces |
+| `stepControl$regularize` | fixes condensed directions with a small singular value [@peifer2007parameter] |
+| `stepControl$restore` | filter [restoration]{#def-restoration}: steps that only reduce the gaps where the filter accepts no step |
 
-`nodes = "transitions"` puts a fixed node just before every fast change (a spike, the jump of a relaxation oscillator), a run of samples whose rate
-lies more than eight times `mad()`, the median absolute deviation scaled to a normal standard
-deviation, off the median rate, keeps the even nodes of ten segments where no change is near, and does not
-cut segments during the fit. Without a fast change in the data it is `"auto"`. Each change then starts in the segment where the data have it, and a wrong timing shows as
-a gap before the next node. Numeric node times, for all conditions or as a list by condition, fix
-the layout.
-
-## Further step controls
-
-`stepControl$acceptance = "natural"` selects Bock's [natural level function]{#def-natural-level-function}
-[@peifer2007parameter]: the full Gauss-Newton step damped by a factor from a curvature estimate,
-cut back by a corrector, and accepted when the simplified step at the trial point (current
-Jacobians, trial residuals and gaps) has shrunk. The filter takes over where the damping finds no
-step. It needs the Gauss-Newton Hessian, a fixed sigma and no error model.
-
-Off by default, since each helps on some problems and costs on others:
-
-| control | effect |
-|---|---|
-| `stepControl$twoPhase` | fit parameters with nodes held at the start [@horbelt2002parameter], then lay out nodes at the result and release them; helps with noisy node values, as on spiking traces, at several times the cost elsewhere |
-| `stepControl$regularize` | fix condensed directions with singular value below that fraction of the largest [@peifer2007parameter] |
-| `multipleShootingControl$breaks` | nodes without continuity constraint [@voss2004nonlinear]; Gauss-Newton Hessian only |
-| `stepControl$restore` | filter [restoration]{#def-restoration}, steps that only reduce the gaps where the filter accepts no step, at most five times: close the linearized gaps, damped if needed, else put the nodes on the current trajectory; on noisy spike trains this makes the layout cut more segments and fewer starts succeed |
+The first three are entries of `multipleShootingControl`, described in `?normL2`. The step controls
+are disabled by default, since each is beneficial for some problems and detrimental for others.
 
 ## FitzHugh-Nagumo oscillator
 
@@ -199,13 +148,14 @@ is fitted to the voltage $V$ alone, 81 points on $[0, 20]$ with noise of 0.1.
 ```{r fhnmodel, results = "hide"}
 ```
 
-Forty starts perturb the initial states by a standard deviation of 1.5 and $a$, $b$, $\log c$ by 1.
+Forty starts are generated by perturbing the initial states with a standard deviation of 1.5 and $a$, $b$, $\log c$ with
+a standard deviation of 1.
 
 ```{r fhnfits, eval = FALSE}
 ```
 
-A [hit]{#def-hit} has a single-shooting objective within 0.1 of the best, evaluated anew because open gaps can
-report a data term below the optimum.
+A [hit]{#def-hit} is a fit with a single-shooting objective within 0.1 of the best value. The objective is re-evaluated
+by single shooting because the data term can lie below the optimum when gaps are open.
 
 ```{r, echo = FALSE}
 invisible(stored("results/fitzhughNagumo.rds", "results/fitzhughNagumo.R", envir = new.env()))
@@ -231,22 +181,12 @@ single <- "single shooting"
 shooting <- "multiple shooting, filter"
 moreHits <- floor(sum(fhnHit[[shooting]]) / sum(fhnHit[[single]]))
 moreHits <- if (moreHits <= 2) c("once", "twice")[moreHits] else paste(inWords(moreHits), "times")
-missed <- !fhnHit[[shooting]]
-missedShare <- sum(fhnRuns[[shooting]]$neval[missed]) / sum(fhnRuns[[shooting]]$neval)
 shootingShare <- fhnPerHit(shooting) / fhnPerHit(single)
 ```
 
-Multiple shooting reaches the optimum from more than `r moreHits` as many starts, at
-`r inFraction(shootingShare)` of the evaluations per hit. Most missed single-shooting starts
-hit the iteration limit; the `r inWords(sum(missed))` missed multiple-shooting starts take almost
-`r inFraction(missedShare)` of the multiple-shooting evaluations, annealing included. An evaluation
-covers the time axis once, as in single shooting, plus the node-value sensitivities. Filter and
-merit function reach the optimum from nearly as many starts at a similar cost.
-
-## Stored results
-
-- `vignettes/articles/results/fitzhughNagumo.rds`: the FitzHugh-Nagumo fits, from the script
-  `fitzhughNagumo.R` beside it.
+Multiple shooting converges to the optimum from more than `r moreHits` as many starts and requires
+`r inFraction(shootingShare)` of the evaluations per hit. The results of filter and merit function differ only slightly.
+An evaluation covers the time axis once, as in single shooting, plus the node-value sensitivities.
 
 Reference: `normL2()`, `trust()`, `mstrust()`, `controls()`
 

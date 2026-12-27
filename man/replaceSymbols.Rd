@@ -23,7 +23,7 @@ Substitutes symbols in character expressions. A replacement that is not a
 single symbol, a non-negative number, a function call or already bracketed
 is put in parentheses, so \code{x/a} with \code{a = "b+c"} becomes \code{x/(b+c)}. Only
 variables are replaced, not function names, argument names or list
-elements; the rest of the text is left as it is.
+elements; the remaining text is unchanged.
 }
 \examples{
 replaceSymbols("a", "b+c", c(r1 = "x/a", r2 = "exp(a)*a^2"))

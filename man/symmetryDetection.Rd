@@ -38,7 +38,7 @@ symmetryDetection(
 
 \item{g}{Observables: one \link{eqnvec} or named character vector for all conditions,
 or a list with one per row of \code{conditions}. An observable \code{a*log(h) + c} with a
-number \code{a} is analyzed through \code{h}.}
+number \code{a} is replaced by \code{h} in the analysis.}
 
 \item{trafo}{Parameter transformation: one \link{eqnvec} for all conditions or a list
 with one per condition. An entry named like a parameter is substituted into \code{f},
@@ -61,9 +61,9 @@ to fix (\code{*} as wildcard). The gauge is returned as \verb{$gauge}.}
 \item{forcings}{Character vector of input states, 0 at the start and at rest.}
 
 \item{unknownInputs}{Character vector of unknown functions of time of no assumed
-form: symbols in \code{f} and \code{g} without an equation. A direction may change them along with the
-parameters; an exact one lists that change as \code{inputChange}. A character cell of
-\code{conditions} renames an unknown input in that condition.}
+form: symbols in \code{f} and \code{g} without an equation. A direction may act on them in addition to
+the parameters; for an exact direction this change is returned as \code{inputChange}. A
+character cell of \code{conditions} renames an unknown input in that condition.}
 
 \item{knownInputs}{Character vector of known functions of time of no assumed form:
 symbols in \code{f} and \code{g} without an equation whose values and time derivatives are
@@ -78,24 +78,24 @@ model symbols or event values. A numeric cell fixes the symbol, a character cell
 renames it. A column named like a dynamic state sets the initial value of the state. A
 direction is reported only if it is non-identifiable in every condition.}
 
-\item{regimes}{For a model with switches, the regimes an experiment visits: a
+\item{regimes}{For a model with switches, the regimes of an experiment: a
 character vector of comparisons such as \code{"x > c"}, each selecting the regimes on
-that side of a switch, or a list of such vectors whose comparisons hold together;
+that side of a switch, or a list of such vectors whose comparisons are satisfied jointly;
 the first entry is the regime at the start. A list named by the rows of
-\code{conditions} gives them per condition. Without it every regime counts; a switch on
-parameters alone needs the side of the switch named here.}
+\code{conditions} specifies them per condition. By default every regime is included; for a switch
+on parameters only, the side of the switch has to be specified here.}
 
 \item{equilibrate}{Logical. Start at a steady state of \code{f} with the inputs at 0;
-the earliest events apply on top. Coupled steady states may need msolve; when
-it is missing, an interactive session asks whether to build it into the
+the earliest events are applied to it. Coupled steady states may require msolve; if
+it is missing, an interactive session offers to build it into the
 symident cache (on Windows with Rtools). Defaults to \code{FALSE}.}
 
-\item{reduceCQ}{Logical, \link{eqnlist} only. Report the freedom of a conserved moiety
-on the total of the moiety (\code{TRUE}) or on the initial value of one species (\code{FALSE},
+\item{reduceCQ}{Logical, \link{eqnlist} only. Assign the degree of freedom of a conserved moiety
+to the total of the moiety (\code{TRUE}) or to the initial value of one species (\code{FALSE},
 default).}
 
-\item{freeInitial}{States, at most one per conserved quantity, holding the free
-resting value of their moiety under \verb{equilibrate = TRUE, reduceCQ = FALSE}.}
+\item{freeInitial}{States, at most one per conserved quantity, that represent the
+free resting value of their moiety under \verb{equilibrate = TRUE, reduceCQ = FALSE}.}
 
 \item{reconstruct}{Logical. Return general directions as exact rational functions
 instead of their support. Defaults to \code{FALSE}.}
@@ -110,17 +110,17 @@ not proven sufficient; the result is in \verb{$info$verification}. Defaults to \
 
 \item{control}{A \code{\link[=reconstControl]{reconstControl()}} list.}
 
-\item{scalingsOnly}{Logical. Only the scaling symmetries, from an exact integer
+\item{scalingsOnly}{Logical. Compute only the scaling symmetries, from an exact integer
 kernel; \code{identifiable}, \code{rank} and \code{dim} are \code{NA}. Defaults to \code{FALSE}.}
 
 \item{symEngine}{\code{"modular"} (default, finite fields) or \code{"symbolic"} (sympy, small
 models without \code{equilibrate} and later events).}
 
-\item{mode}{\code{"local"} (default) analyzes local identifiability only. \code{"global"} analyzes it
-first, reduces the directions found and then counts the values of the coordinates with the
-output of a generic one and reconstructs the maps between them, as \code{\link[=discreteSymmetries]{discreteSymmetries()}}
-(needs msolve, implies \code{reconstruct = TRUE}). A model the global analysis does not handle
-gets the reason in \code{info$discrete$unsupported} and a warning.}
+\item{mode}{\code{"local"} (default) analyzes local identifiability only. \code{"global"} additionally
+reduces the detected directions, counts the coordinate values with the same output as a
+generic one and reconstructs the maps between them, as \code{\link[=discreteSymmetries]{discreteSymmetries()}}
+(requires msolve, implies \code{reconstruct = TRUE}). For a model not supported by the global
+analysis, a warning is issued and the reason is returned in \code{info$discrete$unsupported}.}
 
 \item{globalOptions}{A list of arguments of the global analysis: \code{order}, \code{points},
 \code{memory}, \code{experiments}, \code{msolveWork}, \code{msolveTerms}, \code{searchEntries} and
@@ -131,14 +131,14 @@ gets the reason in \code{info$discrete$unsupported} and a warning.}
 \value{
 An object of class \code{symmetrydetection}:
 \describe{
-\item{\code{identifiable}}{\code{TRUE} or \code{FALSE}, \code{NA} with \code{scalingsOnly}; \code{FALSE} holds as far as
-\code{info$rankStatus} says.}
+\item{\code{identifiable}}{\code{TRUE} or \code{FALSE}, \code{NA} with \code{scalingsOnly}; \code{FALSE} is
+subject to \code{info$rankStatus}.}
 \item{\code{rank}, \code{dim}}{rank of the observability matrix and number of
 coordinates.}
 \item{\code{symmetries}}{the directions, each a generator
 \eqn{X = \sum_i \xi_i \partial_{\theta_i}}: \code{generator} (\eqn{\xi} by
-coordinate), \code{weights} (a scaling's integer weights), \code{type} (\code{"scaling"} or
-\code{"general"}), \code{kind} (the orbit geometry: \code{"scaling"}, \eqn{\xi_i = w_i \theta_i}, a
+coordinate), \code{weights} (the integer weights of a scaling, \code{NULL} for a direction
+without integer weights), \code{kind} (the orbit geometry: \code{"scaling"}, \eqn{\xi_i = w_i \theta_i}, a
 line in logarithmic coordinates; \code{"translation"}, constant \eqn{\xi}, a line in linear
 coordinates; \code{"curved"}, all others; \code{NULL} without closed form), \code{degree}, \code{support},
 \code{explicit}, \code{level}, \code{stateComponents},
@@ -147,40 +147,41 @@ coordinates; \code{"curved"}, all others; \code{NULL} without closed form), \cod
 checked at random points modulo a large prime with an error bound,
 \code{"checked"} for one checked without an error bound (an unproven Lie or gap
 order, or a model outside the scope of the bound) and \code{"open"} without closed
-form; \code{stateComponents} holds, for an exact
-direction, the components on the states of the field that proves it.}
+form; \code{stateComponents} contains, for an exact
+direction, the state components of the vector field that proves it.}
 \item{\code{info}}{\code{engine}, the Lie order and whether it is proven sufficient
 (\code{lieOrderUsed}, \code{lieOrderDriver}, \code{liePlateau}, \code{lieCertified}),
 the gap order of the events after the start and whether it is proven
 sufficient (\code{gapOrderUsed}, \code{gapCertified}, \code{NULL} without such events, and
 \code{gapCertificate}, why not), \code{rankProven}, \code{rankProof}, \code{rankFields} (a rank
-the invariant fields establish, checked at random points modulo a prime),
+established by the invariant fields, checked at random points modulo a prime),
 \code{rankFieldsBound} (the probability that a wrong field passes), \code{rankStatus}
 (\code{status} \code{"proven"}, \code{"verified"} or \code{"lower bound"}, \code{why} and
-\code{probability}), \code{proof} (why each \code{"verified"} or \code{"checked"} direction is not
+\code{errorBound}), \code{proof} (why each \code{"verified"} or \code{"checked"} direction is not
 proven), \code{assumptions} (\code{domain}, the declared positive coordinates, \code{starts},
 the sides of switches declared at the start, and \code{errorBound}, the probability
 that a verified closed form or rank is wrong),
-\code{bound} (the probability that a wrong closed form passes the check, only where
-both orders are proven sufficient or the rank is settled), \code{limits} (what
-stopped part of the analysis), \code{errors} (exceptions turned into failed
+\code{closedFormBound} (the \code{probability} that a wrong closed form passes the check, or
+\code{why} no bound applies), \code{limits} (the limits
+that terminated part of the analysis), \code{errors} (exceptions turned into failed
 routes), \code{branches} (resting states with several roots modulo a prime, of
-which the first is taken), \code{conditions}, \code{segments}, \code{coordinates},
-\code{settings}, \code{elapsed} and \code{verification}.}
+which the first is used), \code{conditions}, \code{segments}, \code{coordinates},
+\code{settings}, \code{seconds}, \code{verification} and \code{internal} (entries used by
+\code{\link[=symmetryReduction]{symmetryReduction()}}, not part of the documented result).}
 \item{\code{gauge}}{the coordinates fixed under \code{gaugePreference}.}
 \item{\code{discreteSymmetries}}{with \code{mode = "global"}, see \code{\link[=discreteSymmetries]{discreteSymmetries()}}.}
 \item{\code{call}}{the matched call.}
 }
-\code{print()} shows the verdict and the generators, \code{summary()} also the
-computation. Both take \code{verbose} and \code{width}.
+\code{print()} displays the result and the generators, \code{summary()} also the
+computation. Both accept \code{verbose} and \code{width}.
 }
 \description{
-Finds the directions in parameters and initial values along which
-the observations of a model do not change: the nullspace of the observability
-matrix over finite fields, with exact closed forms and a level that says whether
-each one is proven. The model \code{f}, the observables \code{g} and an optional \code{trafo} are
-equations in any form \code{\link[=as.eqnvec]{as.eqnvec()}} accepts. The computation runs in the Python
-package \code{symident} through \code{reticulate}, installed from PyPI on first use.
+Performs the structural identifiability analysis of an ODE model. The
+directions in parameters and initial values that leave the observations invariant are
+computed as the nullspace of the observability matrix over finite fields, with exact closed
+forms and a level that states whether each one is proven. The model \code{f}, the observables
+\code{g} and an optional \code{trafo} are equations in any form accepted by \code{\link[=as.eqnvec]{as.eqnvec()}}. The
+computation is performed by the Python package \code{symident} through \code{reticulate}, installed from PyPI on first use.
 
 Right-hand sides, observables and initial values may contain \code{exp()},
 \code{exp10()}, \code{b^x}, hyperbolic and trigonometric functions, free exponents \code{x^n},
@@ -193,9 +194,8 @@ line into segments. Directions are reported in the original coordinates.
 
 Every environment variable \verb{SYMIDENT_<NAME>} set in R, also with
 \code{\link[=Sys.setenv]{Sys.setenv()}} during the session, is passed to symident for the call.
-The environment variables a user may need
-are \code{SYMIDENT_MSOLVE}, the path of the msolve executable (unset by
-default, msolve is then searched in the symident cache and on the
+The relevant environment variables are \code{SYMIDENT_MSOLVE}, the path of the
+msolve executable (unset by default; msolve is then searched for in the symident cache and on the
 \code{PATH}), and \code{SYMIDENT_CACHE}, the directory of that cache (by default
 \verb{~/.cache/symident} on Linux). \code{SYMIDENT_MSOLVE_GB} sets the address space in GiB of
 one call of msolve where \code{memory} of \code{\link[=discreteSymmetries]{discreteSymmetries()}} is not given. The other

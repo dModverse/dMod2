@@ -22,16 +22,16 @@ addReaction(
 \item{to}{character with the right hand side of the reaction, e.g. "C + 2*D"}
 
 \item{rate}{character. The rate of the reaction, an expression in the language of
-\link[cppDE:expressions]{cppDE::expressions}. The name is employed as a description of the reaction.}
+\link[cppDE:expressions]{cppDE::expressions}. The name is used as the description of the reaction.}
 
 \item{description}{Optional description instead of \code{names(rate)}.}
 
 \item{compartment}{character, compartment ID for the states this reaction
 introduces. Default \code{"defaultComp"}, created with volume \code{"1"} if new.
-States that already have a compartment keep it; see \code{\link[=assignCompartment]{assignCompartment()}}.}
+The compartment of existing states is not changed; see \code{\link[=assignCompartment]{assignCompartment()}}.}
 
 \item{rateCompartment}{compartment ID of the frame in which \code{rate} is a
-concentration rate. Default \code{NA} lets \code{\link[=getFluxes]{getFluxes()}} infer the frame from the
+concentration rate. With the default \code{NA}, \code{\link[=getFluxes]{getFluxes()}} infers the frame from the
 educts. If the educts span several compartments and \code{compartment} is given
 explicitly, \code{compartment} is the frame.}
 }

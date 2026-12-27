@@ -26,9 +26,9 @@
 
 #' Symbols in Expressions
 #'
-#' Lists the variables that occur in character expressions, each once, in
-#' order of first appearance. Function names, argument names and `pi`, the
-#' number, are not variables.
+#' Returns the distinct variables of character expressions in order of first
+#' appearance. Function names, argument names and the constant `pi` are not
+#' variables.
 #'
 #' @param char Character vector of expressions. Entries `"0"` are skipped.
 #' @param exclude Character vector of symbols to drop. Default `NULL`.
@@ -52,7 +52,7 @@ getSymbols <- function(char, exclude = NULL) {
 #' single symbol, a non-negative number, a function call or already bracketed
 #' is put in parentheses, so `x/a` with `a = "b+c"` becomes `x/(b+c)`. Only
 #' variables are replaced, not function names, argument names or list
-#' elements; the rest of the text is left as it is.
+#' elements; the remaining text is unchanged.
 #'
 #' @param what Character vector, the symbols to replace.
 #' @param by Character or numeric vector, the replacements, recycled to the
@@ -222,4 +222,129 @@ resolveRecurrence <- function (variables) {
     u <- unique(seen[[s]])
     if (length(u) == 1L) u else NA_real_
   }, 0)
+}
+
+
+## Signs of rate expressions ---------------------------------------------------
+
+# Internal: `e` (a call, symbol or number) as a list of terms `list(sign, expr)`
+# whose signed sum is `e`, each `expr` nonnegative for nonnegative symbols.
+# Stops where the sign of a part cannot be decided.
+.signedTerms <- function(e) {
+  term  <- function(s, x) list(list(sign = s, expr = x))
+  flip  <- function(ts) lapply(ts, function(t) { t$sign <- -t$sign; t })
+  undecided <- function() stop("the sign of ", paste(deparse(e), collapse = ""),
+                               " cannot be decided", call. = FALSE)
+  if (is.numeric(e)) {
+    if (length(e) != 1L || is.na(e)) undecided()
+    if (e == 0) return(list())
+    return(term(sign(e), abs(e)))
+  }
+  if (is.symbol(e)) return(term(1, e))
+  if (!is.call(e)) undecided()
+  if (!length(all.vars(e))) {
+    v <- tryCatch(eval(e, baseenv()), error = function(err) NA_real_)
+    if (is.numeric(v) && length(v) == 1L && is.finite(v)) return(.signedTerms(v))
+  }
+  f <- as.character(e[[1L]]); a <- as.list(e)[-1L]
+  if (f == "(") return(.signedTerms(a[[1L]]))
+  if (f == "+") return(if (length(a) == 1L) .signedTerms(a[[1L]])
+                       else c(.signedTerms(a[[1L]]), .signedTerms(a[[2L]])))
+  if (f == "-") return(if (length(a) == 1L) flip(.signedTerms(a[[1L]]))
+                       else c(.signedTerms(a[[1L]]), flip(.signedTerms(a[[2L]]))))
+  if (f == "*") {
+    A <- .signedTerms(a[[1L]]); B <- .signedTerms(a[[2L]])
+    if (length(A) * length(B) > 1e4) undecided()
+    out <- list()
+    for (x in A) for (y in B)
+      out[[length(out) + 1L]] <- list(sign = x$sign * y$sign, expr = call("*", x$expr, y$expr))
+    return(out)
+  }
+  if (f == "/") {
+    B <- .signedTerms(a[[2L]])
+    if (!length(B) || length(unique(vapply(B, `[[`, 0, "sign"))) != 1L) undecided()
+    den <- if (B[[1L]]$sign > 0) a[[2L]] else call("-", a[[2L]])
+    if (!(is.call(den) && identical(den[[1L]], as.name("(")))) den <- call("(", den)
+    return(lapply(.signedTerms(a[[1L]]), function(t)
+      list(sign = t$sign * B[[1L]]$sign, expr = call("/", t$expr, den))))
+  }
+  if (f %in% c("^", "**", "pow")) {
+    A <- .signedTerms(a[[1L]]); n <- a[[2L]]
+    if (length(A) == 1L && A[[1L]]$sign > 0) return(term(1, e))
+    if (!is.numeric(n) || n != round(n) || n < 1) undecided()
+    if (length(A) == 1L) return(term(if (n %% 2 == 0) 1 else A[[1L]]$sign, call("^", A[[1L]]$expr, n)))
+    out <- A
+    for (k in seq_len(n - 1L)) out <- .signedTerms(call("*", .termsCall(out), a[[1L]]))
+    return(out)
+  }
+  if (f %in% c("exp", "cosh", "sqrt", "abs")) return(term(1, e))
+  nonneg <- function(v) isTRUE(tryCatch(all(vapply(.signedTerms(v), `[[`, 0, "sign") > 0),
+                                         error = function(err) FALSE))
+  # a branch A - B under the condition A > B (or B < A) is nonnegative
+  guarded <- function(v, cond) {
+    if (!is.call(v) || !identical(v[[1L]], as.name("-")) || length(v) != 3L || !is.call(cond)) return(FALSE)
+    op <- as.character(cond[[1L]])
+    if (op %in% c(">", ">=")) return(identical(cond[[2L]], v[[2L]]) && identical(cond[[3L]], v[[3L]]))
+    if (op %in% c("<", "<=")) return(identical(cond[[3L]], v[[2L]]) && identical(cond[[2L]], v[[3L]]))
+    FALSE
+  }
+  if (f %in% c("max", "pmax") && any(vapply(a, nonneg, TRUE))) return(term(1, e))
+  if (f %in% c("min", "pmin") && all(vapply(a, nonneg, TRUE))) return(term(1, e))
+  if (f %in% c("piecewise", "ifelse")) {
+    idx  <- if (f == "piecewise") seq(1L, length(a), by = 2L) else 2:3
+    cond <- function(i) if (f == "piecewise" && i < length(a)) a[[i + 1L]]
+                        else if (f == "ifelse" && i == 2L) a[[1L]] else NULL
+    ok <- vapply(idx, function(i) nonneg(a[[i]]) || guarded(a[[i]], cond(i)), TRUE)
+    if (all(ok)) return(term(1, e))
+  }
+  undecided()
+}
+
+# Internal: the signed sum of `.signedTerms()` output as one call.
+.termsCall <- function(ts) {
+  if (!length(ts)) return(0)
+  out <- NULL
+  for (t in ts) {
+    out <- if (is.null(out)) { if (t$sign > 0) t$expr else call("-", t$expr) }
+           else call(if (t$sign > 0) "+" else "-", out, t$expr)
+  }
+  out
+}
+
+# Internal: a rate as the forward rate and the rate of the backward reaction. A negative term
+# belongs to the backward reaction if it vanishes when one of `products` is 0; every other term,
+# such as a switch k*(1 - b), stays forward. The rate unchanged with backward "0" otherwise.
+.reactionParts <- function(rate, products) {
+  unchanged <- c(forward = rate, backward = "0")
+  if (!length(products)) return(unchanged)
+  ts <- tryCatch(.signedTerms(str2lang(rate)), error = function(e) NULL)
+  if (is.null(ts)) return(unchanged)
+  vanishes <- function(x) {
+    vars <- all.vars(x)
+    vals <- setNames(as.list(rep(1, length(vars))), vars)
+    for (s in intersect(vars, products)) {
+      v <- tryCatch(eval(x, modifyList(vals, setNames(list(0), s)), baseenv()), error = function(e) NA)
+      if (isTRUE(v == 0)) return(TRUE)
+    }
+    FALSE
+  }
+  back <- vapply(ts, function(t) t$sign < 0 && vanishes(t$expr), TRUE)
+  if (!any(back)) return(unchanged)
+  text <- function(sel) if (!length(sel)) "0" else
+    paste(deparse(.termsCall(sel), width.cutoff = 500L), collapse = "")
+  c(forward = text(ts[!back]), backward = text(lapply(ts[back], function(t) { t$sign <- 1; t })))
+}
+
+# Internal: reactions whose rate has a backward part as two reactions, the second with the
+# reversed stoichiometry. `S` has a row per reaction; `split` indexes the split rows of `S`.
+.splitBackward <- function(S, rates) {
+  parts <- lapply(seq_along(rates), function(k) {
+    row <- S[k, ]
+    .reactionParts(rates[[k]], colnames(S)[!is.na(row) & row > 0])
+  })
+  split <- which(vapply(parts, function(x) x[["backward"]] != "0", TRUE))
+  if (!length(split)) return(list(S = S, rates = rates, split = split))
+  rates[split] <- vapply(parts[split], `[[`, "", "forward")
+  list(S = rbind(S, -S[split, , drop = FALSE]),
+       rates = c(rates, vapply(parts[split], `[[`, "", "backward")), split = split)
 }

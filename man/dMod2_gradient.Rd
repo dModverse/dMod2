@@ -19,8 +19,12 @@ dMod2_divergent
 dMod2_divergent_cb
 }
 \description{
-\code{dMod2_gradient} is the sequential house ramp, \code{dMod2_divergent} the diverging
+\code{dMod2_gradient} is the sequential ramp, \code{dMod2_divergent} the diverging
 one; \code{dMod2_gradient_cb} and \code{dMod2_divergent_cb} are their colorblind-safe
 counterparts and the defaults of \code{\link[=scale_color_dMod2_c]{scale_color_dMod2_c()}} and
 \code{\link[=scale_color_dMod2_div]{scale_color_dMod2_div()}}. See \code{\link[=dMod2_palettes]{dMod2_palettes()}} for the full set.
+}
+\examples{
+image(matrix(1:50), col = colorRampPalette(dMod2_gradient_cb)(50), axes = FALSE)
+image(matrix(1:50), col = colorRampPalette(dMod2_divergent_cb)(50), axes = FALSE)
 }

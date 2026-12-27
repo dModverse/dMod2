@@ -32,8 +32,8 @@ Path to the written YAML file, invisibly.
 \description{
 Writes a problem returned by \code{\link[=importPEtab]{importPEtab()}} back to PEtab: the parameter,
 observable, condition and measurement tables, for v2 also the experiment
-table, the SBML model and a YAML file. Conditions the importer split are
-merged again. For a problem built in dMod, use \code{\link[=exportPEtab]{exportPEtab()}}.
+table, the SBML model and a YAML file. Conditions split by the import are
+merged again. Problems built in dMod are exported with \code{\link[=exportPEtab]{exportPEtab()}}.
 }
 \details{
 Limits:
@@ -49,8 +49,8 @@ without a v1 form gives a warning.
 \item v2 has no \code{log10} observable transformation: it is written as
 \code{"log-normal"} noise, with a warning.
 \item Initial values set per condition only in the parameter
-transformation are not written to a v2 condition table; use
-\code{formatVersion = "1"} to keep them.
+transformation are not written to a v2 condition table; they are
+preserved with \code{formatVersion = "1"}.
 \item SBML \verb{<algebraicRule>} elements are not imported and therefore not
 written.
 }

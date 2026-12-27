@@ -1,15 +1,16 @@
 #' Import an SBML Model
 #'
 #' Reads an SBML Level 3 file. Requires \pkg{rjson} and \pkg{reticulate}, which
-#' provides a Python with `python-libsbml`; set the environment variable
-#' `DMOD_LIBSBML_PYTHON` to the path of a Python interpreter to use that one
-#' instead. Kinetic laws are divided by the volume of their compartment.
+#' provides a Python with `python-libsbml`; the environment variable
+#' `DMOD_LIBSBML_PYTHON` specifies the path of an alternative Python
+#' interpreter. Kinetic laws are divided by the volume of their compartment.
 #'
 #' @param modelpath Path to the SBML file.
-#' @param keep Parameter ids that keep their own symbol although the SBML sets
-#'   them by an `<initialAssignment>`; a constant assignment becomes their
+#' @param keep Parameter ids that are retained as symbols although the SBML
+#'   defines them by an `<initialAssignment>`; a constant assignment becomes the
 #'   default value. Any other initial assignment is substituted into the rates,
-#'   initial values and observables. Default `NULL`.
+#'   initial values and observables. For a compartment named in `keep` the id is
+#'   retained as volume symbol, also at size 1. Default `NULL`.
 #'
 #' @return A list with components
 #'   \describe{
@@ -19,15 +20,16 @@
 #'     \item{`observables`}{Named list of observable formulas, possibly
 #'       empty.}
 #'     \item{`assignmentRules`}{Named list of the formulas of the assignment
-#'       rules and of the parameter initial assignments that `keep` does not
-#'       name, already substituted into rates, initial values and observables.}
+#'       rules and of the parameter initial assignments not named in `keep`,
+#'       already substituted into rates, initial values and observables.}
 #'     \item{`events`}{An [eventlist] or `NULL`, including the rescaling of
 #'       states when an event changes a compartment volume.}
 #'     \item{`eventsSource`}{An [eventlist] or `NULL`, the event assignments
 #'       of the SBML file only.}
-#'     \item{`compartmentInits`}{Named character, the size at the start of each
-#'       compartment an event assigns to; such a compartment keeps the id as volume.}
-#'     \item{`renamed`}{Named character, the new ids of SBML ids that are no
+#'     \item{`compartmentInits`}{Named character, the initial size of each
+#'       compartment modified by an event; the volume of such a compartment is
+#'       represented by the id.}
+#'     \item{`renamed`}{Named character, the new ids of SBML ids that are not
 #'       valid R or C++ names, named by the old ids.}
 #'   }
 #' @seealso [exportSbml()], [importPEtab()]
@@ -89,8 +91,8 @@ importSbml <- function(modelpath, keep = NULL) {
   if (!is.null(comp_json) && length(comp_json) > 0L) {
     for (c in comp_json) {
       # A unit-size compartment becomes the literal "1", keeping the compartment id out of
-      # the kinetic laws; otherwise the id is a volume symbol the trafo can set.
-      trivial <- !is.null(c$size) && is.numeric(c$size) && isTRUE(c$size == 1)
+      # the kinetic laws, unless `keep` names it; otherwise the id is a volume symbol the trafo can set.
+      trivial <- !is.null(c$size) && is.numeric(c$size) && isTRUE(c$size == 1) && !c$id %in% keep
       if (c$id %in% ev_targets) {
         compartmentInits[[c$id]] <- if (!is.null(c$sizeAssignment)) .normalizeFormula(c$sizeAssignment)
                                     else if (is.numeric(c$size)) format(c$size, digits = 17) else "1"
@@ -116,6 +118,7 @@ importSbml <- function(modelpath, keep = NULL) {
   # `reactionCompartment`; the educt side is preferred, the product side is the
   # fallback for pure synthesis.
   reactionCompartment <- NULL
+  homeCompartment <- rep(NA_character_, length(v))
   if (!is.null(compartmentOf) && !is.null(S)) {
     reactionCompartment <- rep(NA_character_, length(v))
     for (i in seq_along(v)) {
@@ -126,6 +129,7 @@ importSbml <- function(modelpath, keep = NULL) {
                    else if (length(product_idx) > 0) unique(compartmentOf[states[product_idx]])
                    else character(0)
       if (length(home_cids) == 0L) next
+      homeCompartment[i] <- home_cids[1]
       if (length(home_cids) > 1L) reactionCompartment[i] <- home_cids[1]
       home_vol <- compartments[[home_cids[1]]]$volume
       if (!identical(home_vol, "1"))
@@ -231,6 +235,29 @@ importSbml <- function(modelpath, keep = NULL) {
     reactionCompartment <- c(reactionCompartment,
                              rep(NA_character_, length(v) - length(reactionCompartment)))
 
+  # A negative part of a kinetic law or rate rule that vanishes with a product is the backward
+  # reaction, with the reversed stoichiometry; other terms, such as switches, stay in the rate.
+  if (length(v) && !is.null(S)) {
+    sp <- .splitBackward(`colnames<-`(S, states), v)
+    split <- sp$split
+    if (length(split)) {
+      S <- unname(sp$S); v <- sp$rates
+      # Both directions keep the frame the volume division above used.
+      if (!is.null(compartmentOf)) {
+        n_old <- length(v) - length(split)
+        if (is.null(reactionCompartment)) reactionCompartment <- rep(NA_character_, n_old)
+        reactionCompartment[split] <- homeCompartment[split]
+        reactionCompartment <- c(reactionCompartment, homeCompartment[split])
+        if (all(is.na(reactionCompartment))) reactionCompartment <- NULL
+      }
+      vanish <- seq_along(v) %in% split & v == "0"
+      if (any(vanish)) {
+        S <- S[!vanish, , drop = FALSE]; v <- v[!vanish]
+        if (!is.null(reactionCompartment)) reactionCompartment <- reactionCompartment[!vanish]
+      }
+    }
+  }
+
   reactions <- eqnlist(smatrix = S, states = states, rates = v,
                        compartments = compartments, compartmentOf = compartmentOf,
                        reactionCompartment = reactionCompartment,
@@ -250,9 +277,8 @@ importSbml <- function(modelpath, keep = NULL) {
   }
 
   # ---- events ----
-  # One "replace" row per eventAssignment. A `time >= T` trigger sets `time`,
-  # any other trigger becomes the root `lhs - (rhs)`, which cppDE fires at crossings in both
-  # directions; a pair `lhs >= rhs`, `lhs <= rhs` with the same assignments is one root event.
+  # One "replace" row per eventAssignment; a `time >= T` trigger sets `time`, any other the root
+  # `lhs - (rhs)`, fired at crossings in both directions, a pair `>=`, `<=` with equal assignments once.
   events_json <- sbml[["events"]]
   events_df <- NULL
   events_src <- NULL
@@ -493,11 +519,11 @@ importSbml <- function(modelpath, keep = NULL) {
 #'   formulas. Missing states default to 0. Default `NULL`.
 #' @param filepath Path of the SBML file to write.
 #' @param modelID SBML model identifier. Defaults to `"dMod_export"`.
-#' @param events Object of class [eventlist] to emit as `<listOfEvents>`, or
-#'   `NULL`. Rows sharing a trigger become one `<event>`. A root event becomes two events with
-#'   the triggers `root >= 0` and `root <= 0`, initially true, so that the SBML model fires at
-#'   crossings in both directions and not at the start, as cppDE does. A compartment an event
-#'   assigns to is written as non-constant. Default `NULL`.
+#' @param events Object of class [eventlist] to write as `<listOfEvents>`, or
+#'   `NULL`. Rows sharing a trigger are written as one `<event>`. A root event is written as
+#'   two events with the triggers `root >= 0` and `root <= 0`, initially true, so that the
+#'   events are triggered at crossings in both directions and not at the start, as in cppDE. A
+#'   compartment modified by an event is written as non-constant. Default `NULL`.
 #' @return `filepath`, invisibly.
 #' @seealso [importSbml()], [exportPEtab()]
 #' @inherit importSbml examples

@@ -5,10 +5,11 @@ utils::globalVariables(c("IPRED", "PRED", "eta", "part", "xmin", "xmax", "ymin",
 
 #' Random-effect distribution diagnostics
 #'
-#' @description Per random effect a histogram against the estimated
-#'   `N(0, Omega_kk)` density and a QQ-plot against the estimated normal, of draws
-#'   from the conditional distributions of the random effects or of their modes;
-#'   with several groupings one panel per grouping and random effect.
+#' @description Histogram of each random effect against the estimated
+#'   `N(0, Omega_kk)` density and QQ-plot against the estimated normal
+#'   distribution, for draws from the conditional distributions of the random
+#'   effects or for their modes; with several groupings one panel per grouping and
+#'   random effect.
 #' @param x Object to plot.
 #' @param ... Method-specific arguments.
 #' @return A ggplot (or a list of ggplots if `cowplot` is unavailable).
@@ -85,10 +86,14 @@ plotResiduals.em <- function(parframe, type = c("IWRES", "CWRES", "NPDE"), nsim 
   long <- do.call(rbind, lapply(type, function(ty) {
     r <- if (ty == "IWRES") pf$IWRES else stats::residuals(fit, type = ty, nsim = nsim, seed = seed)
     vs <- if (ty == "IWRES") "IPRED" else "PRED"
+    # CWRES leave out the readings at or below their limit
+    ok <- !is.na(r)
+    r <- r[ok]
     q <- stats::qnorm(stats::ppoints(length(r)))[rank(r, ties.method = "first")]
-    rbind(data.frame(type = ty, panel = paste("vs", vs), x = pf[[vs]], y = r, name = pf$name, stringsAsFactors = FALSE),
-          data.frame(type = ty, panel = "vs time", x = pf$time, y = r, name = pf$name, stringsAsFactors = FALSE),
-          data.frame(type = ty, panel = "QQ", x = q, y = r, name = pf$name, stringsAsFactors = FALSE))
+    rbind(data.frame(type = ty, panel = paste("vs", vs), x = pf[[vs]][ok], y = r, name = pf$name[ok],
+                     stringsAsFactors = FALSE),
+          data.frame(type = ty, panel = "vs time", x = pf$time[ok], y = r, name = pf$name[ok], stringsAsFactors = FALSE),
+          data.frame(type = ty, panel = "QQ", x = q, y = r, name = pf$name[ok], stringsAsFactors = FALSE))
   }))
   long$type <- factor(long$type, type)
   long$panel <- factor(long$panel, c("vs IPRED", "vs PRED", "vs time", "QQ"))
@@ -175,37 +180,35 @@ plotCombined.em <- function(prediction, times = NULL, ncol = 4L, showPred = TRUE
 #' @param x An `em` fit, see [em()].
 #' @param type `"conditional"` (default): per group `draws` values from the
 #'   conditional distribution of the random effects of the group; under the
-#'   model they follow the random-effect distribution whatever the shrinkage.
-#'   A normal random effect is drawn normal around the mode with the
-#'   conditional standard error, against `N(0, Omega_kk)`. A spike-and-slab
-#'   random effect is 0 with the posterior probability `p0` and otherwise
-#'   normal, with the reported value, or where the reported structure has the
-#'   spike the mode of the slab, as mean and the variance that gives the
-#'   conditional standard error; drawn against the prior, the slab density
-#'   `prob N(0, tau^2)` and a cap at the height of a bar of area `1 - prob`
-#'   at 0. `"modes"`: the
-#'   modes, or the reported values of spike-and-slab random effects, narrower
-#'   than the distribution by the shrinkage. `"inclusion"`: a heatmap of the
-#'   posterior probability `1 - p0` of a deviation per group and sparse random
-#'   effect, labeled with the reported value where the reported structure has
-#'   a deviation.
+#'   model they follow the random-effect distribution irrespective of the
+#'   shrinkage. A normal random effect is drawn normal around the mode with the
+#'   conditional standard error, against `N(0, Omega_kk)`. A spike-and-slab random
+#'   effect is 0 with the posterior probability `p0` and otherwise normal; the
+#'   mean is the reported value, or the mode of the slab where the reported
+#'   structure has the spike, and the variance reproduces the conditional standard
+#'   error. The reference is the prior, the slab density `prob N(0, tau^2)` and a
+#'   cap at the height of a bar of area `1 - prob` at 0. `"modes"`: the modes, or
+#'   the reported values of spike-and-slab random effects, narrower than the
+#'   distribution by the shrinkage. `"inclusion"`: a heatmap of the posterior
+#'   probability `1 - p0` of a deviation per group and sparse random effect,
+#'   labeled with the reported value where the reported structure has a deviation.
 #' @param draws Number of draws per group with `type = "conditional"`. Default 20.
 #' @param bins Number of bars of every histogram. Default 30.
 #' @param covariates Columns of the condition grid of the data of the fit
 #'   ([datalist]), or a data.frame with one row per condition (row names or a
-#'   column `condition`): instead the modes of the random effects of every
-#'   group against the covariates of the first condition of the group, a scatter with a
-#'   loess trend for a numeric covariate of more than five values, boxes for
-#'   the others.
+#'   column `condition`): the plot then shows the modes of the random effects of
+#'   every group against the covariates of the first condition of the group, as a
+#'   scatter plot with a loess trend for a numeric covariate of more than five
+#'   values and as boxplots for the others.
 #' @param ... Ignored.
 #' @return A ggplot, or without cowplot a list with `hist` and `qq`; the QQ
 #'   plot has the normal random effects only, a fit with sparse random effects
-#'   alone gives the histograms as one ggplot. With `type = "inclusion"` a
-#'   ggplot. With `covariates`, a ggplot for one covariate; for several a
-#'   cowplot grid, or without cowplot a list of ggplots named by covariate.
-#'   Spike-and-slab random effects that reach no data of the group are left
-#'   out; Dirichlet-process random effects, which couple the groups, appear in
-#'   the heatmap only.
+#'   alone yields the histograms as one ggplot. With `type = "inclusion"` a
+#'   ggplot. With `covariates`, a ggplot for one covariate; for several a cowplot
+#'   grid, or without cowplot a list of ggplots named by covariate. Spike-and-slab
+#'   random effects that do not affect any data of the group are omitted;
+#'   Dirichlet-process random effects, which couple the groups, appear in the
+#'   heatmap only.
 #' @example inst/examples/plotRandomEffects.R
 #' @export
 plotRandomEffects.em <- function(x, type = c("conditional", "modes", "inclusion"), draws = 20L, bins = 30,
@@ -237,7 +240,7 @@ plotRandomEffects.em <- function(x, type = c("conditional", "modes", "inclusion"
     ggplot2::labs(x = "eta value", y = "density", fill = NULL,
                   title = paste(what, if (sparse) "vs the prior (red), the prior spike of area 1 - prob as a cap"
                                       else "vs N(0, Omega_kk)")) +
-    theme_dMod2(base_size = 11)
+    theme_dMod2(base_size = 11) + ggplot2::theme(aspect.ratio = 1)
   normal <- values[values$spike == 0, , drop = FALSE]
   if (!nrow(normal)) return(hist)
   qq <- ggplot2::ggplot(normal, ggplot2::aes(sample = value / sd)) +
@@ -245,7 +248,7 @@ plotRandomEffects.em <- function(x, type = c("conditional", "modes", "inclusion"
     ggplot2::stat_qq_line(color = dMod2_colors[2]) +
     ggplot2::facet_wrap(~ eta) +
     ggplot2::labs(x = "Theoretical quantile (N(0,1))", y = "Standardized eta", title = paste(what, "QQ vs N(0,1)")) +
-    theme_dMod2(base_size = 11)
+    theme_dMod2(base_size = 11) + ggplot2::theme(aspect.ratio = 1)
   if (requireNamespace("cowplot", quietly = TRUE)) cowplot::plot_grid(hist, qq, ncol = 1)
   else list(hist = hist, qq = qq)
 }
@@ -431,7 +434,7 @@ plotTrace.em <- function(x, ...) {
 #'   several methods: the estimates of fixed effects and hyperparameters with
 #'   Wald intervals, where the fit has standard errors, one row per parameter
 #'   and one color per fit. The fits of a list are labeled by the names of the
-#'   list, else by their method.
+#'   list, otherwise by their method.
 #' @export
 plotPars.em <- function(x, ..., level = 0.95, which = NULL) .plotEstimates(list(x), level, which)
 

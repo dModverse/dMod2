@@ -1,0 +1,5 @@
+wd/
+*_folder/
+.Rproj.user/
+.Rhistory
+.RData

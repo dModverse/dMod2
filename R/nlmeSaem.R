@@ -1,6 +1,7 @@
 # SAEM: Metropolis draws of the etas, Robbins-Monro averages of the sufficient statistics, the
 # mu-referenced fixed effects by GLS and Omega in closed form, the other parameters on the averaged
-# quadratic model; the estimate is the mean of the late iterates, the marginal at the estimate by quadrature.
+# quadratic model, then Newton steps on the mean score of draws at fixed parameters; the marginal at the estimate by
+# quadrature.
 
 
 ## -2 log likelihood of data rows with prediction p and sigma s, normal or Student-t, censored
@@ -19,7 +20,8 @@
 
 ## -2 log p(y_g, eta_g) of every group at the rows of `eta`, as the FOCEI kernel per group, all
 ## conditions in one evaluation without derivatives; with `full` a list of parameter vectors, one
-## column per vector.
+## column per vector. `perBlock(full, eta)` in the attributes of the function gives the data term per condition,
+## `conditions` and `group` the conditions and the units they belong to.
 .groupDensity <- function(design, meta, fixed, cores = 1L) {
   errfn <- .errorModel(design)
   node <- .fnNode(errfn)
@@ -29,17 +31,24 @@
   times <- lapply(blocks, `[[`, "times")
   etaNames <- lapply(meta$fast_meta, `[[`, "eta_names")
   G <- length(etaNames)
+  # the parameters of a condition: those that are no random effect, then the etas of the condition
+  allEtas <- unlist(etaNames)
+  own <- lapply(seq_along(blocks), function(j) {
+    m <- meta$fast_meta[[group[j]]]
+    at <- design$units[[group[j]]]$own[[conditions[j]]] %||% seq_along(m$eta_names)
+    list(names = unname(m$eta_names[at]), cols = (m$coords %||% seq_along(m$eta_names))[at])
+  })
+  parsOf <- function(full, eta) {
+    base <- full[.setdiff(names(full), allEtas)]
+    lapply(seq_along(blocks), function(j) c(base, setNames(eta[group[j], own[[j]]$cols], own[[j]]$names)))
+  }
   dataTerm <- function(parsList, n) {
     d <- .chainLocal(design$chain, rep(conditions, n), parsList, rep(list(fixed), length(parsList)), FALSE, FALSE,
                      cores, design$bloq, design$df)
-    if (is.null(d)) return(NULL)
-    v <- vapply(d, function(x) as.numeric(x$value), 0)
-    matrix(rowsum(v, rep(group, n) + G * rep(seq_len(n) - 1L, each = length(group)), reorder = TRUE), G, n)
+    if (!is.null(d)) matrix(vapply(d, function(x) as.numeric(x$value), 0), length(blocks), n)
   }
   one <- function(full, eta) {
-    parsList <- lapply(seq_along(blocks), function(j) {
-      p <- full; p[etaNames[[group[j]]]] <- eta[group[j], ]; p
-    })
+    parsList <- parsOf(full, eta)
     preds <- .predictMany(design$prdfn, times = times, parsList = parsList, conditions = conditions,
                           fixed = fixed, deriv = FALSE, cores = cores)
     inner <- lapply(preds, function(q) attr(q, "parameters"))
@@ -48,7 +57,7 @@
                               fixed = vector("list", length(preds))), FALSE, FALSE, NULL, cores)
       else lapply(seq_along(preds), function(j)
         errfn(out = preds[[j]], pars = inner[[j]], conditions = conditions[j])[[1L]]))
-    value <- numeric(G)
+    value <- numeric(length(blocks))
     for (j in seq_along(blocks)) {
       b <- blocks[[j]]
       err <- errs[[j]] %||% .dataSigmaErrfn(design$data)(out = preds[[j]], conditions = conditions[j])[[1L]]
@@ -56,36 +65,42 @@
       s <- err[cbind(b$t_idx_in_err, b$o_idx_in_err)]
       recorded <- !is.na(b$sigma_data)
       s[recorded] <- b$sigma_data[recorded]
-      value[group[j]] <- value[group[j]] + .rowLoss(p, s, b$y_data, seq_along(p) > b$n_aloq, design$df)
+      value[j] <- .rowLoss(p, s, b$y_data, seq_along(p) > b$n_aloq, design$df)
     }
     value
   }
-  function(full, eta, Oinv, logDet) {
+  # per condition and parameter vector
+  perBlock <- function(sets, eta)
+    dataTerm(unlist(lapply(sets, parsOf, eta = eta), recursive = FALSE), length(sets)) %||%
+      vapply(sets, one, numeric(length(blocks)), eta = eta)
+  out <- function(full, eta, Oinv, logDet) {
     many <- is.list(full)
     sets <- if (many) full else list(full)
-    parsList <- unlist(lapply(sets, function(f) lapply(seq_along(blocks), function(j) {
-      p <- f; p[etaNames[[group[j]]]] <- eta[group[j], ]; p
-    })), recursive = FALSE)
-    value <- dataTerm(parsList, length(sets)) %||% vapply(sets, one, numeric(G), eta = eta)
-    value <- matrix(value, G) + rowSums((eta %*% Oinv) * eta) + logDet
+    value <- matrix(rowsum(matrix(perBlock(sets, eta), length(blocks)), group, reorder = TRUE), G) +
+      rowSums((eta %*% Oinv) * eta) + logDet
     if (many) value else value[, 1]
   }
+  structure(out, perBlock = function(full, eta) drop(perBlock(list(full), eta)), conditions = conditions, group = group)
 }
 
 
 ## Metropolis steps on all groups at once for the -2 log density `density(eta)` with current
 ## values `value`: a random walk of size `step` per group or, with `modes` and lower Cholesky
-## factors `chol` (NULL where a group has none), the independence proposal N(mode, chol chol').
-.metropolisGroups <- function(density, eta, value, n, step = NULL, modes = NULL, chol = NULL) {
+## factors `chol` (NULL where a group has none), the independence proposal Cauchy(mode, chol chol'),
+## whose tails let a chain leave a state of small mass far from the mode. `coords` holds the columns of
+## every group where they differ.
+.metropolisGroups <- function(density, eta, value, n, step = NULL, modes = NULL, chol = NULL, coords = NULL) {
   G <- nrow(eta); K <- ncol(eta)
   independent <- !is.null(modes)
+  if (!is.null(coords)) return(.metropolisUnits(density, eta, value, n, modes, chol, coords))
   movable <- if (independent) !vapply(chol, is.null, TRUE) else rep(TRUE, G)
   logProposal <- function(x) if (!independent) numeric(G) else vapply(seq_len(G), function(g)
-    if (movable[g]) -sum(forwardsolve(chol[[g]], x[g, ] - modes[g, ])^2) / 2 else 0, 0)
+    if (movable[g]) -(1 + K) / 2 * log1p(sum(forwardsolve(chol[[g]], x[g, ] - modes[g, ])^2)) else 0, 0)
   current <- logProposal(eta)
   accepted <- numeric(G)
   for (s in seq_len(n)) {
     z <- matrix(stats::rnorm(G * K), G, K)
+    if (independent) z <- z / sqrt(stats::rchisq(G, 1))
     u <- stats::runif(G)
     prop <- if (!independent) eta + step * z else matrix(vapply(seq_len(G), function(g)
       if (movable[g]) modes[g, ] + drop(chol[[g]] %*% z[g, ]) else eta[g, ], numeric(K)),
@@ -99,6 +114,114 @@
     accepted <- accepted + ok
   }
   list(eta = eta, value = value, accept = accepted / max(n, 1L))
+}
+
+## The independence steps of .metropolisGroups() on units of different dimension.
+.metropolisUnits <- function(density, eta, value, n, modes, chol, coords) {
+  G <- nrow(eta)
+  movable <- !vapply(chol, is.null, TRUE)
+  logProposal <- function(x) vapply(seq_len(G), function(g) {
+    co <- coords[[g]]
+    if (movable[g]) -(1 + length(co)) / 2 * log1p(sum(forwardsolve(chol[[g]], x[g, co] - modes[g, co])^2)) else 0
+  }, 0)
+  current <- logProposal(eta)
+  accepted <- numeric(G)
+  for (s in seq_len(n)) {
+    prop <- eta
+    tail <- sqrt(stats::rchisq(G, 1))
+    for (g in which(movable)) {
+      co <- coords[[g]]
+      prop[g, co] <- modes[g, co] + drop(chol[[g]] %*% stats::rnorm(length(co))) / tail[g]
+    }
+    pv <- tryCatch(density(prop), error = function(e) rep(Inf, G))
+    lp <- logProposal(prop)
+    ok <- movable & is.finite(pv) & log(stats::runif(G)) < (value - pv) / 2 + current - lp
+    eta[ok, ] <- prop[ok, ]
+    value[ok] <- pv[ok]
+    current[ok] <- lp[ok]
+    accepted <- accepted + ok
+  }
+  list(eta = eta, value = value, accept = accepted / max(n, 1L))
+}
+
+## The moves of the etas of a nested design for one grouping at a time. `walk()` proposes the etas of every
+## group of a grouping at once and accepts per group: given the other etas the data and the prior are products
+## over the groups of the grouping. `shift()` draws the part that groupings with a term in the same
+## parameter share, the group effect up and the effects of the groups inside down, from the conditional
+## normal, which leaves the prediction as it is.
+.nestedMoves <- function(design, density) {
+  parts <- .designParts(design)
+  places <- .partPlaces(design)
+  perBlock <- attr(density, "perBlock")
+  conditions <- attr(density, "conditions")
+  n <- length(parts)
+  # per grouping the group of every condition block, NA for a block without one
+  groupOf <- lapply(parts, function(sd)
+    rep(seq_along(sd$groups), lengths(sd$conditions))[match(conditions, unlist(sd$conditions, use.names = FALSE))])
+  sumOver <- function(v, g, m) {
+    out <- numeric(m)
+    has <- !is.na(g)
+    s <- rowsum(v[has], g[has])
+    out[as.integer(rownames(s))] <- s
+    out
+  }
+  walk <- function(full, eta, data, Oinv, k, step) {
+    at <- places[[k]]
+    m <- nrow(at)
+    old <- matrix(eta[c(at)], m)
+    new <- old + step * matrix(stats::rnorm(length(at)), m)
+    prop <- eta
+    prop[c(at)] <- new
+    u <- stats::runif(m)
+    pd <- tryCatch(perBlock(full, prop), error = function(e) rep(Inf, length(data)))
+    quad <- function(x) rowSums((x %*% Oinv[[k]]) * x)
+    gain <- sumOver(data - pd, groupOf[[k]], m) + quad(old) - quad(new)
+    # a state where the model fails takes any proposal it can evaluate
+    ok <- !is.na(gain) & log(u) < gain / 2
+    eta[c(at[ok, ])] <- new[ok, ]
+    moved <- ok[groupOf[[k]]] %in% TRUE
+    data[moved] <- pd[moved]
+    list(eta = eta, data = data, accept = as.numeric(ok))
+  }
+
+  terms <- design$randomEffects$terms
+  key <- function(sd) {
+    r <- match(sd$normal$stems, terms$stem)
+    paste(terms$symbol[r], terms$column[r], sep = "\r")
+  }
+  keys <- lapply(parts, key)
+  # the grouping k and the finer grouping j with terms in the same parameter, where every group of j lies in one of k
+  # and covers the conditions of the group of k
+  pairs <- list()
+  for (k in seq_len(n)) for (j in seq_len(n)) if (j != k) {
+    both <- .intersect(keys[[k]], keys[[j]])
+    inK <- groupOf[[k]][match(seq_along(parts[[j]]$groups), groupOf[[j]])]
+    nest <- !anyNA(groupOf[[j]][!is.na(groupOf[[k]])]) &&
+      !anyNA(inK) && all(inK[groupOf[[j]]] == groupOf[[k]], na.rm = TRUE) && !anyNA(groupOf[[k]][!is.na(groupOf[[j]])])
+    if (length(both) && nest && length(parts[[j]]$groups) > length(parts[[k]]$groups))
+      pairs[[length(pairs) + 1L]] <- list(k = k, j = j, up = match(both, keys[[k]]), down = match(both, keys[[j]]), inK = inK)
+  }
+  shift <- function(eta, Oinv) {
+    for (p in pairs) {
+      ek <- matrix(eta[c(places[[p$k]])], nrow(places[[p$k]]))
+      ej <- matrix(eta[c(places[[p$j]])], nrow(places[[p$j]]))
+      A <- Oinv[[p$k]]; B <- Oinv[[p$j]]
+      number <- tabulate(p$inK, nrow(ek))
+      b <- rowsum(ej %*% B[, p$down, drop = FALSE], p$inK) - ek %*% A[, p$up, drop = FALSE]
+      d <- matrix(0, nrow(ek), length(p$up))
+      for (m in unique(number)) {
+        g <- which(number == m)
+        R <- chol(A[p$up, p$up, drop = FALSE] + m * B[p$down, p$down, drop = FALSE])
+        z <- matrix(stats::rnorm(length(g) * length(p$up)), length(p$up))
+        d[g, ] <- t(backsolve(R, backsolve(R, t(b[g, , drop = FALSE]), transpose = TRUE) + z))
+      }
+      up <- c(places[[p$k]][, p$up]); down <- c(places[[p$j]][, p$down])
+      eta[up] <- eta[up] + d
+      eta[down] <- eta[down] - d[p$inK, ]
+    }
+    eta
+  }
+  list(walk = walk, shift = shift, blockwise = perBlock, sizes = vapply(places, nrow, 0L))
 }
 
 ## Lower Cholesky factors of scale (H_g / 2)^-1, the conditional covariances of the Laplace
@@ -116,27 +239,48 @@
   ifelse(se > 0, b / se, 0)
 }
 
-## Monte Carlo covariance of the column means of `x` by ten batch means.
-.batchMeansCov <- function(x) {
-  size <- nrow(x) %/% 10L
-  rows <- utils::tail(seq_len(nrow(x)), 10L * size)
-  means <- rowsum(x[rows, , drop = FALSE], rep(seq_len(10L), each = size)) / size
-  stats::cov(means) / 10
+## Variance of the mean of the series `x` and the integrated autocorrelation time, by the initial
+## monotone sequence estimator of Geyer (1992): sums of adjacent autocovariance pairs while positive,
+## made nonincreasing.
+.longRunVariance <- function(x) {
+  n <- length(x)
+  g <- drop(stats::acf(x, lag.max = n - 1L, type = "covariance", plot = FALSE, demean = TRUE)$acf)
+  if (n < 2L || !(g[1] > 0)) return(c(var = 0, tau = 1))
+  odd <- length(g) %/% 2L
+  pairs <- g[2L * seq_len(odd) - 1L] + g[2L * seq_len(odd)]
+  m <- match(TRUE, pairs <= 0, nomatch = odd + 1L) - 1L
+  s2 <- max(-g[1] + 2 * sum(cummin(pairs[seq_len(m)])), g[1])
+  c(var = s2 / n, tau = s2 / g[1])
 }
 
-## The expected increase of -2 log L from the Monte Carlo error of SAEM: the covariance `V` of
-## the mean of the single-draw M-steps through the EM map, (I - A)^-1 = Iobs^-1 Ic, measured in
-## the observed information Iobs.
-.monteCarloGap <- function(Iobs, Ic, V) sum(diag(Ic %*% V %*% Ic %*% solve(Iobs)))
+## The estimate from the scores of the complete data (rows of `scores`) at draws made with the fixed parameters
+## `at`. By Fisher's identity their mean is the score of the marginal, so `psi` is the Newton step from `at` with
+## the observed information `info`. `gap` is the expected increase of -2 log L from the variance of the mean, `tau`
+## the largest integrated autocorrelation time, `drift` the decrease from `at` to `psi`, and `noise` the 99.9 %
+## quantile of `drift` at the optimum, with the degrees of freedom of Satterthwaite.
+.monteCarloGap <- function(info, scores, at) {
+  e <- eigen(info, symmetric = TRUE)
+  half <- e$vectors %*% (t(e$vectors) / sqrt(e$values))
+  z <- scores %*% half
+  lr <- vapply(seq_len(ncol(z)), function(j) .longRunVariance(z[, j]), c(var = 0, tau = 0))
+  gap <- sum(lr["var", ])
+  df <- if (gap > 0) gap^2 / sum(lr["var", ]^2) else 1
+  list(gap = gap, tau = max(lr["tau", ]), psi = at + setNames(drop(half %*% colMeans(z)), names(at)),
+       drift = sum(colMeans(z)^2), noise = gap * stats::qchisq(0.999, df) / df, rows = nrow(scores))
+}
 
-## Half the Hessian of -2 log L of the quadrature marginal at level `level`, the inverse
-## covariance of the estimate, with absolute eigenvalues where it is not positive definite.
-.marginalInformation <- function(q, psi, fixed, level) {
-  q$rebuild(psi, level)
+## Half the Hessian of -2 log L of the quadrature marginal on grids from level `level` to the tolerance `tol`, the
+## inverse covariance of the estimate, with absolute eigenvalues where it is not positive definite; the attribute
+## `definite` tells which.
+.marginalInformation <- function(q, psi, fixed, level, tol) {
+  # without the indices of the last grid, which would only add to those needed here
+  q$state$indices <- NULL
+  q$rebuild(psi, level, tol)
   out <- tryCatch(q$value(psi, fixed = fixed, deriv2 = TRUE), error = function(e) q$value(psi, fixed = fixed))
   ev <- eigen((out$hessian + t(out$hessian)) / 4, symmetric = TRUE)
   lambda <- pmax(abs(ev$values), 1e-8 * max(abs(ev$values)))
-  structure(ev$vectors %*% (t(ev$vectors) * lambda), dimnames = list(names(psi), names(psi)))
+  structure(ev$vectors %*% (t(ev$vectors) * lambda), dimnames = list(names(psi), names(psi)),
+            definite = min(ev$values) > 1e-6 * max(ev$values))
 }
 
 ## The Robbins-Monro average of the quadratic models 0.5 t'A t - c't of the complete-data objective
@@ -234,6 +378,15 @@
   cores <- getOption("dMod2.cores", 1L)
   E <- design$etaNames[, lay$stems, drop = FALSE]
   G <- nrow(E); K <- ncol(E)
+  parts <- .designParts(design)
+  places <- .partPlaces(design)
+  # the etas of a grouping, one row per group, from the matrix of units x columns, and back
+  ofPart <- function(x, k) matrix(x[c(places[[k]])], nrow(places[[k]]), dimnames = dimnames(places[[k]]))
+  toUnits <- function(xs) {
+    out <- matrix(0, G, K, dimnames = dimnames(E))
+    for (k in seq_along(xs)) out[c(places[[k]])] <- xs[[k]]
+    out
+  }
   meta <- .foceiMeta(design, start, fixed)
   .requireM3(design, meta, "SAEM")
   quad <- modifyList(control, control$quadrature %||% list())
@@ -244,29 +397,33 @@
   grouped <- unlist(design$conditions, use.names = FALSE)
   groupedDesign <- design
   groupedDesign$data <- design$data[grouped]
-  ref <- .muReference(groupedDesign)
-  gls <- names(.muReference(design))
-  refs <- .referenceMatrices(design, ref, E)
-  refPars <- refs$refPars
-  D <- refs$D
-  shift <- refs$shift
-  free <- .intersect(unlist(lapply(unname(ref[gls]), `[[`, "pars")), names(start))
+  ref <- lapply(parts, function(sd) .muReference(groupedDesign, sd))
+  gls <- lapply(parts, function(sd) names(.muReference(design, sd)))
+  refs <- Map(function(sd, rf) .referenceMatrices(sd, rf, sd$etaNames[, sd$normal$stems, drop = FALSE]), parts, ref)
+  refPars <- unlist(lapply(refs, `[[`, "refPars"))
+  shift <- function(beta) toUnits(lapply(refs, function(x) x$shift(beta)))
+  freeOf <- Map(function(rf, g) .intersect(unlist(lapply(unname(rf[g]), `[[`, "pars")), names(start)), ref, gls)
+  free <- unlist(freeOf)
   structural <- .setdiff(names(start), lay$cholPars)
   trustPars <- .setdiff(structural, free)
   partial <- .intersect(trustPars, refPars)
-  # Omega and the GLS beta that maximize the expected prior given the averages s1 of phi_g and
+  # per grouping Omega and the GLS beta that maximize the expected prior given the averages s1 of phi_g and
   # s2 of phi_g phi_g' / G; the diagonal of S at least `minVar` while annealing
+  moments <- function(k, s1, s2, beta) {
+    sh <- refs[[k]]$shift(beta)
+    s2[[k]] - (crossprod(sh, s1[[k]]) + crossprod(s1[[k]], sh) - crossprod(sh)) / nrow(sh)
+  }
   mStep <- function(s1, s2, beta, minVar = NULL) {
-    for (it in 1:3) {
-      sh <- shift(beta)
-      S <- s2 - (crossprod(sh, s1) + crossprod(s1, sh) - crossprod(sh)) / G
-      if (!is.null(minVar)) diag(S) <- pmax(diag(S), minVar)
-      cholPars <- .updateNormal(design, list(S), fixed)
-      if (!length(free)) break
-      Omega <- tcrossprod(.choleskyFactor(lay, c(cholPars, fixed)))
-      beta[free] <- .glsFixedEffects(ref, s1, Omega, beta, free)
+    cholPars <- vector("list", length(parts))
+    for (k in seq_along(parts)) for (it in 1:3) {
+      S <- moments(k, s1, s2, beta)
+      if (!is.null(minVar)) diag(S) <- pmax(diag(S), minVar[[k]])
+      cholPars[[k]] <- .updateNormal(parts[[k]], list(S), fixed)
+      if (!length(freeOf[[k]])) break
+      Omega <- tcrossprod(.choleskyFactor(parts[[k]]$normal, c(cholPars[[k]], fixed)))
+      beta[freeOf[[k]]] <- .glsFixedEffects(ref[[k]], s1[[k]], Omega, beta, freeOf[[k]])
     }
-    list(beta = beta, chol = cholPars)
+    list(beta = beta, chol = unlist(cholPars))
   }
 
   full <- setNames(numeric(length(meta$pars_full_names)), meta$pars_full_names)
@@ -288,7 +445,7 @@
   # referenced beta through phi only, those of conditions without a group directly, and the prior
   cm1Objective <- function(theta, ...) {
     p <- full; p[trustPars] <- theta
-    p[as.vector(E)] <- as.vector(eta)
+    p[E[!is.na(E)]] <- eta[!is.na(E)]
     if (!length(partial)) {
       out <- dataTerm(p, trustPars, names(design$data))
       return(objlist(value = out$value, gradient = out$gradient, hessian = out$hessian))
@@ -297,54 +454,93 @@
     inGroups <- dataTerm(atPhi, .setdiff(trustPars, partial), grouped)
     outside <- dataTerm(p, trustPars, design$freeConditions)
     b <- beta; b[partial] <- theta[partial]
-    r <- phi - shift(b)
-    W <- chol2inv(t(.choleskyFactor(lay, c(full, fixed))))
-    Dp <- lapply(D, function(m) m[, partial, drop = FALSE])
-    gp <- -2 * Reduce(`+`, Map(function(d, g) crossprod(d, W %*% r[g, ]), Dp, seq_len(G)))
-    Hp <- 2 * Reduce(`+`, lapply(Dp, function(d) crossprod(d, W %*% d)))
+    prior <- 0
     grad <- inGroups$gradient + outside$gradient
-    grad[partial] <- grad[partial] + drop(gp)
     hess <- inGroups$hessian + outside$hessian
-    hess[partial, partial] <- hess[partial, partial] + Hp
-    objlist(value = inGroups$value + outside$value + sum((r %*% W) * r), gradient = grad, hessian = hess)
+    for (k in seq_along(parts)) {
+      r <- ofPart(phi, k) - refs[[k]]$shift(b)
+      W <- chol2inv(t(.choleskyFactor(parts[[k]]$normal, c(full, fixed))))
+      prior <- prior + sum((r %*% W) * r)
+      here <- .intersect(partial, refs[[k]]$refPars)
+      if (!length(here)) next
+      Dp <- lapply(refs[[k]]$D, function(m) m[, here, drop = FALSE])
+      grad[here] <- grad[here] -
+        drop(2 * Reduce(`+`, Map(function(d, g) crossprod(d, W %*% r[g, ]), Dp, seq_len(nrow(r)))))
+      hess[here, here] <- hess[here, here] + 2 * Reduce(`+`, lapply(Dp, function(d) crossprod(d, W %*% d)))
+    }
+    objlist(value = inGroups$value + outside$value + prior, gradient = grad, hessian = hess)
   }
 
-  # half the Hessian of the complete-data -2 log p at the averaged statistics, block diagonal
-  # in the GLS beta, the Cholesky parameters and the trust parameters
-  completeInformation <- function() {
-    Ic <- matrix(0, length(start), length(start), dimnames = list(names(start), names(start)))
-    L <- .choleskyFactor(lay, c(full, fixed))
-    W <- chol2inv(t(L))
-    if (length(free))
-      Ic[free, free] <- Reduce(`+`, lapply(D, function(m) crossprod(m[, free, drop = FALSE], W %*% m[, free, drop = FALSE])))
-    sh <- shift(beta)
-    S <- s2 - (crossprod(sh, s1) + crossprod(s1, sh) - crossprod(sh)) / G
-    cp <- .intersect(lay$cholPars, names(start))
-    Ic[cp, cp] <- G / 2 * .choleskyDerivatives(lay, L, S)$hcc[cp, cp]
-    if (length(trustPars)) Ic[trustPars, trustPars] <- cm1Objective(full[trustPars])$hessian / 2
-    Ic
+  # the score of the complete-data log p at the parameters `p` with the GLS beta `b`, at the phi of the draws, `out`
+  # the data term and the prior in the trust parameters
+  completeScore <- function(p, b, phis, out) {
+    s <- setNames(numeric(length(start)), names(start))
+    for (k in seq_along(parts)) {
+      own <- parts[[k]]$normal
+      r <- phis[[k]] - refs[[k]]$shift(b)
+      dc <- .choleskyDerivatives(own, .choleskyFactor(own, c(p, fixed)))
+      fr <- freeOf[[k]]
+      if (length(fr))
+        s[fr] <- Reduce(`+`, Map(function(d, g) crossprod(d[, fr, drop = FALSE], dc$Oinv %*% r[g, ]),
+                                 refs[[k]]$D, seq_len(nrow(r))))
+      cp <- vapply(dc$dOinv, function(d) sum(d * crossprod(r)), 0) + 2 * nrow(r) * own$isDiag
+      names(cp) <- own$cholPars
+      held <- .intersect(own$cholPars, names(start))
+      s[held] <- -cp[held] / 2
+    }
+    if (length(trustPars)) s[trustPars] <- -out$gradient[trustPars] / 2
+    s
   }
 
   beta <- c(start, fixed)[refPars]
-  step <- rep(0.4, G)
+  # one grouping: random walk and independence steps on all etas of a group at once. Nested groupings: walks over
+  # one grouping at a time, as many evaluations as with one grouping, and the draw of .nestedMoves()$shift()
+  # after each, which costs no evaluation.
+  nested <- !is.null(design$units)
+  coords <- if (nested) .unitCoords(design)
+  moves <- if (nested) .nestedMoves(design, density)
+  step <- if (nested) lapply(places, function(at) rep(0.4, nrow(at))) else rep(0.4, G)
   modePhi <- im$modes + shift(beta)
   factors <- .proposalFactors(im$H, saem$laplaceScale)
   s1 <- s2 <- phi <- NULL
   psi <- start
   history <- matrix(NA_real_, 0, length(start), dimnames = list(NULL, names(start)))
-  targets <- history
+  scores <- history
   rows <- list()
   burnin <- TRUE; burnEnd <- NA_integer_; stationary <- FALSE
-  info <- NULL; mcGap <- NA_real_; q <- NULL; model <- NULL
+  info <- NULL; mc <- NULL; mcGap <- NA_real_; mcTau <- NA_real_; q <- NULL; model <- NULL
+  annealGain <- 0.2
+  # the gap counts once the draws span 50 autocorrelation times and the parameters they were made with are close to
+  # the estimate, in a region where -2 log L is convex: toward a standard deviation of 0 the score on the log scale
+  # vanishes without an optimum
+  settled <- function() !is.null(mc) && attr(info, "definite") && mc$gap <= saem$mcTol && mc$rows >= 50 * mc$tau &&
+    mc$drift <= 4 * saem$mcTol
   for (k in seq_len(saem$nBurnin + saem$nEM)) {
     gamma <- if (burnin) 1 else (k - burnEnd)^-0.7
     L <- .choleskyFactor(lay, c(full, fixed))
-    Oinv <- chol2inv(t(L)); logDet <- 2 * sum(log(diag(L)))
+    Oinv <- chol2inv(t(L)); logDet <- .unitLogDet(design, L)
     target <- function(e) density(full, e, Oinv, logDet)
-    # a state where the model fails takes any proposal it can evaluate
-    value <- tryCatch(target(eta), error = function(e) rep(Inf, G))
-    rw <- .metropolisGroups(target, eta, value, saem$nMcmc, step = step)
-    eta <- rw$eta
+    if (nested) {
+      W <- lapply(parts, function(sd) chol2inv(t(.choleskyFactor(sd$normal, c(full, fixed)))))
+      data <- tryCatch(moves$blockwise(full, eta), error = function(e) rep(Inf, length(attr(density, "group"))))
+      accept <- vector("list", length(parts))
+      for (m in seq_len(max(saem$nMcmc, length(parts)))) {
+        j <- (m - 1L) %% length(parts) + 1L
+        mv <- moves$walk(full, eta, data, W, j, step[[j]])
+        eta <- moves$shift(mv$eta, W)
+        data <- mv$data
+        accept[[j]] <- c(accept[[j]], list(mv$accept))
+      }
+      accept <- lapply(accept, function(a) Reduce(`+`, a) / length(a))
+      rw <- list(accept = unlist(accept),
+                 value = as.vector(rowsum(data, attr(density, "group"), reorder = TRUE)) +
+                   rowSums((eta %*% Oinv) * eta) + logDet)
+    } else {
+      # a state where the model fails takes any proposal it can evaluate
+      value <- tryCatch(target(eta), error = function(e) rep(Inf, G))
+      rw <- .metropolisGroups(target, eta, value, saem$nMcmc, step = step)
+      eta <- rw$eta
+    }
     if (saem$nLaplace > 0L) {
       # where the modes cannot be refreshed the previous proposal stays, MH is exact either way
       im <- if (k > 1L && (k - 1L) %% saem$laplaceEvery == 0L)
@@ -353,43 +549,60 @@
         modePhi <- im$modes + shift(beta)
         factors <- .proposalFactors(im$H, saem$laplaceScale)
       }
-      lap <- .metropolisGroups(target, eta, rw$value, saem$nLaplace, modes = modePhi - shift(beta), chol = factors)
-      eta <- lap$eta
+      lap <- .metropolisGroups(target, eta, rw$value, saem$nLaplace, modes = modePhi - shift(beta), chol = factors,
+                               coords = coords)
+      eta <- if (nested) moves$shift(lap$eta, W) else lap$eta
     }
-    if (burnin) step <- pmin(pmax(step * exp(0.3 * (rw$accept - 0.4)), 0.02), 5)
+    adapted <- function(step, accept) pmin(pmax(step * exp(0.3 * (accept - 0.4)), 0.02), 5)
+    if (burnin) step <- if (nested) Map(adapted, step, accept) else adapted(step, rw$accept)
 
     phi <- eta + shift(beta)
-    s1 <- if (is.null(s1)) phi else s1 + gamma * (phi - s1)
-    s2 <- if (is.null(s2)) crossprod(phi) / G else s2 + gamma * (crossprod(phi) / G - s2)
-    upd <- mStep(s1, s2, beta, if (burnin) 0.95 * diag(tcrossprod(L)))
-    one <- if (!burnin) mStep(phi, crossprod(phi) / G, beta)
-    beta <- upd$beta
-    full[free] <- beta[free]
-    held <- .intersect(names(upd$chol), names(start))
-    full[held] <- upd$chol[held]
-    eta <- phi - shift(beta)
-    # the other parameters: a trust step while annealing, then the step on the averaged quadratic
-    # model of the complete-data objective
-    # where the complete-data objective fails at the draws, the trust parameters keep their values
-    if (length(trustPars) && burnin) {
-      cm <- tryCatch(.innerTrust(modifyList(saem$cm1, list(objfun = cm1Objective, parinit = full[trustPars]))),
-                     error = function(e) NULL)
-      if (!is.null(cm)) full[trustPars] <- cm$argument
-    }
-    if (length(trustPars) && !burnin) {
-      out <- tryCatch(cm1Objective(full[trustPars]), error = function(e) NULL)
-      one$trust <- full[trustPars]
-      if (!is.null(out)) {
-        model <- .averageQuadratic(if (gamma < 1) model, out, full[trustPars], gamma)
-        one$trust <- .quadraticStep(list(A = model$A, c = drop(model$A %*% full[trustPars]) - out$gradient),
-                                    full[trustPars], Inf)
-        full[trustPars] <- .quadraticStep(model, full[trustPars])
-      }
-    }
-    if (length(trustPars)) {
-      beta[partial] <- full[partial]
+    phis <- lapply(seq_along(parts), function(j) ofPart(phi, j))
+    second <- lapply(phis, function(x) crossprod(x) / nrow(x))
+    s1 <- if (is.null(s1)) phis else Map(function(s, x) s + gamma * (x - s), s1, phis)
+    s2 <- if (is.null(s2)) second else Map(function(s, x) s + gamma * (x - s), s2, second)
+    before <- list(full = full, beta = beta)
+    out <- NULL
+    # with the information in hand the parameters stay and the draws give the score of the marginal there
+    if (!is.null(info)) {
+      if (length(trustPars)) out <- tryCatch(cm1Objective(full[trustPars]), error = function(e) NULL)
+    } else {
+      upd <- mStep(s1, s2, beta, if (burnin) lapply(parts, function(sd)
+        0.95 * diag(tcrossprod(.choleskyFactor(sd$normal, c(full, fixed))))))
+      beta <- upd$beta
+      full[free] <- beta[free]
+      held <- .intersect(names(upd$chol), names(start))
+      full[held] <- upd$chol[held]
       eta <- phi - shift(beta)
+      # the other parameters: while annealing a trust step on the objective at the draws plus the quadratic models of
+      # the last iterations, then the step on the averaged quadratic model
+      # where the complete-data objective fails at the draws, the trust parameters keep their values
+      if (length(trustPars) && burnin) {
+        memory <- model
+        annealed <- function(theta, ...) {
+          o <- cm1Objective(theta)
+          if (is.null(out)) out <<- o
+          if (is.null(memory)) return(o)
+          g <- drop(memory$A %*% theta)
+          w <- 1 / annealGain - 1
+          objlist(value = o$value + w * sum(theta * (g / 2 - memory$c)), gradient = o$gradient + w * (g - memory$c),
+                  hessian = o$hessian + w * memory$A)
+        }
+        cm <- tryCatch(.innerTrust(modifyList(saem$cm1, list(objfun = annealed, parinit = full[trustPars]))),
+                       error = function(e) NULL)
+        if (!is.null(out)) model <- .averageQuadratic(model, out, full[trustPars], annealGain)
+        if (!is.null(cm)) full[trustPars] <- cm$argument
+      }
+      if (length(trustPars) && !burnin) {
+        out <- tryCatch(cm1Objective(full[trustPars]), error = function(e) NULL)
+        if (!is.null(out)) {
+          model <- .averageQuadratic(if (gamma < 1) model, out, full[trustPars], gamma)
+          full[trustPars] <- .quadraticStep(model, full[trustPars])
+        }
+      }
+      if (length(trustPars)) beta[partial] <- full[partial]
     }
+    eta <- phi - shift(beta)
     prev <- psi
     psi <- full[names(start)]
     history <- rbind(history, psi)
@@ -398,41 +611,61 @@
       stationary <- k >= saem$window && all(abs(.slopeStatistics(utils::tail(history, saem$window))) < 2)
       if (stationary || k >= saem$nBurnin) {
         burnin <- FALSE; burnEnd <- k
-        q <- .quadratureObjective(design, psi, fixed, quad)
-        q$state$modes <- eta
-        info <- .marginalInformation(q, psi, fixed, K + 1L)
         if (verbose) message(sprintf("em(saem) burn-in ends at iteration %d", k))
       }
     } else {
-      # the parameters from this iteration's draws alone; the estimate is the mean of the
-      # iterates after the first `window` of the averaging
-      draw <- psi
-      draw[free] <- one$beta[free]
-      held <- .intersect(names(one$chol), names(start))
-      draw[held] <- one$chol[held]
-      if (length(trustPars)) draw[trustPars] <- one$trust
-      targets <- rbind(targets, draw)
+      # an iteration without a data term at the draws has no score, the previous one stands in
+      new <- if (length(trustPars) && is.null(out)) utils::tail(scores, 1L) else
+        completeScore(before$full, before$beta, phis, out)
+      scores <- rbind(scores, if (length(new)) new else 0)
       n <- k - burnEnd
-      Ic <- if (n >= 2L * saem$window && n %% 10L == 0L) tryCatch(completeInformation(), error = function(e) NULL)
-      if (!is.null(Ic))
-        mcGap <- .monteCarloGap(info, Ic, .batchMeansCov(targets[-seq_len(saem$window), , drop = FALSE]))
+      # new parameters with the information there; the scores start again
+      moveTo <- function(center) {
+        full[names(start)] <<- center
+        beta[.intersect(refPars, names(start))] <<- center[.intersect(refPars, names(start))]
+        eta <<- phi - shift(beta)
+        psi <<- center
+        q <<- q %||% .quadratureObjective(design, center, fixed, quad)
+        q$state$modes <- eta
+        # the smallest eigenvalues need a finer grid than the value
+        info <<- .marginalInformation(q, center, fixed, .hessianLevel(design), 0.1 * (quad$tol %||% 0.1))
+        scores <<- scores[0L, , drop = FALSE]
+        mc <<- NULL
+      }
+      if (is.null(info)) {
+        if (n >= 2L * saem$window) moveTo(colMeans(history[burnEnd + (n %/% 2L + 1L):n, , drop = FALSE]))
+      } else if (nrow(scores) >= saem$window && n %% 10L == 0L) {
+        mc <- .monteCarloGap(info, scores, psi)
+        mcGap <- mc$gap; mcTau <- mc$tau
+        # a Newton step, at most 1 long, where the mean score is significant
+        least <- if (attr(info, "definite")) 4 * saem$mcTol else 0
+        if (mc$drift > max(least, mc$noise) && mc$rows >= 10 * mc$tau) {
+          move <- mc$psi - psi
+          moveTo(psi + move / max(1, sqrt(sum(move^2))))
+        }
+      }
     }
     rows[[k]] <- data.frame(iter = k, phase = if (is.na(burnEnd) || k <= burnEnd) "burnin" else "averaging",
                             gamma = gamma, deltaPsi = max(abs(psi - prev)),
                             deltaStruct = if (length(structural)) max(abs(psi[structural] - prev[structural])) else 0,
-                            accept = mean(rw$accept), mcGap = mcGap)
+                            accept = mean(rw$accept), mcGap = mcGap, mcTau = mcTau)
     if (verbose && k %% 50L == 0L)
       message(sprintf("em(saem) iteration %d, %s", k, rows[[k]]$phase))
-    if (!is.na(mcGap) && mcGap <= saem$mcTol) break
+    if (settled()) break
   }
   trace <- do.call(rbind, rows)
-  if (!is.na(burnEnd) && nrow(history) > burnEnd + saem$window)
+  if (is.null(info) && !is.na(burnEnd) && nrow(history) > burnEnd + saem$window)
     psi <- colMeans(history[(burnEnd + saem$window + 1L):nrow(history), , drop = FALSE])
+  # the last Newton step, where the quadratic model holds
+  if (!is.null(mc) && attr(info, "definite") && mc$drift <= 1) psi <- mc$psi
   q <- q %||% .quadratureObjective(design, psi, fixed, quad)
   q$state$modes <- eta
-  q$rebuild(psi, K + 2L)
-  converged <- stationary && !is.na(mcGap) && mcGap <= saem$mcTol
-  .quadratureResult(design, q, psi, fixed, nrow(trace), converged, trace)
+  # -2 log L at the estimate on adaptive grids, as for the quadrature method
+  q$state$indices <- NULL
+  q$rebuild(psi, lengths(.unitCoords(design)) + 1L, quad$tol %||% 0.1)
+  converged <- settled()
+  .quadratureResult(design, q, psi, fixed, nrow(trace), converged, trace, hessian = !isFALSE(quad$hessian),
+                    tol = quad$tol %||% 0.1)
 }
 
 

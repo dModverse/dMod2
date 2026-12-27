@@ -50,13 +50,13 @@
 //   - dsigma / d2sigma analogous shape (or nullptr if sigma is independent).
 //   - hess accumulator is stored column-major (LAPACK convention).
 //
-// Threading: every function in this header is reentrant. The caller manages
-// thread-local accumulators; concurrent calls touching the same hess buffer
-// are NOT supported.
+// Threading: every function in this header is reentrant. Thread-local accumulators are
+// managed by the caller; concurrent calls writing to the same hess buffer are NOT
+// supported.
 //
-// All accumulator arrays are INOUT: caller is responsible for zeroing before
-// the first call, and may call accumulate_aloq + accumulate_bloq in sequence
-// to add contributions from both partitions.
+// All accumulator arrays are INOUT: the caller initializes them to zero before the first
+// call and may call accumulate_aloq + accumulate_bloq in sequence to add the
+// contributions of both partitions.
 
 #ifndef DMOD_RESIDUAL_KERNEL_H
 #define DMOD_RESIDUAL_KERNEL_H
@@ -75,9 +75,9 @@ enum class BloqMode {
 };
 
 struct AccumOpts {
-  // If false, the Hessian accumulation is skipped entirely (value and gradient
-  // still computed). hess_acc may then be null. Used by the quasi-Newton
-  // Hessian sources, which maintain their own approximation.
+  // If false, the Hessian accumulation is skipped (value and gradient are still
+  // computed), and hess_acc may be null. Used by the quasi-Newton Hessian sources, which
+  // maintain a separate approximation.
   bool build_hessian = true;
 
   // If true, H += sum_i w_pred_i d^2 pred_i / d theta^2 + w_sig_i d^2 sigma_i /
@@ -85,15 +85,15 @@ struct AccumOpts {
   // term needs sigma_depends_on_par and a non-null d2sigma buffer.
   bool use_deriv2_exact = false;
 
-  // Selects BLOQ likelihood treatment. Has no effect on accumulate_aloq.
-  // (M4BEAL however does add a correction to the ALOQ branch.)
+  // BLOQ likelihood treatment. Has no effect on accumulate_aloq, except that M4BEAL adds
+  // a correction to the ALOQ branch.
   BloqMode bloq_mode = BloqMode::NONE;
 
   // Degrees of freedom of a Student-t likelihood; infinite is the normal one.
   double t_df = std::numeric_limits<double>::infinity();
 
-  // If true, dsigma must be non-null and the kernel accounts for sigma's
-  // dependence on parameters in gradient and Hessian (Parts 1/2/3).
+  // If true, dsigma must be non-null, and gradient and Hessian include the dependence of
+  // sigma on the parameters (Parts 1/2/3).
   bool sigma_depends_on_par = false;
 
   // If true and use_deriv2_exact is false, the curvature of an uncensored row in (pred, sigma) is
@@ -101,9 +101,9 @@ struct AccumOpts {
   // exact Hessian of the row loss, which is indefinite where sigma depends on the parameters.
   bool expected_information = false;
 
-  // If true, d2sigma must be non-null. Activates the d2sigma exact-Hessian
-  // term in accumulate_aloq / accumulate_bloq (gated also by use_deriv2_exact
-  // and sigma_depends_on_par).
+  // If true, d2sigma must be non-null. Enables the exact d2sigma Hessian term in
+  // accumulate_aloq / accumulate_bloq (which also requires use_deriv2_exact and
+  // sigma_depends_on_par).
   bool d2sigma_present = false;
 
   // Per-part Hessian toggles (mirror R opt.hessian flags).
@@ -115,9 +115,9 @@ struct AccumOpts {
   bool bloq_part3 = true;
 };
 
-// Accumulate ALOQ-row contributions for one condition; accumulators are in/out.
-// Every row reduces to grad = A * dwr + B * dw0 + C * dlogs, with dwr, dw0, dlogs
-// linear in dpred and dsigma, so the seeds stop that chain rule one step earlier.
+// Accumulates the ALOQ-row contributions for one condition; accumulators are in/out.
+// Every row reduces to grad = A * dwr + B * dw0 + C * dlogs, with dwr, dw0, dlogs linear
+// in dpred and dsigma, whose coefficients are the seeds.
 void accumulate_aloq_residual(
     int n_obs,                 // ALOQ data rows
     int n_par,                 // parameters spanned by gradient and Hessian
@@ -138,9 +138,9 @@ void accumulate_aloq_residual(
     double* seed_sigma = nullptr); // [n_obs] dvalue/dsigma
 
 
-// Accumulate BLOQ-row (val <= lloq) contributions for one condition, no-op under
-// NONE or M1. Arguments as in accumulate_aloq_residual; y_data is LOQ-substituted
-// as in res(), `pmax(value, lloq)`.
+// Accumulates the BLOQ-row (val <= lloq) contributions for one condition, no-op under
+// NONE or M1. Arguments as in accumulate_aloq_residual; y_data is LOQ-substituted as in
+// res(), `pmax(value, lloq)`.
 void accumulate_bloq_residual(
     int n_obs,
     int n_par,

@@ -39,7 +39,7 @@ of variable and parameter.
 }
 
 An error is raised if \code{x} has no first derivatives; an \code{objlist} without
-gradient gives \code{NULL}.
+gradient yields \code{NULL}.
 }
 \description{
 Extract the First Derivatives of an Object

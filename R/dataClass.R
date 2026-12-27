@@ -56,8 +56,8 @@ as.datalist.data.frame <- function(x, splitBy = NULL, keepCovariates = NULL, ...
 }
 
 #' @export
-#' @param names character, the condition names. Default `NULL` takes them
-#' from `names(x)`.
+#' @param names character, the condition names. Default `NULL` uses
+#' `names(x)`.
 #' @param condition.grid data frame with one row per condition. Default is the
 #' `condition.grid` attribute of `x`; if that is `NULL`, a grid with the
 #' single column `condition`.
@@ -295,9 +295,9 @@ covariates.data.frame <- function(x, ...) {
 #' name), "time", "value", "sigma" (uncertainty, can be `NA`) and "lloq"
 #' (lower limit of quantification, `-Inf` by default; `NA` means no limit).
 #'
-#' The attribute `condition.grid` holds one row per condition with further
-#' information such as doses; see [covariates()]. Renaming a datalist renames
-#' the rows of the condition grid.
+#' The attribute `condition.grid` contains one row per condition with further
+#' information such as doses; see [covariates()]. Renaming a datalist also
+#' renames the rows of the condition grid.
 #' @param ... for `datalist()`, named data frames; for `c()`, datalists; for
 #' the `as.datalist()` methods, not used.
 #' @return Object of class `datalist`.

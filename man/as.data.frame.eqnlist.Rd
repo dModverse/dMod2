@@ -14,8 +14,8 @@
 \value{
 A \code{data.frame} with the columns "Description" (character),
 "Rate" (character) and one column per state, the columns of the
-stoichiometric matrix. The compartment layout is kept as attributes and
-read back by \code{\link[=as.eqnlist]{as.eqnlist()}}. \code{NULL} for an empty equation list.
+stoichiometric matrix. The compartment layout is stored as attributes, which
+are read by \code{\link[=as.eqnlist]{as.eqnlist()}}. \code{NULL} for an empty equation list.
 }
 \description{
 Coerce Equation List into a Data Frame

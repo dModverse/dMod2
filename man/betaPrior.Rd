@@ -20,8 +20,8 @@ invGammaPrior(shape = 1, rate = 1, integrate = FALSE)
 
 \item{scale}{Scale of the half-Cauchy or half-normal prior, positive.}
 
-\item{integrate}{Logical. \code{FALSE} (default) takes the posterior mode of
-\code{tau}, \code{TRUE} integrates over \verb{log tau} in the phase \code{"exact"}.}
+\item{integrate}{Logical. \code{FALSE} (default) uses the posterior mode of \code{tau},
+\code{TRUE} integrates over \verb{log tau} in the phase \code{"exact"}.}
 
 \item{shape, rate}{Shape and rate of the inverse-gamma prior, positive.}
 }

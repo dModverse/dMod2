@@ -1,16 +1,15 @@
 // parvec subsetting and concatenation
 //
-// A `parvec` is a named numeric with `deriv` [p x theta], optionally
-// `deriv2` [p x theta x theta], and `fixed` (the names whose deriv row is
-// absent). Subsetting and concatenating it is pure bookkeeping, but the
-// composition protocol does it a few hundred times per objective evaluation on
-// vectors of a dozen elements, where the interpreter costs more than the work.
+// A `parvec` is a named numeric with `deriv` [p x theta], optionally `deriv2` [p x theta
+// x theta], and `fixed` (the names without a deriv row). Subsetting and concatenation are
+// index operations on short vectors, performed several hundred times per objective
+// evaluation, for which the interpreter overhead exceeds the cost of the operation.
 //
-// Both entry points reproduce the R implementations in R/parClass.R exactly,
-// including which cases keep the incoming array rather than copying it, and
-// return R_NilValue for anything they do not handle so the R side can fall
-// back. Name lookup goes through R's global string cache: two names are equal
-// exactly when their CHARSXP pointers are.
+// Both entry points reproduce the R implementations in R/parClass.R exactly, including
+// the cases in which the input array is returned without a copy, and return R_NilValue
+// for unsupported input, for which the R implementation is used. Names are compared
+// through the global string cache of R: two names are equal exactly if their CHARSXP
+// pointers are equal.
 
 #include <Rcpp.h>
 #include <cstring>
@@ -20,7 +19,8 @@ using namespace Rcpp;
 
 namespace {
 
-// Same strings in the same order. CHARSXP identity is string identity.
+// Whether both vectors contain the same strings in the same order. CHARSXP identity is
+// string identity.
 inline bool same_names(SEXP a, SEXP b) {
   if (a == b) return true;
   if (a == R_NilValue || b == R_NilValue) return false;
@@ -122,8 +122,8 @@ SEXP parvec_class() {
   return cl;
 }
 
-// deriv / deriv2 for a target name set, or R_NilValue when no row survives.
-// Returns the input array untouched when the rows already are `nms` in order.
+// deriv / deriv2 for a target name set, or R_NilValue if no row remains. Returns the
+// input array unchanged if the rows already are `nms` in order.
 SEXP rows_for(SEXP arr, SEXP nms, bool three_d) {
   if (arr == R_NilValue) return R_NilValue;
   SEXP rn = three_d ? dim_names(arr, 0) : dim_names(arr, 0);
@@ -148,9 +148,9 @@ SEXP rows_for(SEXP arr, SEXP nms, bool three_d) {
 
 }  // namespace
 
-// Attach `deriv`/`deriv2`, restricted to the names of the already-subset `out`.
-// Index semantics stay in R; R_NilValue for shapes it does not handle, so
-// `[.parvec` can fall back.
+// Attaches `deriv`/`deriv2`, restricted to the names of the already subset `out`. Index
+// semantics are implemented in R; returns R_NilValue for unsupported shapes, for which
+// `[.parvec` uses the R implementation.
 // [[Rcpp::export]]
 SEXP parvec_attach(SEXP out, SEXP deriv, SEXP deriv2) {
   if (TYPEOF(out) != REALSXP) return R_NilValue;
@@ -161,8 +161,8 @@ SEXP parvec_attach(SEXP out, SEXP deriv, SEXP deriv2) {
   if (deriv2 != R_NilValue && !is_3d_real(deriv2)) return R_NilValue;
 
   const R_xlen_t n = XLENGTH(out);
-  // Always a fresh object: `out` is bound in the caller, so writing attributes
-  // into it would be visible there. (Reference-count macros are not API.)
+  // Always a new object: `out` is bound in the caller, where attributes written into it
+  // would be visible. (Reference-count macros are not API.)
   SEXP res = PROTECT(Rf_shallow_duplicate(out));
   SEXP d1 = PROTECT(rows_for(deriv, nms, false));
   SEXP d2 = PROTECT(rows_for(deriv2, nms, true));
@@ -181,7 +181,7 @@ SEXP parvec_attach(SEXP out, SEXP deriv, SEXP deriv2) {
   return res;
 }
 
-// Concatenation of parvecs. Returns R_NilValue for anything it does not handle.
+// Concatenation of parvecs. Returns R_NilValue for unsupported input.
 // [[Rcpp::export]]
 SEXP parvec_concat(SEXP lst) {
   if (TYPEOF(lst) != VECSXP) return R_NilValue;
@@ -202,8 +202,8 @@ SEXP parvec_concat(SEXP lst) {
     SEXP d = Rf_getAttrib(e, Rf_install("deriv"));
     if (d != R_NilValue) {
       if (TYPEOF(d) != REALSXP || !Rf_isMatrix(d)) return R_NilValue;
-      // Every block must already live in one theta basis; the R path relies on
-      // rbind() for that and would bind mismatched columns silently.
+      // All blocks must have the same theta basis; the R path relies on rbind(), which
+      // would bind mismatched columns without an error.
       if (!any_deriv) theta_names = dim_names(d, 1);
       if (theta < 0) theta = Rf_ncols(d);
       else if (Rf_ncols(d) != theta) return R_NilValue;
@@ -214,8 +214,8 @@ SEXP parvec_concat(SEXP lst) {
       if (!is_3d_real(d2)) return R_NilValue;
       SEXP dd = Rf_getAttrib(d2, R_DimSymbol);
       if (INTEGER(dd)[1] != INTEGER(dd)[2]) return R_NilValue;
-      // The R path takes the deriv2 row labels from each block's own names, so
-      // only handle blocks where those already agree.
+      // The R path takes the deriv2 row labels from the names of each block, so only
+      // blocks for which both agree are supported.
       if (!same_names(dim_names(d2, 0), Rf_getAttrib(e, R_NamesSymbol)))
         return R_NilValue;
       if (!any_deriv2) {

@@ -15,7 +15,7 @@
 ## state (kind 1) with derivatives of order `order`, and with `vjp` the vector-Jacobian product of the sweeps
 ## (`"_vjp_ad"`) or of the adjoint (`"_vjp"`). NULL where the kernel cannot take part.
 .chainStage <- function(k, prev, cond, deriv2, order, vjp = NULL) {
-  addr <- function(name) tryCatch(getNativeSymbolInfo(name)$address, error = function(e) NULL)
+  addr <- .addressLookup()
   if (isTRUE(attr(k, "pexpl", exact = TRUE))) {
     st <- environment(k)$st
     if (!isTRUE(st$use_ad) || !isTRUE(st$emit_d1) || (deriv2 && !isTRUE(st$emit_d2))) return(NULL)
@@ -36,7 +36,7 @@
       anyNA(match(.setdiff(im$parameters, rest0), prev))) return(NULL)
   list(kind = 1L, fn = NULL, vjp = NULL, inNames = im$parameters, fnout = c(im$dependent, im$zero, rest0),
        through = .setdiff(prev, c(im$dependent, im$zero)), guessNames = im$dependent, state = im$state,
-       order = as.integer(order))
+       order = as.integer(order), key = if (length(cond)) as.character(cond[[1L]]) else "")
 }
 
 ## The stages of `kernels` in the order they apply from the outer names `outer`, passing only what a later
@@ -67,17 +67,48 @@
   list(stages = st, o = o, final = prev)
 }
 
+## The directions `dirs` that reach the parameters `needed` of the solve through the stages of .chainStages() `sg`
+## of the kernels `kernels`: along the others every sensitivity of the states is 0.
+.solveReach <- function(sg, kernels, dirs, needed) {
+  prev <- sg$o
+  R <- outer(prev, dirs, `==`)
+  for (s in seq_along(sg$stages)) {
+    d <- sg$stages[[s]]
+    # a compiled stage by the symbols of the equations, a steady state by all inputs
+    eq <- if (d$kind == 0L) attr(kernels[[s]], "equations", exact = TRUE)
+    hit <- vapply(d$fnout, function(f) {
+      from <- if (f %in% names(eq)) .intersect(d$inNames, getSymbols(eq[[f]])) else d$inNames
+      colSums(R[match(from, prev, 0L), , drop = FALSE]) > 0
+    }, logical(length(dirs)))
+    R <- rbind(matrix(hit, ncol = length(dirs), byrow = TRUE), R[match(d$through, prev), , drop = FALSE])
+    prev <- c(d$fnout, d$through)
+  }
+  dirs[colSums(R[prev %in% needed, , drop = FALSE]) > 0]
+}
+
+## The addresses of native symbols by name, NULL for a missing one, each looked up once.
+.addressLookup <- function() {
+  found <- new.env(parent = emptyenv())
+  function(name) {
+    if (is.null(found[[name]]))
+      found[[name]] <- list(tryCatch(getNativeSymbolInfo(name)$address, error = function(e) NULL))
+    found[[name]][[1L]]
+  }
+}
+
 ## The plan of the objective `spec` (of attr(obj, "l2spec")) on `conds` with free names `free[[i]]`, then
-## `fixedNames`; with `times` the prediction and error model on them, with `tangents` the sweeps of forward over
-## reverse, with `adjoint` the adjoint gradient. NULL where a piece cannot take part.
+## `fixedNames`, one vector or a list per request; with `times` the prediction and error model on them, with
+## `tangents` the sweeps of forward over reverse, with `adjoint` the adjoint gradient, with `narrow` a solve along
+## the directions alone that reach the states. NULL where a piece cannot take part.
 .chainPlan <- function(spec, conds, free, fixedNames, global, deriv, deriv2 = FALSE, times = NULL,
-                       tangents = 0L, seeds = 0L, adjoint = FALSE) {
+                       tangents = 0L, seeds = 0L, adjoint = FALSE, narrow = FALSE) {
   prd <- spec$prdfn
   err <- spec$errfn
   data <- spec$data
   if (is.null(.fnNode(prd)) || !length(conds)) return(NULL)
   if (is.null(global)) global <- character(0)
-  addr <- function(name) tryCatch(getNativeSymbolInfo(name)$address, error = function(e) NULL)
+  fixedOf <- function(i) if (is.list(fixedNames)) fixedNames[[i]] else fixedNames
+  addr <- .addressLookup()
   ad <- if (deriv2) "_eval_ad2" else "_eval_ad"
   sweep <- tangents > 0L
   if (sweep && (!deriv || deriv2 || seeds < 1L)) return(NULL)
@@ -112,7 +143,7 @@
       if (frames && is.null(ei)) return(NULL)
     }
     needed <- c(attr(xk, "parameters"), gi$st$parameters, ei$st$parameters)
-    sg <- .chainStages(rev(lapply(lv[-(1:2)], `[[`, "kernel")), c(free[[i]], fixedNames), needed, conds[i],
+    sg <- .chainStages(rev(lapply(lv[-(1:2)], `[[`, "kernel")), c(free[[i]], fixedOf(i)), needed, conds[i],
                        deriv2, order, vjp)
     if (is.null(sg)) return(NULL)
     leaves[[i]] <- list(sg = sg, gi = gi, ei = ei, kernels = lapply(lv[-(1:2)], `[[`, "kernel"),
@@ -122,7 +153,12 @@
   if (!is.function(solve)) return(NULL)
   tl <- lapply(seq_along(conds), timesOf)
   dl <- lapply(leaves, `[[`, "dirs")
-  xs <- tryCatch(solve(tl, dl, deriv, deriv2, 0L, adjoint), error = function(e) NULL)
+  narrow <- narrow && deriv && !sweep && !frames
+  xl <- if (narrow) Map(function(l, d) .solveReach(l$sg, rev(l$kernels), d, attr(xk, "parameters")), leaves, dl) else dl
+  # one kind of solve for all conditions: values alone where no direction reaches the states
+  along <- deriv && !(narrow && !any(lengths(xl)))
+  if (narrow && along) xl <- Map(function(x, d) if (length(x)) x else d[1L], xl, dl)
+  xs <- tryCatch(solve(tl, xl, along, along && deriv2, 0L, adjoint), error = function(e) NULL)
   if (is.null(xs)) return(NULL)
   xr <- if (sweep) tryCatch(solve(tl, dl, TRUE, FALSE, seeds), error = function(e) NULL)
         else if (adjoint) tryCatch(solve(tl, dl, FALSE, FALSE, max(1L, seeds), TRUE), error = function(e) NULL)
@@ -133,7 +169,7 @@
     l <- leaves[[i]]
     sg <- l$sg
     gst <- l$gi$st; est <- l$ei$st
-    outer <- c(free[[i]], fixedNames)
+    outer <- c(free[[i]], fixedOf(i))
     oin <- match(sg$o, outer)
     xparm <- match(xs$handle$required, sg$final)
     # an observable reading `time` gets it from the solve, index 0 (-1 after the shift)
@@ -147,12 +183,13 @@
       p_oidx = oin - 1L, p_odir = match(sg$o, l$dirs, 0L) - 1L,
       p_ovrow = ifelse(oin <= length(free[[i]]), oin - 1L, -1L),
       stages = lapply(sg$stages, function(d)
-        d[c("kind", "fn", "vjp", "in", "pass", "guess", "nfo", "state", "order")]),
+        d[c("kind", "fn", "vjp", "in", "pass", "guess", "nfo", "state", "order", "key")]),
       nd = length(l$dirs), n_pout = length(sg$final), x_args = xs$handle$preps[[i]]$args, x_parm = xparm - 1L,
       y_fn = yfn, y_var = yvar - 1L, y_par = ypar - 1L, n_yout = length(gst$outnames), y_names = gst$outnames,
       e_fn = NULL, e_var = integer(0), e_par = integer(0), n_eout = 0L, e_vjp = NULL, e_vjp1 = NULL,
       e_names = if (!is.null(est)) est$outnames,
       dir_names = l$dirs, dir_global = match(l$dirs, global, 0L) - 1L)
+    if (length(xl[[i]]) < length(l$dirs)) entry$x_dirs <- match(xl[[i]], l$dirs) - 1L
     if (sweep || adjoint) {
       entry$xr_args <- xr$handle$preps[[i]]$args
       entry[[if (adjoint) "y_vjp1" else "y_vjp"]] <- addr(paste0(gst$modelname, vjp))
@@ -249,11 +286,15 @@
 
 ## The data term of `ctx` in C++ per request j on condition `conds[j]` at `parsList[[j]]`, fixed values
 ## `fixedList[[j]]`: value, chi2 and with `deriv` gradient and Hessian in the free names; NULL where the chain
-## does not cover the model or fails.
-.chainLocal <- function(ctx, conds, parsList, fixedList, deriv, deriv2, cores, bloq, df) {
+## does not cover the model or fails. The fixed values have the names of the first request, with `perRequest`
+## names of their own; with `narrow` the solve leaves out the directions that do not reach the states.
+.chainLocal <- function(ctx, conds, parsList, fixedList, deriv, deriv2, cores, bloq, df, perRequest = FALSE,
+                        narrow = FALSE) {
   if (is.null(ctx) || !.evalCpp() || !length(conds)) return(NULL)
   fixedList <- fixedList %||% rep(list(NULL), length(conds))
-  plan <- .chainLookup(ctx, conds, lapply(parsList, names), names(fixedList[[1L]]), NULL, deriv, deriv2)
+  plan <- .chainLookup(ctx, conds, lapply(parsList, names),
+                       if (perRequest) lapply(fixedList, names) else names(fixedList[[1L]]), NULL, deriv, deriv2,
+                       narrow = narrow)
   if (is.null(plan)) return(NULL)
   values <- Map(function(p, f) c(unclass(p), unclass(f)), parsList, fixedList)
   .chainEval(plan, values, deriv, deriv2, deriv, TRUE, cores, bloq, df)$local
@@ -318,18 +359,19 @@
 ## them. `times`, a list per condition, asks for the frames on these times instead of the data,
 ## with `tangents` and `seeds` for the sweeps (.chainPlan()).
 .chainLookup <- function(ctx, conditions, free, fixedNames, global, deriv, deriv2, times = NULL,
-                         retry = TRUE, tangents = 0L, seeds = 0L, adjoint = FALSE) {
+                         retry = TRUE, tangents = 0L, seeds = 0L, adjoint = FALSE, narrow = FALSE) {
   # a repeated request: the plan of the last one while the shared objects of that plan are loaded
-  req <- list(conditions, free, fixedNames, global, deriv, deriv2, times, tangents, seeds, adjoint)
+  req <- list(conditions, free, fixedNames, global, deriv, deriv2, times, tangents, seeds, adjoint, narrow)
   last <- ctx$last
   if (!is.null(last) && identical(last$req, req) && all(vapply(last$plans, .chainLive, TRUE)))
     return(last$out)
   frames <- !is.null(times)
   # per condition and kind the plans for the names asked for, a few side by side, as the inner and
   # the outer evaluations of a fit ask for them; the newest first
-  keys <- paste(conditions, deriv, deriv2, frames, tangents, seeds, adjoint)
+  keys <- paste(conditions, deriv, deriv2, frames, tangents, seeds, adjoint, narrow)
   slots <- mget(keys, envir = ctx$entries, ifnotfound = list(NULL))
-  fits <- function(e, i) identical(e$free, free[[i]]) && identical(e$fixed, fixedNames) &&
+  fixedOf <- function(i) if (is.list(fixedNames)) fixedNames[[i]] else fixedNames
+  fits <- function(e, i) identical(e$free, free[[i]]) && identical(e$fixed, fixedOf(i)) &&
     identical(e$global, global) && (!frames || identical(e$times, times[[i]]))
   have <- lapply(seq_along(keys), function(i) {
     for (e in slots[[i]]) if (fits(e, i)) return(e)
@@ -337,8 +379,17 @@
   })
   stale <- which(vapply(have, is.null, TRUE))
   if (length(stale)) {
-    plan <- .chainPlan(ctx$spec, conditions[stale], free[stale], fixedNames, global, deriv, deriv2,
-                       if (frames) times[stale], tangents, seeds, adjoint)
+    # requests that differ in the values alone share one entry
+    asked <- stale
+    if (!frames || tangents > 0L) {
+      text <- vapply(asked, function(i)
+        paste(c(keys[i], free[[i]], "|", fixedOf(i), if (frames) c("|", format(times[[i]], digits = 17))), collapse = "\r"), "")
+      stale <- asked[!duplicated(text)]
+      same <- match(text, text[!duplicated(text)])
+    } else same <- seq_along(asked)
+    plan <- .chainPlan(ctx$spec, conditions[stale], free[stale], if (is.list(fixedNames)) fixedNames[stale] else fixedNames,
+                       global, deriv, deriv2,
+                       if (frames) times[stale], tangents, seeds, adjoint, narrow)
     id <- NULL
     if (!is.null(plan)) {
       ctx$n <- ctx$n + 1L
@@ -347,22 +398,25 @@
     }
     for (j in seq_along(stale)) {
       i <- stale[j]
-      e <- list(free = free[[i]], fixed = fixedNames, global = global, none = is.null(plan),
+      e <- list(free = free[[i]], fixed = fixedOf(i), global = global, none = is.null(plan),
                 times = if (frames) times[[i]], entry = if (!is.null(plan)) plan$cond[[j]], plan = id)
       slot <- c(list(e), get0(keys[i], envir = ctx$entries, inherits = FALSE))
       assign(keys[i], slot[seq_len(min(length(slot), 4L))], envir = ctx$entries)
       have[[i]] <- e
     }
+    have[asked] <- have[stale[same]]
   }
   if (any(vapply(have, function(e) isTRUE(e$none), TRUE))) return(NULL)
   plans <- mget(unique(vapply(have, `[[`, "", "plan")), envir = ctx$plans)
-  # a plan whose shared objects or controls changed is built again, once
-  if (!all(vapply(plans, .chainLive, TRUE))) {
+  # a plan whose shared objects or controls changed is built again, once, and so are the plans of conditions that
+  # take different kinds of a narrow solve
+  mixed <- narrow && retry && length(unique(vapply(plans, function(p) p$sym$name %||% "", ""))) > 1L
+  if (mixed || !all(vapply(plans, .chainLive, TRUE))) {
     rm(list = ls(ctx$entries), envir = ctx$entries)
     rm(list = ls(ctx$plans), envir = ctx$plans)
     ctx$last <- NULL
     return(if (retry) .chainLookup(ctx, conditions, free, fixedNames, global, deriv, deriv2, times, FALSE,
-                                   tangents, seeds, adjoint))
+                                   tangents, seeds, adjoint, narrow))
   }
   out <- list(cond = lapply(have, `[[`, "entry"), n_global = length(global), sym = plans[[1L]]$sym,
               rsym = plans[[1L]]$rsym, run = plans[[1L]]$run, rrun = plans[[1L]]$rrun)

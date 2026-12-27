@@ -20,14 +20,14 @@ Run from the package root.
 | Script | Content |
 |---|---|
 | `battery.R [ndraw] [nwalk]` | Solves at random parameters in all arms and along random walks; residual, conservation, stability, IFT sensitivities against finite differences |
-| `exact.R [n]` | Steady states from `steadyStates()` at random values of its free symbols; `Pimpl()` has to return them |
+| `exact.R [n]` | Steady states from `steadyStates()` at random values of the free symbols; `Pimpl()` has to return them |
 | `fit.R [nfits] [cores]` | One `trust()` fit and a multistart with the `Pimpl()` statistics |
 | `petab.R <dir> <out.rds> [problems] [nevals]` | Benchmark problems: objective, predictions against `simulatedData`, objective and gradient at perturbed parameters |
 
 ## Results
 
 dMod2 and cppDE development versions after 0.14.0 and 0.13.4: the roots of `Pimpl()` in C++,
-each from the start its values give.
+each from the start given by the parameter values.
 
 - `battery.R 60 10`: 300/300 solves at random parameters and 250/250 along random walks, median
   0.003 s, 27.1 iterations per solve. Conservation error 8.2e-16, all roots stable, IFT

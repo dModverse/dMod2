@@ -214,23 +214,22 @@
 #' attribute of the objects. Objects without it are matched to sources in the
 #' working directory by model name.
 #'
-#' Without `output`, each source goes through `R CMD SHLIB` and becomes a
-#' shared object named after it, i.e. after the model name. With `output`, all
+#' Without `output`, each source is compiled with `R CMD SHLIB` to a shared
+#' object named after the source, i.e. after the model name. With `output`, all
 #' sources are linked into one shared object of that name, and the model name
 #' of every `prdfn`, `obsfn` or `parfn` passed as a plain variable is set to
-#' `output`, see [modelname()]. The object file of a source is then reused while
-#' the source, the compile command and the installed \pkg{cppDE} and \pkg{cOde}
-#' are unchanged. If a shared object of that
-#' name is already loaded, a suffix `_2`, `_3`, ... is appended with a warning.
-#' With many sources, set `output`: R limits the number of loaded shared
-#' objects.
+#' `output`, see [modelname()]. The object file of a source is then reused as
+#' long as the source, the compile command and the installed \pkg{cppDE} and
+#' \pkg{cOde} are unchanged. If a shared object of that name is already loaded, a
+#' suffix `_2`, `_3`, ... is appended with a warning. `output` is recommended for
+#' a large number of sources, since R limits the number of loaded shared objects.
 #'
-#' Named arguments other than the ones below are an error.
+#' Named arguments other than those listed below are an error.
 #'
 #' @param ... one or more model objects.
 #' @param output character, the name of a combined shared object. Default
-#'   `NULL`. A bare name places it next to the generated sources, a name with
-#'   a directory is taken as given.
+#'   `NULL`. Without a directory in the name, the file is written next to the
+#'   generated sources; a name with a directory is used unchanged.
 #' @param args character, additional compiler and linker flags for every
 #'   file. Default `NULL`.
 #' @param cores integer, parallel compilation jobs. Default [detectFreeCores()].
@@ -386,7 +385,6 @@ compile <- function(..., output = NULL, args = NULL, cores = detectFreeCores(),
     out_base <- .uniqueLibname(basename(stem))
     outfile  <- file.path(dir, paste0(out_base, so))
   }
-  roots      <- sub("\\.[^.]+$", "", basename(files))
   roots_full <- sub("\\.[^.]+$", "", files)
 
   ## compiler flags
@@ -760,7 +758,7 @@ compile <- function(..., output = NULL, args = NULL, cores = detectFreeCores(),
 #' Loaded Shared Objects in the Working Directory
 #'
 #' Only the working directory is searched, not `getOption("dMod2.outdir")` or
-#' the directories the objects were generated in.
+#' the directories in which the objects were generated.
 #'
 #' @return Character vector with the names of the loaded shared objects whose
 #'   path lies in the working directory.
@@ -844,9 +842,9 @@ getLocalDLLs <- function() {
 #'
 #' Loads the shared objects of dMod functions by their model names and the
 #' names of their generated sources, e.g. after restoring a workspace in a
-#' new R session. Searched are the working
-#' directory, `getOption("dMod2.outdir")` and the directories the sources were
-#' generated in. Shared objects already loaded are skipped.
+#' new R session. The search covers the working directory,
+#' `getOption("dMod2.outdir")` and the directories in which the sources were
+#' generated. Shared objects already loaded are skipped.
 #'
 #' @param ... objects of class `prdfn`, `obsfn`, `parfn` or `objfn`.
 #'

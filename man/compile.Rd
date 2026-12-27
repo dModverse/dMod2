@@ -17,8 +17,8 @@ compile(
 \item{...}{one or more model objects.}
 
 \item{output}{character, the name of a combined shared object. Default
-\code{NULL}. A bare name places it next to the generated sources, a name with
-a directory is taken as given.}
+\code{NULL}. Without a directory in the name, the file is written next to the
+generated sources; a name with a directory is used unchanged.}
 
 \item{args}{character, additional compiler and linker flags for every
 file. Default \code{NULL}.}
@@ -44,18 +44,17 @@ Compile and link flags are taken per source from the \code{"compileInfo"}
 attribute of the objects. Objects without it are matched to sources in the
 working directory by model name.
 
-Without \code{output}, each source goes through \verb{R CMD SHLIB} and becomes a
-shared object named after it, i.e. after the model name. With \code{output}, all
+Without \code{output}, each source is compiled with \verb{R CMD SHLIB} to a shared
+object named after the source, i.e. after the model name. With \code{output}, all
 sources are linked into one shared object of that name, and the model name
 of every \code{prdfn}, \code{obsfn} or \code{parfn} passed as a plain variable is set to
-\code{output}, see \code{\link[=modelname]{modelname()}}. The object file of a source is then reused while
-the source, the compile command and the installed \pkg{cppDE} and \pkg{cOde}
-are unchanged. If a shared object of that
-name is already loaded, a suffix \verb{_2}, \verb{_3}, ... is appended with a warning.
-With many sources, set \code{output}: R limits the number of loaded shared
-objects.
+\code{output}, see \code{\link[=modelname]{modelname()}}. The object file of a source is then reused as
+long as the source, the compile command and the installed \pkg{cppDE} and
+\pkg{cOde} are unchanged. If a shared object of that name is already loaded, a
+suffix \verb{_2}, \verb{_3}, ... is appended with a warning. \code{output} is recommended for
+a large number of sources, since R limits the number of loaded shared objects.
 
-Named arguments other than the ones below are an error.
+Named arguments other than those listed below are an error.
 }
 \examples{
 \donttest{

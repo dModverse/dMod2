@@ -12,16 +12,16 @@ conservedQuantities(eqnlist)
 \value{
 Named list of expressions, one per conserved quantity, named after
 their species: a single species by the species name, several by \code{totalXxx}
-from the name part they share, else \verb{total_<i>}; an empty list when
-nothing is conserved.
+from the common part of the names, else \verb{total_<i>}; an empty list if there
+is no conserved quantity.
 }
 \description{
-The linear combinations of the states that the reactions leave
-unchanged. Every vector \eqn{w} of the null space of the stoichiometric
+Computes the linear combinations of the states that are invariant
+under the reactions. Every vector \eqn{w} of the null space of the stoichiometric
 matrix conserves the amount
-\eqn{\sum_s w_s V_s x_s}{sum_s w_s V_s x_s}, written on the concentrations
+\eqn{\sum_s w_s V_s x_s}{sum_s w_s V_s x_s}, written in the concentrations
 \eqn{x_s} with the volumes \eqn{V_s} of their compartments, 1 for a state
-held as an amount. Totals set by \code{\link[=customTotals]{customTotals()}} replace the detected ones.
+given as an amount. Totals set by \code{\link[=customTotals]{customTotals()}} replace the detected ones.
 }
 \examples{
 ## Equation list

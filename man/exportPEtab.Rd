@@ -14,6 +14,7 @@ exportPEtab(
   lower = NULL,
   upper = NULL,
   fixed = NULL,
+  priors = NULL,
   steadyState = NULL,
   events = NULL,
   parameterScale = NULL,
@@ -37,19 +38,20 @@ that \code{\link[=as.datalist]{as.datalist()}} accepts). Only used for the measu
 named character vector, an \link{eqnvec}, or an observation function produced
 by \code{\link[=Y]{Y()}} (formulas read from \code{attr(observables, "equations")}).}
 
-\item{p}{A \code{parfn} produced by \code{\link[=P]{P()}}. Required: parameters.tsv,
-conditions.tsv and the \verb{<initialAssignment>} formulas are read off the
-symbolic trafo.}
+\item{p}{A \code{parfn} produced by \code{\link[=P]{P()}}, or a product of such, whose
+equations are inserted into each other per condition. Required, since
+parameters.tsv, conditions.tsv and the \verb{<initialAssignment>} formulas are
+derived from the symbolic transformation.}
 
 \item{pouter}{Named numeric vector of estimated outer parameters, on the
 chosen \code{parameterScale}. Names become \code{parameterId}s in parameters.tsv.}
 
 \item{errors}{Noise formulas keyed by observableId. Accepts a named
-character vector, \link{eqnvec}, or a Y-built error function. An observable it
-leaves out takes the column \code{sigma} of the data, or the noise \code{"1"} without
-data; a data row of such an observable without a sigma is an error. If
-\code{NULL}, every observable takes the column \code{sigma} of the data, or has the
-noise \code{"1"} when the data hold no sigma.}
+character vector, \link{eqnvec}, or an error function built by \code{\link[=Y]{Y()}}. For an
+observable without a formula the column \code{sigma} of the data is used, or the
+noise \code{"1"} without data; a data row of such an observable without a sigma
+is an error. If \code{NULL}, the column \code{sigma} of the data is used for every
+observable, or the noise \code{"1"} if the data contain no sigma.}
 
 \item{lower, upper}{Named numeric vectors of bounds, on the same scale as
 \code{pouter}. Default \code{NULL}: five decades around \code{pouter} for log and log10
@@ -58,21 +60,27 @@ parameters, \code{-Inf} and \code{Inf} for linear ones.}
 \item{fixed}{Named numeric vector of parameters that are not estimated, on
 the linear scale. Default \code{NULL}.}
 
+\item{priors}{A data.frame with the columns \code{parameterId}, \code{distribution}
+and \code{parameters}, one row per estimated parameter with a prior, or \code{NULL}
+(default). \code{distribution} is a PEtab prior type such as \code{"normal"},
+\code{"laplace"} or \code{"parameterScaleNormal"}, \code{parameters} the \verb{;}-separated
+PEtab prior parameters, e.g. \code{"0;1"}.}
+
 \item{steadyState}{The \code{parfn} of \code{\link[=Pimpl]{Pimpl()}} between \code{p} and the prediction,
-or \code{NULL} (default). Every condition then starts from the steady state of
-\code{reactions}, written as a pre-equilibration: one species per conserved
-total starts at the total divided by the coefficient of that species, the other states it
-sets at 0, and the conditions with equal parameters share one
-pre-equilibration condition.}
+or \code{NULL} (default). With a \code{parfn}, every condition starts from the steady
+state of \code{reactions}, written as a pre-equilibration: one species per
+conserved total starts at the total divided by the coefficient of that
+species, the other states set by \code{steadyState} start at 0, and conditions
+with equal parameters share one pre-equilibration condition.}
 
 \item{events}{An \code{eventlist} of the model, or \code{NULL} (default). Events at
-time 0 that replace a state set it in the condition table, after the
-pre-equilibration where there is one; their values are evaluated with the
-trafo of each condition.}
+time 0 that replace a state are written to the condition table and applied
+after a pre-equilibration, if present; their values are evaluated with the
+transformation of each condition.}
 
-\item{parameterScale}{\code{NULL} (default) reads the scale off \code{p}: a
-parameter entering only as \code{exp(X)} is \code{"log"}, one entering only as
-\code{10^(X)} or \code{exp10(X)} is \code{"log10"}, anything else \code{"lin"}. Otherwise a
+\item{parameterScale}{With \code{NULL} (default) the scale is determined from \code{p}:
+a parameter entering only as \code{exp(X)} is \code{"log"}, one entering only as
+\code{10^(X)} or \code{exp10(X)} is \code{"log10"}, any other \code{"lin"}. Otherwise a
 scalar \code{"lin"}/\code{"log"}/\code{"log10"} (broadcast to all names in \code{pouter}) or
 a named character vector keyed by parameterId.}
 
@@ -99,14 +107,15 @@ Path to the written YAML manifest, invisibly.
 Writes a PEtab v1 or v2 problem to \code{dir}: the parameter, observable,
 condition and measurement tables, for v2 also the experiment table, an SBML
 model and a YAML file. Parameter scales, fixed values and per-condition
-values are read off the parameter transformation \code{p}.
+values are determined from the parameter transformation \code{p}.
 }
 \details{
 An outer parameter named like a state (e.g. \code{"A <- exp(A)"}) cannot
-share the species id in SBML. It is written as \verb{init_<state>} and the
-condition table sets the species to it. An outer parameter named
-like an inner parameter keeps the name when the trafo is a pure scale
-wrap; for any other mapping it is written as \verb{<name>_outer}.
+share the species id in SBML. It is written as \verb{init_<state>}, and the
+species is set to this parameter in the condition table. The name of an
+outer parameter named like an inner parameter is preserved if the
+transformation is a pure change of scale; for any other mapping it is
+written as \verb{<name>_outer}.
 }
 \section{Limitations}{
 

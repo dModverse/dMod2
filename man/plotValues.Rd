@@ -71,12 +71,12 @@ plotValues(x, ...)
 \item{x}{A collection of fits: a \link{parframe}, the result of \code{\link[=mstrust]{mstrust()}}, a
 data frame with column \code{value} and optionally \code{converged} and
 \code{iterations}, a fit of \code{\link[=msem]{msem()}} or an alignment from \code{\link[=align]{align()}}, whose
-starts are plotted. Or a named list of collections, one panel each.}
+starts are plotted. Or a named list of collections, one square panel each.}
 
 \item{...}{Logical expressions to subset \code{x}, every collection of a list.}
 
 \item{tol}{A value more than \code{tol} above the lowest value of the current
-step starts a new step. Defaults to 1.}
+step defines the start of a new step. Defaults to 1.}
 
 \item{showSteps}{Logical. \code{TRUE} marks the detected steps by dashed
 vertical lines labeled by their index. Defaults to \code{FALSE}.}
@@ -87,8 +87,8 @@ to \code{FALSE}, a linear scale.}
 
 \item{relative}{\code{TRUE} draws every value above the best value in the same
 collection, as for collections whose objectives differ by a constant; a
-number draws every value above that number, as the best of all
-collections. Defaults to \code{FALSE}.}
+number draws every value above that number, for example the best value of
+all collections. Defaults to \code{FALSE}.}
 }
 \value{
 A \code{ggplot} object with the plotted data frame as attribute

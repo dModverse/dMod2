@@ -8,7 +8,8 @@
 \method{+}{objlist}(e1, e2)
 }
 \arguments{
-\item{e1, e2}{\link{objlist}s, or \code{NULL}, which returns the other.}
+\item{e1, e2}{\link{objlist}s, or \code{NULL}, in which case the other operand is
+returned.}
 }
 \value{
 An \link{objlist}.
@@ -17,11 +18,11 @@ An \link{objlist}.
 Add Two Objective Lists
 }
 \details{
-Gradients and Hessians are matched by parameter name; a parameter
-missing in one operand counts as zero there, and a \code{NULL} Hessian is left
-out. Numeric attributes are added, an absent one counting as zero. The
+Gradients and Hessians are matched by parameter name; entries of a
+parameter missing in one operand are zero there, and a \code{NULL} Hessian is
+omitted. Numeric attributes are added, with zero for an absent one. The
 \code{chi2} contributions are summed per \code{attrName} of their objective: one
-\code{attrName} gives one attribute \code{chi2}, several give \verb{chi2_<attrName>}
+\code{attrName} yields one attribute \code{chi2}, several yield one \verb{chi2_<attrName>}
 each.
 }
 \examples{

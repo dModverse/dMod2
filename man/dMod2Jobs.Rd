@@ -7,15 +7,15 @@
 dMod2Jobs()
 }
 \value{
-A data frame with one row per job: \code{jobname}, \code{on} (where it runs),
-\code{tasks}, \code{jobid} (of SLURM), \code{submitted}, \code{wd} (the working directory it
-was submitted from) and \code{local} (whether the local job folder is still
-there).
+A data frame with one row per job: \code{jobname}, \code{on} (the compute
+resources), \code{tasks}, \code{jobid} (of SLURM), \code{submitted}, \code{wd} (the working
+directory of the submission) and \code{local} (whether the local job folder still
+exists).
 }
 \description{
 Lists the jobs submitted with \code{\link[=distributedComputing]{distributedComputing()}} that were not deleted
-with \code{purge(local = TRUE)}, from every working directory. Their functions
-come with \code{distributedComputing(NULL, jobname = , recover = TRUE)}.
+with \code{purge(local = TRUE)}, from every working directory. The functions of a
+job are returned by \code{distributedComputing(NULL, jobname = , recover = TRUE)}.
 }
 \examples{
 dMod2Jobs()

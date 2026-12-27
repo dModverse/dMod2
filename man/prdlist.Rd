@@ -13,19 +13,19 @@ as.prdlist(x, ...)
 prdlist(...)
 }
 \arguments{
-\item{x}{list of prediction frames. Default \code{NULL} gives an empty list.}
+\item{x}{list of prediction frames. Default \code{NULL} yields an empty list.}
 
 \item{...}{for \code{prdlist()}, objects of class \link{prdframe}; unnamed entries
 are named \code{"1"}, \code{"2"}, ... For \code{as.prdlist()}, not used.}
 
 \item{names}{character, the list names, e.g. the condition names. Default
-\code{NULL} keeps \code{names(x)}.}
+\code{NULL} retains \code{names(x)}.}
 }
 \value{
 Object of class \code{prdlist}.
 }
 \description{
-A prediction list holds model predictions, one \link{prdframe} per
+A prediction list contains model predictions, one \link{prdframe} per
 condition or parameter set. Prediction functions return prediction lists.
 }
 \examples{

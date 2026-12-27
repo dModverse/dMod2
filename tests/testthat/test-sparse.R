@@ -416,7 +416,7 @@ test_that("the sparse model takes a low-rank part whose weights differ by many o
 })
 
 test_that("the sparse and the dense model take the same steps, indefinite and with a low-rank part", {
-  # an objective indefinite away from its minimum, with a sparse Hessian and a dense part of rank one
+  # an objective indefinite away from the minimum, with a sparse Hessian and a dense part of rank one
   n <- 30
   f <- function(x, deriv = TRUE, hessian = TRUE, deriv2 = FALSE, ...) {
     a <- x[-n]; b <- x[-1]; r <- b - a^2

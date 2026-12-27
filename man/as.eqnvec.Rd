@@ -15,7 +15,7 @@ as.eqnvec(x, ...)
 \arguments{
 \item{x}{object of class \code{character} or \code{eqnlist}.}
 
-\item{...}{for the \code{eqnlist} method, arguments going to \code{\link[=getFluxes]{getFluxes()}},
+\item{...}{for the \code{eqnlist} method, arguments passed to \code{\link[=getFluxes]{getFluxes()}},
 e.g. \code{type}; otherwise not used.}
 
 \item{names}{character, the left-hand sides of the equations. Default

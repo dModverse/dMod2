@@ -1,17 +1,16 @@
 // dMod normL2 C++ kernel.
 //
-// Consumes a prdlist (one prdframe per condition) plus the per-condition
-// errmodel output, plus a pre-built metadata table mapping data rows to
-// prediction/errmodel cells. Iterates conditions (optionally OpenMP-parallel,
-// `threads > 1`), partitions ALOQ vs BLOQ rows, calls accumulate_aloq /
-// accumulate_bloq from residual_kernel for each partition, and scatters the
-// per-condition local-parameter gradient/Hessian into a global gradient/Hessian
-// vector indexed by `par_names_global`.
+// Inputs: a prdlist (one prdframe per condition), the errmodel output per condition,
+// and a precomputed metadata table mapping data rows to prediction/errmodel cells. For
+// each condition (optionally OpenMP-parallel, `threads > 1`), the rows are partitioned
+// into ALOQ and BLOQ, the contributions computed by accumulate_aloq / accumulate_bloq
+// from residual_kernel, and the gradient/Hessian over the condition-local parameters
+// added to a global gradient/Hessian indexed by `par_names_global`.
 //
 // Parallel safety: all R API access (extracting matrices, attributes, ints)
 // happens in the serial phase 1 (gather). Phase 2 (accumulate) only touches
-// plain std::vector data; each thread has a separate grad/hess local buffer
-// that is merged in a critical region.
+// plain std::vector data; every condition has a separate slot, merged serially
+// after the parallel region.
 
 #include "residual_kernel.h"
 #include <cppde/cppde_blas_threads.hpp>
@@ -24,8 +23,8 @@
 #include <cstring>
 #include <stdexcept>
 
-// Set in the child of a fork: the OpenMP thread pool of the parent does not exist there, so a
-// parallel region with more than one thread would wait for it forever.
+// Set in the child of a fork: the OpenMP thread pool of the parent does not exist there,
+// so a parallel region with more than one thread would not terminate.
 #if !defined(_WIN32)
 #include <pthread.h>
 namespace {
@@ -78,8 +77,8 @@ inline int match_name(const CharacterVector& haystack, const std::string& s) {
   return -1;
 }
 
-// Parameter axis of a deriv array. R drops zero-length dimnames, so an array
-// over no parameters has NULL there.
+// Parameter axis of a deriv array. R drops zero-length dimnames, so the entry is NULL for
+// an array over no parameters.
 inline CharacterVector par_axis_names(const NumericVector& d) {
   List dn = d.attr("dimnames");
   if (dn.size() < 3 || Rf_isNull(dn[2])) return CharacterVector(0);
@@ -108,9 +107,9 @@ CondInputs gather_one_condition(
   const int n_data = t_idx.size();
   C.n_data = n_data;
 
-  // Resolve par_local via the prdframe's deriv dimnames. A value-only
-  // evaluation (deriv = FALSE) has no deriv attribute; then n_par_local
-  // is 0 and all derivative gathers below are skipped.
+  // Determines par_local from the deriv dimnames of the prdframe. A value-only evaluation
+  // (deriv = FALSE) has no deriv attribute; n_par_local is then 0 and all derivative
+  // gathers below are skipped.
   RObject deriv_attr_sexp = prdf.attr("deriv");
   const bool has_deriv = !deriv_attr_sexp.isNULL();
   NumericVector dpred_flat;
@@ -124,7 +123,8 @@ CondInputs gather_one_condition(
     Dp1 = deriv_dim[1];
     n_par_local = par_local_names.size();
   }
-  // Parameters only the error model depends on extend the local axis, their dpred is zero.
+  // Parameters that only affect the error model extend the local axis; their dpred is
+  // zero.
   const int n_pred_par = n_par_local;
   if (has_deriv && err_mat_opt.isNotNull()) {
     RObject ed0 = NumericMatrix(err_mat_opt.get()).attr("deriv");
@@ -285,8 +285,8 @@ CondInputs gather_one_condition(
       }
       C.has_dsigma = any;
 
-      // d2sigma: same err-par -> local-par mapping; gather only when caller
-      // requested deriv2 (= want_d2pred) and when errmodel exposes deriv2.
+      // d2sigma: same err-par -> local-par mapping; gathered only if deriv2 is requested
+      // (= want_d2pred) and the errmodel provides it.
       if (want_d2pred) {
         RObject ed2_sexp = em.attr("deriv2");
         if (!ed2_sexp.isNULL()) {
@@ -377,8 +377,8 @@ List normL2_kernel(
   List err_list;
   if (err_list_opt.isNotNull()) err_list = err_list_opt.get();
 
-  // Phase 1: gather (serial, R API allowed); the global names are hashed once, the conditions
-  // look up their local parameters in them
+  // Phase 1: gather (serial, R API allowed). The global names are hashed once, and the
+  // local parameters of the conditions are matched against the hash table.
   std::unordered_map<std::string, int> global_index;
   global_index.reserve(n_par_global);
   for (int g = n_par_global - 1; g >= 0; --g) global_index[as<std::string>(par_names_global[g])] = g;
@@ -401,9 +401,9 @@ List normL2_kernel(
   // Phase 2: accumulate (parallel-over-conditions)
   std::vector<double> grad_global(n_par_global, 0.0);
   std::vector<double> hess_global;
-  // A caller that asks for the blocks of each condition assembles a separate
-  // matrix from them, the way multiple shooting condenses them, and would
-  // only discard a global one of n_par_global^2.
+  // With local_blocks the caller assembles a separate matrix from the blocks of the
+  // conditions, as in the condensing step of multiple shooting, and does not use a global
+  // one of n_par_global^2.
   const bool build_global_hessian = build_hessian && !local_blocks;
   if (build_global_hessian)
     hess_global.assign((std::size_t) n_par_global * n_par_global, 0.0);
@@ -418,8 +418,8 @@ List normL2_kernel(
 #endif
   // a forked child has none of the OpenMP threads of the parent
   if (dmod_normL2_forked()) n_threads = 1;
-  // the requested team, at most the processors, also for fewer conditions, so that OpenMP keeps the
-  // threads
+  // the requested team size, at most the number of processors, also for fewer conditions,
+  // so that OpenMP retains the threads
   if (n_cond <= 1) n_threads = 1;
   cppde::detail::serial_blas_scope blas(n_threads > 1);
 
@@ -431,14 +431,13 @@ List normL2_kernel(
   base_opts.build_hessian    = build_hessian;
   base_opts.expected_information = expected;
 
-  // One slot per condition in the condition local parameter space, allocated here so the
-  // workers neither allocate nor share; merged serially after the region.
+  // One slot per condition in the condition-local parameter space, allocated here so that
+  // the threads neither allocate nor share memory; merged serially after the region.
   std::vector<double> value_c(n_cond, 0.0);
   std::vector<double> chi2_c(n_cond, 0.0);
   std::vector<std::vector<double> > grad_c(n_cond), hess_c(n_cond);
-  // The reverse seeds, one pair per condition, in the row order the meta
-  // built: ALOQ rows first, then BLOQ. The caller scatters them back onto
-  // times and observables.
+  // The reverse seeds, one pair per condition, in the row order of the meta table: ALOQ
+  // rows first, then BLOQ. The caller maps them back to times and observables.
   std::vector<std::vector<double> > seedp_c(n_cond), seeds_c(n_cond), chip_c(n_cond), chis_c(n_cond);
   const bool seeds_on = want_seed || want_rows;
   for (int c = 0; c < n_cond; ++c) {
@@ -543,14 +542,14 @@ List normL2_kernel(
     }
   }
 
-  // Package result as objlist-shaped list. A value-only evaluation has
-  // n_par_global == 0; skip the name/dimname assignment and the [0,0] write
-  // into the empty gradient/Hessian then.
+  // Result as an objlist-shaped list. A value-only evaluation has n_par_global == 0; the
+  // name/dimname assignment and the [0,0] write into the empty gradient/Hessian are then
+  // skipped.
   NumericVector grad_R(grad_global.begin(), grad_global.end());
   if (n_par_global > 0) grad_R.names() = par_names_global;
 
-  // Skipped entirely under build_hessian = false: no matrix is allocated and
-  // the result gets a NULL hessian, not a zero placeholder.
+  // Skipped under build_hessian = false: no matrix is allocated and the result has a NULL
+  // hessian, not a zero placeholder.
   RObject hess_R = R_NilValue;
   if (build_global_hessian) {
     NumericMatrix H(n_par_global, n_par_global);
@@ -575,8 +574,9 @@ List normL2_kernel(
                           Named("chi2_sigma") = cs);
   }
 
-  // The data rows of all conditions, stacked in condition order: the rows of the predictions, then
-  // those of the sigmas that depend on parameters, with the derivatives of the value in them.
+  // The data rows of all conditions, stacked in condition order: the rows of the
+  // predictions, followed by those of the sigmas that depend on parameters, with the
+  // derivatives of the value with respect to them.
   RObject rows_R = R_NilValue;
   if (want_rows) {
     int n_rows = 0;

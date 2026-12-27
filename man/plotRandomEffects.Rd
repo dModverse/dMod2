@@ -23,20 +23,18 @@ plotRandomEffects(x, ...)
 
 \item{type}{\code{"conditional"} (default): per group \code{draws} values from the
 conditional distribution of the random effects of the group; under the
-model they follow the random-effect distribution whatever the shrinkage.
-A normal random effect is drawn normal around the mode with the
-conditional standard error, against \code{N(0, Omega_kk)}. A spike-and-slab
-random effect is 0 with the posterior probability \code{p0} and otherwise
-normal, with the reported value, or where the reported structure has the
-spike the mode of the slab, as mean and the variance that gives the
-conditional standard error; drawn against the prior, the slab density
-\verb{prob N(0, tau^2)} and a cap at the height of a bar of area \code{1 - prob}
-at 0. \code{"modes"}: the
-modes, or the reported values of spike-and-slab random effects, narrower
-than the distribution by the shrinkage. \code{"inclusion"}: a heatmap of the
-posterior probability \code{1 - p0} of a deviation per group and sparse random
-effect, labeled with the reported value where the reported structure has
-a deviation.}
+model they follow the random-effect distribution irrespective of the
+shrinkage. A normal random effect is drawn normal around the mode with the
+conditional standard error, against \code{N(0, Omega_kk)}. A spike-and-slab random
+effect is 0 with the posterior probability \code{p0} and otherwise normal; the
+mean is the reported value, or the mode of the slab where the reported
+structure has the spike, and the variance reproduces the conditional standard
+error. The reference is the prior, the slab density \verb{prob N(0, tau^2)} and a
+cap at the height of a bar of area \code{1 - prob} at 0. \code{"modes"}: the modes, or
+the reported values of spike-and-slab random effects, narrower than the
+distribution by the shrinkage. \code{"inclusion"}: a heatmap of the posterior
+probability \code{1 - p0} of a deviation per group and sparse random effect,
+labeled with the reported value where the reported structure has a deviation.}
 
 \item{draws}{Number of draws per group with \code{type = "conditional"}. Default 20.}
 
@@ -44,28 +42,29 @@ a deviation.}
 
 \item{covariates}{Columns of the condition grid of the data of the fit
 (\link{datalist}), or a data.frame with one row per condition (row names or a
-column \code{condition}): instead the modes of the random effects of every
-group against the covariates of the first condition of the group, a scatter with a
-loess trend for a numeric covariate of more than five values, boxes for
-the others.}
+column \code{condition}): the plot then shows the modes of the random effects of
+every group against the covariates of the first condition of the group, as a
+scatter plot with a loess trend for a numeric covariate of more than five
+values and as boxplots for the others.}
 }
 \value{
 A ggplot (or a list of ggplots if \code{cowplot} is unavailable).
 
 A ggplot, or without cowplot a list with \code{hist} and \code{qq}; the QQ
 plot has the normal random effects only, a fit with sparse random effects
-alone gives the histograms as one ggplot. With \code{type = "inclusion"} a
-ggplot. With \code{covariates}, a ggplot for one covariate; for several a
-cowplot grid, or without cowplot a list of ggplots named by covariate.
-Spike-and-slab random effects that reach no data of the group are left
-out; Dirichlet-process random effects, which couple the groups, appear in
-the heatmap only.
+alone yields the histograms as one ggplot. With \code{type = "inclusion"} a
+ggplot. With \code{covariates}, a ggplot for one covariate; for several a cowplot
+grid, or without cowplot a list of ggplots named by covariate. Spike-and-slab
+random effects that do not affect any data of the group are omitted;
+Dirichlet-process random effects, which couple the groups, appear in the
+heatmap only.
 }
 \description{
-Per random effect a histogram against the estimated
-\code{N(0, Omega_kk)} density and a QQ-plot against the estimated normal, of draws
-from the conditional distributions of the random effects or of their modes;
-with several groupings one panel per grouping and random effect.
+Histogram of each random effect against the estimated
+\code{N(0, Omega_kk)} density and QQ-plot against the estimated normal
+distribution, for draws from the conditional distributions of the random
+effects or for their modes; with several groupings one panel per grouping and
+random effect.
 }
 \examples{
 \donttest{

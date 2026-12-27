@@ -11,8 +11,8 @@ theme_dMod2(base_size = 12, base_family = "", showGrid = FALSE)
 
 \item{base_family}{Character, font family. Defaults to \code{""}.}
 
-\item{showGrid}{Logical, keep the panel grid. \code{FALSE} (default) drops it;
-\code{TRUE} keeps the grid of \code{\link[ggplot2:theme_bw]{ggplot2::theme_bw()}}.}
+\item{showGrid}{Logical, draw the panel grid of \code{\link[ggplot2:theme_bw]{ggplot2::theme_bw()}}.
+Defaults to \code{FALSE}.}
 }
 \value{
 A \code{ggplot2} theme.

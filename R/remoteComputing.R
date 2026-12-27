@@ -1,9 +1,9 @@
 #' Detect Number of Free Cores
 #'
 #' Estimates the free cores as the number of cores minus the 1-minute load
-#' average, at least 1. With `machine = NULL` inside a SLURM job, they are the
-#' cores the job was given (`SLURM_CPUS_ON_NODE`) and the job processes are
-#' bound to. Works on Linux and macOS, locally or on remote
+#' average, at least 1. With `machine = NULL` inside a SLURM job, the result is
+#' the number of cores that are allocated to the job (`SLURM_CPUS_ON_NODE`) and to
+#' which the job processes are bound. Linux and macOS are supported, locally or on remote
 #' machines via `ssh`. On the local Windows machine the load is the processor
 #' load since the previous call, over at least 0.25 s and at most a minute. Under
 #' `R CMD check` with `_R_CHECK_LIMIT_CORES_` set, the result is at most 2.
@@ -537,25 +537,25 @@ detectFreeCores <- function(machine = NULL) {
 }
 
 
-#' Where distributedComputing() Runs Tasks
+#' Compute Resources for distributedComputing()
 #'
 #' `localNode()` is the local machine, `sshNodes()` are machines reached by
 #' `ssh` and `slurmCluster()` is a SLURM cluster reached through a login
-#' node. [distributedComputing()] takes one of them as `on`.
+#' node. The object is passed to [distributedComputing()] as `on`.
 #'
 #' The tasks of a job run on workers: a node is one worker, and a SLURM job has
-#' `array` workers, the array tasks of the job. The tasks are dealt to the workers in turn,
-#' and a worker runs the tasks dealt to it one after the other, each with `cores` cores.
-#' Without SLURM the processes run detached and survive the R session. With
-#' SLURM the array job is submitted on the login node through the job script
-#' template [slurmTemplate()] set up for it; `partition`, `account`,
-#' `maxRunning` and `sbatch` are options of `sbatch`, which take precedence over
-#' the `#SBATCH` lines of the template.
+#' `array` workers, the array tasks of the job. The tasks are assigned to the
+#' workers in turn, and each worker runs the assigned tasks sequentially, each with
+#' `cores` cores. Without SLURM the processes run detached and continue after the
+#' end of the R session. With SLURM the array job is submitted on the login node
+#' with the job script template set up for that node by [slurmTemplate()];
+#' `partition`, `account`, `maxRunning` and `sbatch` are options of `sbatch`, which
+#' take precedence over the `#SBATCH` lines of the template.
 #'
-#' @param cores The cores of every task. For `sshNodes()` one number for all
+#' @param cores The number of cores per task. For `sshNodes()` one number for all
 #'   nodes or a vector named by node. `NULL` (default) uses the free cores of
-#'   each node, see [detectFreeCores()]; a node gets at most the free cores it has. For
-#'   `slurmCluster()` the cores of each array task.
+#'   each node, see [detectFreeCores()]; at most the free cores of a node are
+#'   used. For `slurmCluster()` the cores of each array task.
 #' @param nodes Character, the nodes, each once: `ssh` destinations such as
 #'   `"host"` or `"user@@host"` with key authentication, or `"localhost"` for the
 #'   local machine. Defaults to the names of `cores`.
@@ -564,12 +564,12 @@ detectFreeCores <- function(machine = NULL) {
 #'   (default) is one per task.
 #' @param walltime The maximum runtime of an array task, `"HH:MM:SS"`, filled
 #'   into the job script. Default `NULL`, none: a directive or comment line of
-#'   the template with a field that has no value is left out.
+#'   the template with a field that has no value is omitted.
 #' @param memPerCore Memory per core in GB, filled into the job script. Default 2.
 #' @param partition,account Character, the partition and the account of the
 #'   job. Default `NULL`, those of the job script.
-#' @param maxRunning The most array tasks running at once. Default `NULL`, no
-#'   limit.
+#' @param maxRunning The maximum number of array tasks running simultaneously.
+#'   Default `NULL`, no limit.
 #' @param sbatch Character vector of further options of `sbatch`, such as
 #'   `"--constraint=ib"`.
 #' @param jobscript Path to a job script template, in place of the one
@@ -1016,30 +1016,32 @@ print.dMod2Job <- function(x, ...) {
 #' files to the nodes given by `on` and runs the code there once per task, in
 #' the background. Returns functions to check, wait for, collect and delete the
 #' results. On Windows the local commands run in the sh of Rtools; remote
-#' nodes need a POSIX shell.
+#' nodes require a POSIX shell.
 #'
-#' The start is reported as a message, on a SLURM cluster with the job ID. A
-#' build writes the output to `build.log` in the job folder; the error of a
-#' failed build shows the end of that log.
+#' The start is reported as a message, on a SLURM cluster with the job ID. The
+#' output of a build is written to `build.log` in the job folder; the error
+#' message of a failed build contains the end of that log.
 #'
 #' @details The value of `expr` is the result of a task. In the code, `task`
-#' is the task's element of `tasks` (`NULL` for a count), `taskId` the
-#' position of the task, `cores` the cores the task may use and `jobname` the job's name.
-#' Parallel code such as [mstrust()] or [profile()][profile.objfn] takes
-#' `cores = cores`. A task that raises an error returns the error as a
-#' `try-error`. Task `i` starts with the seed `seed + i`.
+#' is the corresponding element of `tasks` (`NULL` for a count), `taskId` the
+#' position of the task, `cores` the number of cores available to the task and
+#' `jobname` the name of the job. Parallel code such as [mstrust()] or
+#' [profile()][profile.objfn] is called with `cores = cores`. A task that raises
+#' an error returns the error as a `try-error`. Task `i` starts with the seed
+#' `seed + i`.
 #'
-#' The tasks are dealt in turn to the workers of `on`, the nodes or the array
-#' tasks of a SLURM job, and a worker runs the tasks dealt to it one after the other, see
-#' [localNode()]. A job is kept in `<jobname>_folder`, in the working directory
-#' for `"localhost"` and in the home directory of a remote node. The job manifest
-#' `job.rds` lies in the local `<jobname>_folder` and in that of every remote
-#' node. A job of the same name that still runs there is an error, also when it
-#' was submitted from another machine, and so is a job of the same name in the
-#' folder of a remote node that was submitted from another working directory,
-#' until it is purged. Every job is registered in
-#' `tools::R_user_dir("dMod2", "data")` until `purge(local = TRUE)`, and
-#' [dMod2Jobs()] lists them.
+#' The tasks are assigned in turn to the workers of `on`, the nodes or the array
+#' tasks of a SLURM job, and each worker runs the assigned tasks sequentially, see
+#' [localNode()]. The files of a job are stored in `<jobname>_folder`, in the
+#' working directory for `"localhost"` and in the home directory of a remote node.
+#' The job manifest `job.rds` is stored in the local `<jobname>_folder` and in that
+#' of every remote node.
+#'
+#' A job of the same name that is still running there is an error, also when it
+#' was submitted from another machine. A job of the same name in the folder of a
+#' remote node that was submitted from another working directory is an error until
+#' it is purged. Every job is registered in `tools::R_user_dir("dMod2", "data")`
+#' until `purge(local = TRUE)` and is listed by [dMod2Jobs()].
 #'
 #' The model files are those of the [obsfn], [parfn], [prdfn] and objective
 #' objects in `input`; when none of them has model files, those in
@@ -1048,7 +1050,7 @@ print.dMod2Job <- function(x, ...) {
 #'   \item `build = "compile"`: the C/C++ sources are copied and compiled once
 #'         per node into one shared object, against the cppDE installed there.
 #'   \item `build = "link"`: the object files (`.o`) are copied and linked once
-#'         per node; needs a compiler there compatible with the local one.
+#'         per node; requires a compiler there compatible with the local one.
 #'   \item `build = "copy"`: the shared objects are copied.
 #'   \item `build = "auto"` (default): `"copy"` on the local machine,
 #'         `"compile"` elsewhere.
@@ -1060,53 +1062,53 @@ print.dMod2Job <- function(x, ...) {
 #' @param tasks A positive whole number of tasks, or a list or vector with one
 #'   element per task, or a data frame with one row per task. `NULL` (default)
 #'   is one task per worker.
-#' @param on Where the tasks run: [localNode()] (default), [sshNodes()] or
+#' @param on The compute resources for the tasks: [localNode()] (default), [sshNodes()] or
 #'   [slurmCluster()].
 #' @param jobname Character, the name of the job and of the job folder. `NULL`
-#'   (default) picks a random name.
-#' @param input Character vector, the objects saved and copied to the nodes,
-#'   looked up from the calling environment. Defaults to all objects of the
+#'   (default) generates a random name.
+#' @param input Character vector, the names of the objects saved and copied to the
+#'   nodes, resolved from the calling environment. Defaults to all objects of the
 #'   calling environment.
-#' @param build How the model files reach the nodes: `"auto"`, `"compile"`,
+#' @param build The transfer mode of the model files: `"auto"`, `"compile"`,
 #'   `"link"` or `"copy"`, see Details.
-#' @param libs Optional character vector of library paths put in front of the
-#'   library search path on the nodes, for the tasks and the build. The remote
-#'   shell expands them, so `~` is the remote home.
-#' @param seed Integer, task `i` starts with `set.seed(seed + i)`. `NULL`
-#'   (default) draws one.
+#' @param libs Optional character vector of library paths prepended to the
+#'   library search path on the nodes, for the tasks and the build. The paths are
+#'   expanded by the remote shell, so `~` is the remote home.
+#' @param seed Integer, task `i` starts with `set.seed(seed + i)`. With `NULL`
+#'   (default) the seed is drawn at random.
 #' @param wait Logical. `TRUE` waits for the tasks, returns the results of
 #'   `get()` and deletes the job with `purge(local = TRUE)`; a job with failed
-#'   tasks is kept. Default `FALSE`.
+#'   tasks is not deleted. Default `FALSE`.
 #' @param recover Logical. `TRUE` returns the functions of the job `jobname`,
 #'   submitted from this working directory or registered, without submitting
-#'   again. Else, with `on` given, the manifest is taken from the job folder of
+#'   again. Otherwise, with `on` given, the manifest is read from the job folder of
 #'   the remote nodes, which recovers a job submitted from another machine; it
 #'   is then saved in `<jobname>_folder` of the working directory and
 #'   registered. A job that also runs on `"localhost"` is recovered only on the
 #'   machine it was submitted from. Default `FALSE`.
 #' @param buildCores Number of parallel compiler processes of a build. `NULL`
-#'   (default) uses the cores the node reports, at most 16.
-#' @param buildBundle Number of generated sources a build puts into one
-#'   translation unit, only for builds with more files than the shell accepts
-#'   as arguments. `1` compiles one file at a time. Default 50.
+#'   (default) uses the number of cores reported by the node, at most 16.
+#' @param buildBundle Number of generated sources combined into one translation
+#'   unit, only for builds with more files than the shell accepts as
+#'   arguments. `1` compiles one file at a time. Default 50.
 #' @return With `wait = TRUE` the results of `get()`, else an object of class
 #'   `dMod2Job`, a list of functions:
 #' \describe{
-#'   \item{`check()`}{reports how many tasks are done, running, failed or not
-#'     reachable and returns `TRUE` once no task runs or is not reachable, with
-#'     a warning when some failed. A task fails when the task process ends
-#'     without a result. A task without a result on a node that does not answer,
-#'     or whose queue does not, is not reachable.}
+#'   \item{`check()`}{reports the number of tasks that are done, running, failed
+#'     or not reachable and returns `TRUE` once no task is running or not
+#'     reachable, with a warning if tasks failed. A task has failed if the task
+#'     process ended without a result. A task without a result is not reachable
+#'     if the node or the queue does not respond.}
 #'   \item{`wait(interval = 10)`}{polls every `interval` seconds until no task
-#'     runs or is not reachable, reports each change as a message and returns
-#'     `TRUE` when every task is done. While a node does not answer, the pause
-#'     between polls doubles up to 10 minutes.}
+#'     is running or not reachable, reports each change as a message and returns
+#'     `TRUE` if every task is done. While a node does not respond, the interval
+#'     between polls is doubled, up to 10 minutes.}
 #'   \item{`get(combine = TRUE, all = FALSE)`}{returns the results. With
-#'     `combine = TRUE` parlists are joined by `c()`, fits of [msem()] that
-#'     each ran a part of the same starts into one fit, and data frames such as parframes by
-#'     `rbind()`, other results come as a list; tasks without a
-#'     result are left out with a warning. `combine = FALSE` returns one entry
-#'     per task, named like `tasks`, `NULL` for a task not done. Results of
+#'     `combine = TRUE` parlists are combined by `c()`, data frames such as
+#'     parframes by `rbind()`, and fits of [msem()] that each ran a part of the
+#'     same starts into one fit; other results are returned as a list. Tasks
+#'     without a result are omitted with a warning. `combine = FALSE` returns one
+#'     entry per task, named like `tasks`, `NULL` for a task not done. Results of
 #'     remote nodes are copied into `<jobname>_folder/<k>`, with `all = TRUE`
 #'     together with every other file of the job folder.}
 #'   \item{`log(i, lines = 20)`}{prints the last lines of the output of task
@@ -1288,13 +1290,13 @@ distributedComputing <- function(expr, tasks = NULL, on = localNode(), jobname =
 #' Jobs of distributedComputing()
 #'
 #' Lists the jobs submitted with [distributedComputing()] that were not deleted
-#' with `purge(local = TRUE)`, from every working directory. Their functions
-#' come with `distributedComputing(NULL, jobname = , recover = TRUE)`.
+#' with `purge(local = TRUE)`, from every working directory. The functions of a
+#' job are returned by `distributedComputing(NULL, jobname = , recover = TRUE)`.
 #'
-#' @return A data frame with one row per job: `jobname`, `on` (where it runs),
-#'   `tasks`, `jobid` (of SLURM), `submitted`, `wd` (the working directory it
-#'   was submitted from) and `local` (whether the local job folder is still
-#'   there).
+#' @return A data frame with one row per job: `jobname`, `on` (the compute
+#'   resources), `tasks`, `jobid` (of SLURM), `submitted`, `wd` (the working
+#'   directory of the submission) and `local` (whether the local job folder still
+#'   exists).
 #' @seealso [distributedComputing()]
 #' @examples
 #' dMod2Jobs()
@@ -1316,31 +1318,31 @@ dMod2Jobs <- function() {
 #' Job script templates of SLURM clusters
 #'
 #' Sets up the job script template of a SLURM cluster, once per login node.
-#' The templates are kept in `tools::R_user_dir("dMod2", "config")` and stay
-#' across sessions; [distributedComputing()] on a [slurmCluster()] takes the one
-#' named like the login node of the cluster.
+#' The templates are stored in `tools::R_user_dir("dMod2", "config")` and persist
+#' across sessions; [distributedComputing()] on a [slurmCluster()] uses the
+#' template named like the login node of the cluster.
 #'
 #' A template is a job script with the placeholders `{{ jobname }}`,
 #' `{{ ntasks }}` (the number of array tasks), `{{ cores }}`, `{{ memPerCore }}`,
 #' `{{ walltime }}` and one line `{{ run }}`, which runs the tasks of the array
 #' task `SLURM_ARRAY_TASK_ID`. The lines before `{{ run }}` that are not
 #' comments set up the environment, for example with `module load`; the build on
-#' the login node runs in it as well. A job script of the cluster becomes a
-#' template by these placeholders. dMod2 ships one for the bwForCluster Helix,
-#' `"helix"`.
+#' the login node uses the same environment. A job script of the cluster is
+#' converted to a template by inserting these placeholders. A template for the
+#' bwForCluster Helix, `"helix"`, is included in dMod2.
 #'
 #' @param login The login node, as in [slurmCluster()]. `NULL` (default) lists
-#'   the templates set up.
-#' @param from The template to start from: the name of one dMod2 ships, such
-#'   as `"helix"`, or the path of a job script. Defaults to the shipped
+#'   the existing templates.
+#' @param from The initial template: the name of a template included in dMod2,
+#'   such as `"helix"`, or the path of a job script. Defaults to the included
 #'   template named `login`.
 #' @param edit Logical, opens the template in the editor. Default
 #'   `interactive()`.
-#' @param overwrite Logical. `TRUE` replaces a template set up before; with
-#'   `FALSE` (default) it is kept.
+#' @param overwrite Logical. `TRUE` replaces an existing template; with `FALSE`
+#'   (default) it is preserved.
 #'
 #' @return The path of the template, invisibly. Without `login` the paths of
-#'   the templates set up, named by login node.
+#'   the existing templates, named by login node.
 #'
 #' @seealso [distributedComputing()], [slurmCluster()]
 #' @examples
@@ -1447,10 +1449,8 @@ slurmTemplate <- function(login = NULL, from = login, edit = interactive(),
   expr
 }
 
-# Cross-platform parallel-apply. Unix forks via doParallel; Windows uses a
-# PSOCK cluster with the library paths of the session. Driven through
-# foreach::%dopar% so the caller body is the same on both platforms. The workers run BLAS on one
-# thread: forks inherit the setting of the parent, PSOCK workers set it at start.
+# Parallel apply through foreach::%dopar%: forks via doParallel on Unix, a PSOCK cluster with the library
+# paths of the session on Windows. Workers run BLAS on one thread, inherited by forks, set at PSOCK start.
 .parallelLapply <- function(X, FUN, cores = 1L, coresConditions = NULL) {
 
   cores <- max(1L, as.integer(cores))

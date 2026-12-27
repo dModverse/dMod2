@@ -157,7 +157,7 @@ flowcheck <- do.call(rbind, lapply(seq_len(nrow(runs)), function(k) {
   mv  <- names(sym$generator)
   mvL <- paste0(mv, "_l10")
   z0  <- c(tl[mvL], truth[setdiff(coords, mv)])
-  row <- data.frame(direction = paste0("X", i), type = sym$type,
+  row <- data.frame(direction = paste0("X", i), kind = sym$kind,
                     support = paste(sym$support, collapse = ","),
                     eps = NA_real_, moved = NA_real_, deviates = NA_real_)
   zi <- try(flow[[i]](eps, c(z0, sgn = sgn), deriv = FALSE)$flow, silent = TRUE)

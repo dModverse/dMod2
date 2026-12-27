@@ -5,12 +5,12 @@
 //   "reflective"  Coleman-Li interior trust-region-reflective (see
 //                 trust_subproblem.h). Iterates stay strictly inside the box and
 //                 the bound acts as a change of metric rather than a projection,
-//                 so the predicted and the achieved reduction always describe
+//                 so the predicted and the achieved reduction always refer to
 //                 the same step.
-//   "clip"        Moré-Sorensen on a reduced working space that drops
+//   "clip"        Moré-Sorensen on a reduced working space without the
 //                 coordinates pinned at a bound, followed by componentwise
-//                 clipping. Kept so fits made before the reflective scheme
-//                 remain reproducible; frozen, not developed further.
+//                 clipping. Retained for the reproducibility of fits made before
+//                 the reflective scheme; frozen, not developed further.
 
 #include <Rcpp.h>
 #include "trust_subproblem.h"
@@ -50,21 +50,21 @@ using dmod::trust_driver::subproblem_label;
 
 namespace {
 
-// Interchangeable source of the model Hessian. The quasi-Newton approximation
-// lives in the working Hessian `H_full`, so the scaling, eigendecomposition
-// and subproblem downstream are untouched.
+// Interchangeable source of the model Hessian. The quasi-Newton approximation is stored in the
+// working Hessian `H_full`, so the subsequent scaling, eigendecomposition and subproblem are
+// identical for all sources.
 enum HessianMethod { HM_NONE = -1, HM_GN = 0, HM_BFGS = 1, HM_SR1 = 2,
                      HM_EXACT = 3, HM_SBFGS = 4, HM_SSR1 = 5, HM_GNSBFGS = 6,
                      HM_GNSSR1 = 7 };
 
-// Structured methods keep the Gauss-Newton Hessian of the objective and update
-// only a correction A; the hybrid ones choose between both per accepted step.
+// Structured methods use the Gauss-Newton Hessian of the objective and update only a
+// correction A; the hybrid methods select one of both per accepted step.
 inline bool hm_structured(int m) { return m >= HM_SBFGS; }
 inline bool hm_hybrid(int m)     { return m == HM_GNSBFGS || m == HM_GNSSR1; }
 inline bool hm_sr1_type(int m)   { return m == HM_SR1 || m == HM_SSR1 || m == HM_GNSSR1; }
 
-// Seed of the quasi-Newton approximation. Identity is all a gradient-only
-// derivative scheme can supply.
+// Seed of the quasi-Newton approximation. Identity is the only seed available to a
+// gradient-only derivative scheme.
 enum HessianInit { HI_GN = 0, HI_IDENTITY = 1, HI_EXACT = 2, HI_TRACKED = 3 };
 enum HessianReseed { HR_NEVER = 0, HR_STALL = 1 };
 
@@ -80,19 +80,19 @@ struct QnParams {
   bool hybrid_shift;  // rho I added on the Gauss-Newton branch of the hybrid methods
 };
 
-// One phase of a run: the Hessian source, a separate iteration budget, the sweep
-// the objective is evaluated with, and the quasi-Newton settings.
+// One phase of a run: the Hessian source, a separate iteration budget, the sweep used to
+// evaluate the objective, and the quasi-Newton settings.
 struct Phase {
   int method;
   int iterlim;
   int radius_stall;  // handover after this many iterations at an unchanged radius, 0 off
   bool reverse;
   bool keep_radius;  // the phase starts at the radius of the handover instead of rinit
-  bool stop_ends;    // a value, model, step or stagnation stop ends the run instead of handing over
+  bool stop_ends;    // a value, model, step or stagnation stop ends the run instead of starting the next phase
   QnParams qn;
 };
 
-// Same update, applied to the working Hessian `H` of `val` rather than of phi.
+// The same update, applied to the working Hessian `H` of `val` rather than of phi.
 void qn_update(int kind, int K, std::vector<double>& H,
                const std::vector<double>& s, const std::vector<double>& y,
                double sgn) {
@@ -103,8 +103,8 @@ void qn_update(int kind, int K, std::vector<double>& H,
   for (std::size_t t = 0; t < KK; ++t) H[t] = sgn * B[t];
 }
 
-// Limited memory: rebuild `H` from gamma*I and the kept pairs, oldest first, so
-// it depends on neither the seed nor curvature outside the window.
+// Limited memory: `H` is recomputed from gamma*I and the stored pairs, oldest first, and
+// depends neither on the seed nor on curvature outside the window.
 void qn_assemble(int kind, int K, std::vector<double>& H, double gamma,
                  const std::deque<std::vector<double>>& S,
                  const std::deque<std::vector<double>>& Y, double sgn) {
@@ -115,9 +115,10 @@ void qn_assemble(int kind, int K, std::vector<double>& H, double gamma,
   for (std::size_t t = 0; t < KK; ++t) H[t] = sgn * B[t];
 }
 
-// A BFGS update keeps the inertia of the matrix it starts from, so an indefinite seed stays
-// indefinite for the whole phase. Such a seed takes the absolute values of the eigenvalues, floored
-// at the noise level of the decomposition; a positive semidefinite seed is left as it is.
+// A BFGS update preserves the inertia of the initial matrix, so an indefinite seed stays
+// indefinite for the whole phase. The eigenvalues of such a seed are replaced by their
+// absolute values, floored at the noise level of the decomposition; a positive semidefinite
+// seed is unchanged.
 void bfgs_seed_definite(int K, std::vector<double>& H, double sgn) {
   const std::size_t KK = (std::size_t) K * K;
   std::vector<double> B(KK), vals(K), vecs(KK);
@@ -137,8 +138,8 @@ void bfgs_seed_definite(int K, std::vector<double>& H, double sgn) {
   for (std::size_t t = 0; t < KK; ++t) H[t] = sgn * B[t];
 }
 
-// Li-Fukushima cautious update: a pair with negligible curvature along the step
-// contains no information. SR1 is exempt, negative curvature is legal there.
+// Li-Fukushima cautious update: a pair with negligible curvature along the step contains no
+// information. SR1 is exempt, as it permits negative curvature.
 bool qn_pair_informative(int K, const std::vector<double>& s,
                          const std::vector<double>& y, double cautious) {
   if (!(cautious > 0.0)) return true;
@@ -147,7 +148,7 @@ bool qn_pair_informative(int K, const std::vector<double>& s,
   return sy > cautious * std::sqrt(ss * yy);
 }
 
-// Pairs kept by limited-memory BFGS on the sparse model where qnMemory is 0.
+// Number of pairs stored by limited-memory BFGS on the sparse model if qnMemory is 0.
 const int kSparseMemory = 10;
 
 // y = H x for the Hessian of the sparse model in the sign of the value: S from the upper triangle
@@ -171,9 +172,10 @@ void sparse_hess_apply(int K, const dmod::trust_model::SparseModel::Hess& h, con
   }
 }
 
-// A BFGS update keeps the inertia of the matrix it starts from. A sparse seed that is not positive
-// definite, by the inertia of the factorization, takes tau I added, tau the smallest of a geometric
-// sequence that makes it definite, refined by bisection (Nocedal and Wright, Algorithm 3.3).
+// A BFGS update preserves the inertia of the initial matrix. To a sparse seed that is not
+// positive definite, by the inertia of the factorization, tau I is added, tau the smallest
+// value of a geometric sequence that makes it definite, refined by bisection (Nocedal and
+// Wright, Algorithm 3.3).
 void sparse_seed_definite(int K, dmod::trust_model::SparseModel::Hess& h, double sgn) {
   dmod::trust_model::SparseModel sm(K);
   std::vector<double> w(K, 1.0), zero(K, 0.0);
@@ -189,7 +191,7 @@ void sparse_seed_definite(int K, dmod::trust_model::SparseModel::Hess& h, double
     const double mid = std::sqrt(lo * hi);
     if (sm.factor(mid)) hi = mid; else lo = mid;
   }
-  // tau I joins the sparse part, with a diagonal entry added to a column that has none
+  // tau I is added to the sparse part, with a new diagonal entry in columns without one
   std::vector<int> p(K + 1, 0), i;
   std::vector<double> x;
   for (int j = 0; j < K; ++j) {
@@ -210,10 +212,10 @@ void sparse_seed_definite(int K, dmod::trust_model::SparseModel::Hess& h, double
   }
 }
 
-// Limited-memory BFGS on the sparse model: H = H0 plus the compact correction of Byrd, Nocedal and
-// Schnabel (1994) from the pairs (S, Y) in the minimized sign, -W M^-1 W' with W = [B0 S, Y] and
-// M = [S'B0 S, L; L', -D], which joins the low-rank part of H0 as W P diag(-1/theta) P' W' from
-// M = P diag(theta) P'. False where M is singular to rounding.
+// Limited-memory BFGS on the sparse model: H = H0 plus the compact correction of Byrd, Nocedal
+// and Schnabel (1994) from the pairs (S, Y) in the minimized sign, -W M^-1 W' with W = [B0 S,
+// Y] and M = [S'B0 S, L; L', -D], which is appended to the low-rank part of H0 as W P
+// diag(-1/theta) P' W' from M = P diag(theta) P'. Returns false if M is singular to rounding.
 bool lbfgs_compose(int K, const dmod::trust_model::SparseModel::Hess& H0,
                    const std::deque<std::vector<double>>& S, const std::deque<std::vector<double>>& Y,
                    double sgn, const CharacterVector& parnames, dmod::trust_model::SparseModel::Hess& H) {
@@ -265,10 +267,9 @@ bool lbfgs_compose(int K, const dmod::trust_model::SparseModel::Hess& H0,
   return true;
 }
 
-// `exact` and `gn` are both pass-throughs of the objective's own Hessian and
-// differ only in which one was asked for, so they are told apart by the
-// running phase's method rather than by the quasi-Newton state.
-// Slot of the source currently producing the model Hessian, ordered as
+// `exact` and `gn` both use the Hessian of the objective and differ only in the requested
+// kind, so they are distinguished by the method of the running phase rather than by the
+// quasi-Newton state. The slot of the source of the current model Hessian, ordered as
 // kHessianSourceNames, which follows the HessianMethod values.
 const char* const kHessianSourceNames[] = {"gn", "bfgs", "sr1", "exact", "sbfgs",
                                            "ssr1", "gnsbfgs", "gnssr1"};
@@ -284,9 +285,9 @@ inline const char* hessian_source_label(bool qn_active, int qn_kind,
   return kHessianSourceNames[hessian_source_slot(qn_active, qn_kind, method)];
 }
 
-// BFGS update A + z z' / z's - u u' / s'u, u = A s, of a symmetric `A` in place, so that A s = z
-// afterwards also where s'As <= 0, and from A = 0. A pair without positive curvature z's, or with
-// s'As = 0 but As != 0, leaves `A` unchanged. Returns whether `A` changed.
+// BFGS update A + z z' / z's - u u' / s'u, u = A s, of a symmetric `A` in place, so that A s =
+// z afterwards also for s'As <= 0, and from A = 0. A pair without positive curvature z's, or
+// with s'As = 0 but As != 0, leaves `A` unchanged. Returns whether `A` changed.
 bool bfgs_update_secant(int K, std::vector<double>& A, const std::vector<double>& s,
                         const std::vector<double>& z) {
   std::vector<double> u(K, 0.0);
@@ -305,10 +306,10 @@ bool bfgs_update_secant(int K, std::vector<double>& A, const std::vector<double>
   return true;
 }
 
-// The data rows an objective returns with `structure` (see objlist()), in the sign of the
-// objective: the Jacobian J of the predictions and sigmas, column-major with one row per data row,
-// the derivatives u of the value in them, and the Gauss-Newton Hessian G_LS of the data term.
-// n < 0 where the evaluation returned none.
+// The data rows returned by an objective with `structure` (see objlist()), in the sign of the
+// objective: the Jacobian J of the predictions and sigmas, column-major with one row per data
+// row, the derivatives u of the value with respect to them, and the Gauss-Newton Hessian G_LS
+// of the data term. n < 0 if the evaluation returned none.
 struct Rows {
   std::vector<double> J, u, GLS;
   int n = -1;
@@ -334,8 +335,8 @@ bool read_rows(const List& out, int K, Rows& r) {
   return true;
 }
 
-// The residual norm of the scaled methods: |u| with data rows, sqrt(f) without, which agree up to
-// a constant factor for a sum of squares.
+// The residual norm of the scaled methods: |u| with data rows, sqrt(f) without. For a sum of
+// squares both agree up to a constant factor.
 double residual_norm(const Rows& r, double f) {
   if (!r.ok()) return std::sqrt(std::max(f, 0.0));
   double uu = 0.0;
@@ -358,8 +359,8 @@ struct Structured {
     rho = rho0;
     gn_branch = false;
   }
-  // The model Hessian in the sign of the objective: G + c A, c = rho with scaling and 1
-  // otherwise, or on the Gauss-Newton branch of a hybrid method G, or G + rho I with `shift`.
+  // The model Hessian in the sign of the objective: G + c A, with c = rho for scaling and 1
+  // otherwise; on the Gauss-Newton branch of a hybrid method G, or G + rho I with `shift`.
   void compose(int K, std::vector<double>& H, double sgn, int method, bool scaled,
                bool shift) const {
     const std::size_t KK = (std::size_t) K * K;
@@ -372,12 +373,13 @@ struct Structured {
   }
 };
 
-// Update of the structured correction from the pair (s, y), y = g+ - g, with G+ and rho+ at the
-// trial point, all in the minimized sign, and the data rows `rc` at the iterate and `rt` at the
-// trial point. The structured secant is y# = y - J'(u+ - u) - (G+ - G_LS+) s, which is (J+ - J)'u+
-// for the data term and y - G+ s for the other terms; without data rows y - G+ s throughout. The
-// scaled methods use z = y# rho+ / rho. Returns 1 for an update, 0 for a skipped pair, and for a
-// hybrid method 2 where the switch rule takes the Gauss-Newton branch.
+// Update of the structured correction from the pair (s, y), y = g+ - g, with G+ and rho+ at
+// the trial point, all in the minimized sign, and the data rows `rc` at the iterate and `rt`
+// at the trial point. The structured secant is y# = y - J'(u+ - u) - (G+ - G_LS+) s, which is
+// (J+ - J)'u+ for the data term and y - G+ s for the other terms; without data rows it is y -
+// G+ s for all terms. The scaled methods use z = y# rho+ / rho. Returns 1 for an update, 0 for
+// a skipped pair, and for a hybrid method 2 if the switch rule selects the Gauss-Newton
+// branch.
 int structured_update(int method, const QnParams& q, int K, Structured& st,
                       const std::vector<double>& s, const std::vector<double>& y,
                       const std::vector<double>& Gp, double rho_p,
@@ -441,8 +443,8 @@ int structured_update(int method, const QnParams& q, int K, Structured& st,
 }
 
 // ---- Coleman-Li interior trust-region-reflective --------------------------
-// One kernel for both curvature models of trust_model.h: the dense one and the sparse one with
-// a low-rank part take the same steps; quasi-Newton phases update a dense Hessian.
+// One kernel for both curvature models of trust_model.h: the dense model and the sparse model
+// with a low-rank part yield the same steps; quasi-Newton phases update a dense Hessian.
 template <class Model>
 List trust_reflective(Function objfun, NumericVector parinit,
                       double rinit, double rmax,
@@ -468,7 +470,7 @@ List trust_reflective(Function objfun, NumericVector parinit,
     if (!(pl[i] < pu[i])) stop("trust: parlower must lie strictly below parupper");
   fill_parscale(parscale, ps, K, "trust");
 
-  // Work in the parscale frame z = parscale * theta, where the radius lives.
+  // Computations use the parscale frame z = parscale * theta, in which the radius is defined.
   std::vector<double> lbz(K), ubz(K), z(K);
   bool any_above = false, any_below = false;
   for (int i = 0; i < K; ++i) {
@@ -490,15 +492,15 @@ List trust_reflective(Function objfun, NumericVector parinit,
   x_named.names() = parnames;
   for (int i = 0; i < K; ++i) x_named[i] = z[i] / ps[i];
 
-  // Only a run that starts quasi-Newton can do without the objective's Hessian;
-  // gn needs it every iteration and a later phase seeds the handover from it.
+  // Only a run that starts with a quasi-Newton method can proceed without the Hessian of the
+  // objective; gn requires it in every iteration, and a later phase is seeded from it.
   const int hessianMethod = phases[0].method;
   const QnParams& qpri = phases[0].qn;
   const bool qn_start = (hessianMethod == HM_BFGS || hessianMethod == HM_SR1);
   const bool seed_gn  = !(qn_start && qpri.init == HI_IDENTITY);
-  // An exact seed is the whole argument for the reverse mode: one expensive
-  // evaluation at the start buys a true curvature, and the descent then runs on
-  // gradients alone. `hessianMethod = "exact"` asks for it at every iterate.
+  // With an exact seed, the true curvature is computed once at the start, and the subsequent
+  // iterations require only gradients, as suited to the reverse mode. `hessianMethod =
+  // "exact"` requests it at every iterate.
   const bool seed_exact =
       (qpri.init == HI_EXACT) || (hessianMethod == HM_EXACT);
 
@@ -516,8 +518,8 @@ List trust_reflective(Function objfun, NumericVector parinit,
   bool seeded = false;
   if (seed_gn) {
     seeded = Model::read(out_init, K, H_full);
-    // gn reads a Hessian at every iterate, so an objective that declines one
-    // cannot drive it at all; a quasi-Newton start only loses the seed.
+    // gn requires a Hessian at every iterate, so an objective without one is not supported; a
+    // quasi-Newton start only loses the seed.
     if (!seeded && !qn_start)
       stop("objfun returned no Hessian at parinit, which this hessianMethod "
            "needs at every iterate");
@@ -530,16 +532,16 @@ List trust_reflective(Function objfun, NumericVector parinit,
     if (seeded && hessianMethod == HM_BFGS) bfgs_seed_definite(K, H_full.H, minimize ? 1.0 : -1.0);
   Structured st;
   int n_hybrid_gn = 0;
-  // The data rows at the current iterate and at the trial point; `rows_seen` once the objective
-  // returned any.
+  // The data rows at the current iterate and at the trial point; `rows_seen` is set once the
+  // objective has returned any.
   Rows rows_cur, rows_try;
   bool rows_seen = read_rows(out_init, K, rows_cur);
   if constexpr (Model::dense)
     if (hm_structured(hessianMethod))
       st.reset(K, H_full.H, minimize ? 1.0 : -1.0, residual_norm(rows_cur, minimize ? val : -val));
 
-  // The sparse model of a BFGS phase: the Hessian of the objective at the start of the phase, made
-  // positive definite, to which the kept pairs add the compact correction.
+  // The sparse model of a BFGS phase: the Hessian of the objective at the start of the phase,
+  // made positive definite, to which the compact correction from the stored pairs is added.
   typename Model::Hess H_lb0;
   if constexpr (!Model::dense) if (hessianMethod == HM_BFGS) {
     sparse_seed_definite(K, H_full, minimize ? 1.0 : -1.0);
@@ -560,64 +562,62 @@ List trust_reflective(Function objfun, NumericVector parinit,
   bool   accept = true, converged = false, bail = false;
   int    n_iter = 0, n_fail = 0, n_stall = 0;
   std::string stop_reason = "iterlim";
-  // The convergence stop held back by newton_small() since the last accepted step that changed the
-  // value by ftol or more. A run that then ends on the radius ends on that stop.
+  // The convergence stop rejected by newton_small() since the last accepted step that changed
+  // the value by ftol or more. If the run then ends on the radius, this stop is reported.
   const char* vetoed = nullptr;
   auto end_on_radius = [&]() {
     if (vetoed != nullptr) { converged = true; stop_reason = vetoed; }
     else stop_reason = "radius";
   };
 
-  // Zhang-Hager reference value for acceptance. nonmonotone = 0 holds zh_C at
-  // f_used, which is the monotone rule.
+  // Zhang-Hager reference value for acceptance. nonmonotone = 0 fixes zh_C at f_used, which is
+  // the monotone rule.
   double zh_C = f_used, zh_Q = 1.0;
-  // Acceptance may take an increase, so the last iterate need not be the best
-  // one visited. Snapshots are taken where all of these agree on one iterate.
+  // Acceptance may permit an increase, so the last iterate need not be the best one visited.
+  // Snapshots are taken where all of these refer to the same iterate.
   double best_f = kInf, best_val = val;
   std::vector<double> best_z = z, best_grad = grad_full;
   typename Model::Hess best_H = H_full;
   std::vector<unsigned char> best_at_bound = at_bound;
 
-  // Hessian source: gn passes the objective's J^T J through, bfgs and sr1
-  // maintain their own update seeded from it (the seed already filled H_full).
-  // At a soft stop the next phase of the list takes over, cyclically, while
-  // switches remain.
+  // Hessian source: gn uses the J^T J of the objective directly, bfgs and sr1 maintain a
+  // separate approximation seeded from it (H_full already contains the seed). At a soft stop
+  // the next phase of the list starts, cyclically, while switches remain.
   const int n_phases = (int) phases.size();
   int  cur = 0, method = hessianMethod;
   bool qn_dirty = false;
-  // Settings of the phase running now.
+  // Settings of the running phase.
   const QnParams* qp = &qpri;
-  // What an iterate of the running phase that wants curvature asks for.
+  // Derivative level requested at an iterate of the running phase if curvature is required.
   int  want_level = (method == HM_EXACT) ? CV_EXACT : CV_GN;
-  // An evaluation at the current iterate before the next step: the Hessian of a
-  // handover or reseed at `pending_level`, and with `pending_refresh` value and
-  // gradient as the new phase computes them.
+  // An evaluation at the current iterate before the next step: the Hessian for a handover or
+  // reseed at `pending_level`, and with `pending_refresh` also value and gradient by the sweep
+  // of the new phase.
   int  pending_level = -1;
   bool pending_refresh = false;
-  // Iterations of the running phase, against the phase budget, and of every
-  // phase run so far in run order. The iteration of a handover counts on the
-  // phase it ends.
+  // Iterations of the running phase, compared with the phase budget, and of all phases in run
+  // order. The iteration of a handover is counted for the phase that it ends.
   int  phase_iter = 0;
   std::vector<int> phase_iters(1, 0);
   // Consecutive iterations of the running phase that left the radius unchanged.
   int  radius_same = 0;
-  // "exact" is a Newton run: the objective's own Hessian at every iterate, the
-  // way gn passes J^T J through, and the subproblem solver takes an indefinite
-  // matrix natively.
+  // "exact" is a Newton run: the Hessian of the objective is used at every iterate, as J^T J
+  // for gn, and the subproblem solver supports indefinite matrices.
   bool qn_active = (method != HM_GN && method != HM_EXACT);
   int  qn_kind  = hm_structured(method) ? method : ((method == HM_SR1) ? HM_SR1 : HM_BFGS);
   int  qn_neval = 0, qn_skipped = 0, n_switch = 0;
-  // At a standing iterate a reseed refetches the same matrix. The allowance
-  // kReseedLimit holds per phase, n_reseed counts over the run.
+  // At an unchanged iterate a reseed returns the same matrix. The limit kReseedLimit applies
+  // per phase, n_reseed counts over the run.
   int  n_reseed = 0, phase_reseed = 0;
   bool moved_since_reseed = true;
-  // The initial evaluation belongs to whichever source the run starts on.
+  // The initial evaluation is attributed to the source of the first phase.
   std::vector<int> eval_src(kHessianSourceCount, 0);
   eval_src[hessian_source_slot(qn_active, qn_kind, method)] = 1;
   const double qn_sgn = minimize ? 1.0 : -1.0;
   std::vector<double> s_qn(K), y_qn(K);
-  // The BFGS matrix of a phase seeded "tracked": the start Hessian made positive definite, updated
-  // with every accepted pair while no tracked phase runs, and taken over by such a phase.
+  // The BFGS matrix of a phase seeded "tracked": the start Hessian made positive definite,
+  // updated with every accepted pair while no tracked phase is running, and used as the seed
+  // of such a phase.
   int track_k = -1;
   for (int k = 0; k < (int) phases.size() && track_k < 0; ++k)
     if (phases[k].qn.init == HI_TRACKED) track_k = k;
@@ -626,12 +626,14 @@ List trust_reflective(Function objfun, NumericVector parinit,
     H_track = H_full.H;
     bfgs_seed_definite(K, H_track, qn_sgn);
   }
-  // qnMemory = 0 accumulates onto the seed, otherwise rebuild from the window.
+  // qnMemory = 0 accumulates updates onto the seed, otherwise the matrix is recomputed from
+  // the window.
   std::deque<std::vector<double>> qn_S, qn_Y;
   double qn_gamma = 1.0;
-  // A stalled quasi-Newton phase can fetch a fresh curvature instead of stopping. A reseed, not a
-  // handover: the source stays and only the matrix it updates from is replaced, so the stored
-  // pairs go with it. Under "stall" it fetches the kind the phase was seeded with.
+  // A stalled quasi-Newton phase can compute a new curvature instead of stopping. In contrast
+  // to a handover, a reseed preserves the source and replaces only the matrix that is updated;
+  // the stored pairs are discarded. Under "stall" the kind of the original seed of the phase
+  // is used.
   auto can_reseed = [&]() {
     return qp->reseed == HR_STALL && qn_active && moved_since_reseed &&
            phase_reseed < kReseedLimit;
@@ -643,9 +645,9 @@ List trust_reflective(Function objfun, NumericVector parinit,
     qn_S.clear(); qn_Y.clear(); qn_gamma = 1.0;
   };
 
-  // Scaling, optimality measure, bound flags and the best-iterate snapshot at
-  // the current point. Runs at the head of an iteration and once more after the
-  // loop, which is where the soft stops and the iteration limit leave it.
+  // Scaling, optimality measure, bound flags and the best-iterate snapshot at the current
+  // point. Executed at the start of an iteration and once more after the loop, for the soft
+  // stops and the iteration limit.
   auto refresh_current = [&]() {
     f_used = minimize ? val : -val;
     const double sgn = minimize ? 1.0 : -1.0;
@@ -655,14 +657,14 @@ List trust_reflective(Function objfun, NumericVector parinit,
                    absv.data(), jv.data());
     for (int i = 0; i < K; ++i) sqrtv[i] = std::sqrt(absv[i]);
 
-    // First-order optimality for the box problem: |v| * |g| vanishes both at
-    // an interior stationary point and at a bound the gradient pushes into.
+    // First-order optimality for the box problem: |v| * |g| vanishes both at an interior
+    // stationary point and at a bound in the direction of descent.
     opt_measure = 0.0;
     for (int i = 0; i < K; ++i)
       opt_measure = std::max(opt_measure, std::fabs(absv[i] * g_z[i]));
-    // A coordinate counts as bound-active when only the scaling makes it
-    // stationary, the gradient entry of the coordinate still well away from zero. Set before
-    // the convergence break, which is exactly when it matters.
+    // A coordinate counts as bound-active if only the scaling makes it stationary, while the
+    // gradient entry of the coordinate is well away from zero. Set before the convergence
+    // break, so that the flags are valid at convergence.
     const double btol = std::max(gtol, 1e-10);
     for (int i = 0; i < K; ++i)
       at_bound[i] = (jv[i] > 0.0 && std::fabs(absv[i] * g_z[i]) <= btol &&
@@ -684,18 +686,18 @@ List trust_reflective(Function objfun, NumericVector parinit,
     }
     model.build(H_full, wscale.data(), sgn, cdiag.data());
   };
-  // A convergence stop also needs the full Newton step of the built model to predict at most
-  // mtol; mtol = 0 drops the condition.
-  auto newton_small = [&]() {
-    return mtol <= 0.0 || model.newton_decrease(ghat.data()) <= mtol;
+  // A convergence stop also requires that the full Newton step of the current model predicts
+  // at most mtol; mtol = 0 disables the condition.
+  auto newton_small = [&](bool negative = false) {
+    return mtol <= 0.0 || model.newton_decrease(ghat.data(), negative) <= mtol;
   };
 
   for (int iter = 1; iter <= iterlim; ++iter) {
     R_CheckUserInterrupt();
 
-    // The Hessian a handover or reseed needs at the current iterate, and after
-    // a change of sweep value and gradient as the new phase computes them. A
-    // failed evaluation or a declined Hessian keeps the approximation.
+    // The Hessian required by a handover or reseed at the current iterate and, after a change
+    // of the sweep, value and gradient by the sweep of the new phase. If the evaluation fails
+    // or returns no Hessian, the approximation is unchanged.
     if (pending_level >= 0) {
       const int level = pending_level;
       const bool refresh = pending_refresh;
@@ -703,8 +705,8 @@ List trust_reflective(Function objfun, NumericVector parinit,
       NumericVector x_now(K);
       x_now.names() = parnames;
       for (int i = 0; i < K; ++i) x_now[i] = z[i] / ps[i];
-      // A Gauss-Newton Hessian is computed forward, so a reverse phase takes
-      // the value and gradient from a second evaluation.
+      // A Gauss-Newton Hessian is computed by the forward sweep, so a reverse phase obtains
+      // value and gradient from a second evaluation.
       const bool split = refresh && phases[cur].reverse && level == CV_GN;
       auto take = [&](const List& out) {
         if (!out.containsElementNamed("value") ||
@@ -751,8 +753,8 @@ List trust_reflective(Function objfun, NumericVector parinit,
       qn_dirty = true;
     }
 
-    // A rejected-step SR1 update changes H_full without moving the iterate, so
-    // qn_dirty rebuilds the model too.
+    // An SR1 update after a rejected step changes H_full at an unchanged iterate, so qn_dirty
+    // also triggers a new model.
     if (accept || qn_dirty) {
       qn_dirty = false;
       refresh_current();
@@ -774,8 +776,8 @@ List trust_reflective(Function objfun, NumericVector parinit,
     bool is_newton = false, is_hard = false, is_easy = false;
     model.solve(ghat.data(), r, shat.data(), &is_newton, &is_hard, &is_easy);
 
-    // Let the iterate approach a face as the optimality measure falls, but
-    // never reach it: |v| = 0 would freeze that coordinate for good.
+    // The iterate may approach a face as the optimality measure decreases but never reaches
+    // it: |v| = 0 would fix that coordinate permanently.
     const double theta_frac =
         std::min(std::max(thetamax, 1.0 - opt_measure), 1.0 - 1e-12);
 
@@ -790,14 +792,14 @@ List trust_reflective(Function objfun, NumericVector parinit,
     stepnorm = std::sqrt(stepnorm);
 
     for (int i = 0; i < K; ++i) z_try[i] = z[i] + s_step[i];
-    // theta_frac keeps the step interior in exact arithmetic, but once |v| is
-    // small the remaining gap underflows and z_try rounds onto the bound,
-    // setting |v| = 0 and freezing the coordinate.
+    // In exact arithmetic theta_frac keeps the step interior. For small |v| the remaining
+    // distance underflows and z_try is rounded onto the bound, which would set |v| = 0 and fix
+    // the coordinate.
     push_interior(K, z_try, lbz, ubz);
 
-    // A step below the resolution of the iterate would evaluate the iterate itself, and every
-    // later step is smaller still: the radius has collapsed whatever rmin is. A quasi-Newton
-    // phase that may still reseed stalls instead.
+    // A step below the resolution of the iterate would evaluate the iterate itself, and all
+    // later steps are smaller: the radius has collapsed for any rmin. A quasi-Newton phase
+    // with a remaining reseed is treated as stalled instead.
     bool moved = false;
     for (int i = 0; i < K && !moved; ++i) moved = z_try[i] != z[i];
     if (!moved && can_reseed()) { reseed(); continue; }
@@ -807,8 +809,8 @@ List trust_reflective(Function objfun, NumericVector parinit,
     x_try.names() = parnames;
     for (int i = 0; i < K; ++i) x_try[i] = z_try[i] / ps[i];
 
-    // The quasi-Newton phase maintains a separate Hessian, so it asks the
-    // objective not to build J^T J; only the gn pass-through reads it back.
+    // The quasi-Newton phase maintains a separate Hessian, so J^T J is not requested from the
+    // objective; only the gn source uses it.
     const bool structured = qn_active && hm_structured(qn_kind);
     const bool want_h = !qn_active || structured;
     List out_try;
@@ -820,8 +822,8 @@ List trust_reflective(Function objfun, NumericVector parinit,
     if (eval_ok) {
       val_try  = as<double>(out_try["value"]);
       grad_try = as<NumericVector>(out_try["gradient"]);
-      // A gn iteration without a Hessian has no model to build, so the point
-      // counts as a failed evaluation rather than as a silent fallback.
+      // A gn iteration without a Hessian has no model, so the point counts as a failed
+      // evaluation; there is no silent fallback.
       if (want_h && !Model::read(out_try, K, Htry)) eval_ok = false;
       if (!std::isfinite(val_try)) eval_ok = false;
     }
@@ -850,19 +852,19 @@ List trust_reflective(Function objfun, NumericVector parinit,
         r = std::min(0.25 * r, 0.25 * stepnorm);
       } else {
         accept = true;
-        // Only grow when the solution actually pressed against the radius.
+        // The radius is only increased if the step is close to the boundary.
         if (rho > 0.75 && stepnorm >= 0.9 * r) r = std::min(2.0 * r, rmax);
       }
     }
 
-    // Count rejected steps that also left the objective flat.
+    // Counts consecutive rejected steps with a flat objective.
     if (accept || !eval_ok || dval >= ftol) n_stall = 0;
     else                                                              n_stall++;
     if (accept && eval_ok && dval >= ftol) vetoed = nullptr;
 
-    // SR1 also takes the pair from a rejected trial point, where the curvature
-    // along s is still valid (Nocedal and Wright, sec. 6.2). BFGS needs an
-    // accepted step for the curvature condition.
+    // SR1 also uses the pair from a rejected trial point, where the curvature along s is still
+    // valid (Nocedal and Wright, sec. 6.2). BFGS requires an accepted step for the curvature
+    // condition.
     const bool qn_pair = qn_active && eval_ok &&
                          (accept || (qp->rejected && hm_sr1_type(qn_kind)));
     const double rho_try = residual_norm(rows_try, ftry_used);
@@ -898,7 +900,7 @@ List trust_reflective(Function objfun, NumericVector parinit,
     }
 
     // The structured correction is updated with G+ of the trial point; an accepted step also
-    // moves G and rho, and the model is composed afresh.
+    // updates G and rho, and the model is recomputed.
     if constexpr (Model::dense) if (structured && eval_ok && (qn_pair || accept)) {
       std::vector<double> Gp(Htry.H.size());
       for (std::size_t t = 0; t < Gp.size(); ++t) Gp[t] = qn_sgn * Htry.H[t];
@@ -916,10 +918,12 @@ List trust_reflective(Function objfun, NumericVector parinit,
       if (!accept) qn_dirty = true;
     }
 
-    // The data rows move with the iterate; a trial point without them leaves none.
+    // The data rows are updated with the iterate; after an accepted trial point without data
+    // rows none are available.
     if (accept && eval_ok) { rows_cur = std::move(rows_try); rows_try = Rows(); }
 
-    // The pair is damped as in the dense update, against the model Hessian it updates, and kept so.
+    // The pair is damped as in the dense update, against the model Hessian that it updates,
+    // and stored in this form.
     if constexpr (!Model::dense) if (qn_pair && !structured) {
       std::vector<double> Bs(K);
       sparse_hess_apply(K, H_full, s_qn.data(), Bs.data());
@@ -983,9 +987,9 @@ List trust_reflective(Function objfun, NumericVector parinit,
 
     if (bail) break;
 
-    // Soft stops read the last accepted step rather than first-order
-    // optimality, so a misleading model can trip them far from a stationary
-    // point. The gradient test above is not one and stays terminal.
+    // Soft stops are based on the last accepted step rather than on first-order optimality, so
+    // an inaccurate model can trigger them far from a stationary point. The gradient test
+    // above is not a soft stop and remains terminal.
     const char* soft_stop = nullptr;
     bool model_stop = false;
     if (accept && eval_ok) {
@@ -993,13 +997,13 @@ List trust_reflective(Function objfun, NumericVector parinit,
       else if (std::fabs(m_value) < mtol)     { soft_stop = "preddiff"; model_stop = true; }
       else if (xtol > 0.0 && stepnorm < xtol) { soft_stop = "step";     model_stop = true; }
     }
-    // A rejected Newton step inside the radius that predicts less than mtol: no smaller step
-    // predicts more, the model is at the minimum.
+    // A rejected Newton step inside the radius with a predicted reduction below mtol: no
+    // smaller step has a larger predicted reduction, so the model is at the minimum.
     if (!accept && eval_ok && is_newton && std::fabs(m_value) < mtol) {
       soft_stop = "preddiff"; model_stop = true;
     }
-    // "fvalue" and "preddiff" end the run only where the full Newton step predicts at most mtol;
-    // a quasi-Newton phase drops them further down.
+    // "fvalue" and "preddiff" end the run only if the full Newton step predicts at most mtol;
+    // for a quasi-Newton phase they are discarded below.
     const bool ends_run = model_stop && (n_switch >= switches || phases[cur].stop_ends) && !qn_active;
     if (ends_run && std::strcmp(soft_stop, "step") != 0) {
       refresh_current();
@@ -1013,23 +1017,24 @@ List trust_reflective(Function objfun, NumericVector parinit,
       reseed();
       soft_stop = nullptr;
     }
-    // A phase that used up the phase budget ends like a soft stop, but without the
-    // claim of convergence.
+    // A phase whose iteration budget is exhausted ends like a soft stop, but is not reported
+    // as converged.
     bool budget_out = false;
     phase_iters.back()++;
     if (++phase_iter >= phases[cur].iterlim && soft_stop == nullptr) {
       soft_stop = "iterlim";
       budget_out = true;
     }
-    // A radius unchanged for radius_stall iterations hands over; with no handover left it is no stop.
+    // A radius unchanged for radius_stall iterations triggers a handover; without a remaining
+    // handover it is not a stop.
     radius_same = (r == r_head) ? radius_same + 1 : 0;
     if (soft_stop == nullptr && phases[cur].radius_stall > 0 &&
         radius_same >= phases[cur].radius_stall && n_switch < switches)
       soft_stop = "radiusStall";
 
-    // A soft stop hands over to the next phase and restarts the trust region, unless the phase
-    // ends the run on a stop. A quasi-Newton phase seeded "gn" starts from the last accepted
-    // J^T J, which is why H_full is not reset for it.
+    // A soft stop starts the next phase and resets the trust region, unless the phase ends the
+    // run on a stop. A quasi-Newton phase seeded "gn" starts from the last accepted J^T J,
+    // therefore H_full is not reset for it.
     const bool by_stop = soft_stop != nullptr && std::strcmp(soft_stop, "iterlim") != 0 &&
                          std::strcmp(soft_stop, "radiusStall") != 0;
     if (soft_stop != nullptr && n_switch < switches && !(by_stop && phases[cur].stop_ends)) {
@@ -1044,8 +1049,8 @@ List trust_reflective(Function objfun, NumericVector parinit,
       want_level = (method == HM_EXACT) ? CV_EXACT : CV_GN;
       qn_active = (method != HM_GN && method != HM_EXACT);
       if (qn_active && hm_structured(method)) {
-        // From a gn phase, H_full is the Gauss-Newton Hessian at the iterate; otherwise it is
-        // fetched, with value and gradient where the sweep changes.
+        // After a gn phase, H_full is the Gauss-Newton Hessian at the iterate; otherwise it is
+        // evaluated, with value and gradient if the sweep changes.
         qn_kind = method;
         if constexpr (Model::dense) {
           st.reset(K, H_full.H, qn_sgn, residual_norm(rows_cur, qn_sgn * val));
@@ -1083,27 +1088,28 @@ List trust_reflective(Function objfun, NumericVector parinit,
       soft_stop = nullptr;
       budget_out = false;
     }
-    // The three tests above read the quadratic model, which in a quasi-Newton
-    // phase describes the approximation rather than the iterate. Such a run
-    // ends on the gradient; stagnation reads accepted steps and still applies.
+    // The three tests above are based on the quadratic model, which in a quasi-Newton phase
+    // describes the approximation rather than the iterate. Such a run ends on the gradient;
+    // stagnation is based on accepted steps and still applies.
     if (soft_stop != nullptr && qn_active && model_stop) soft_stop = nullptr;
     if (soft_stop != nullptr) {
       converged = !budget_out; stop_reason = soft_stop;
-      // Stagnation is convergence only where the model predicts no decrease above mtol, or a
-      // convergence stop was held back since the last step that changed the value by ftol.
+      // Stagnation is convergence only if the model predicts no decrease above mtol, including
+      // along negative curvature, or if a convergence stop was rejected since the last step
+      // that changed the value by ftol.
       if (converged && std::strcmp(soft_stop, "stagnation") == 0 && vetoed == nullptr) {
         refresh_current();
         build_model();
-        converged = newton_small();
+        converged = newton_small(true);
       }
       break;
     }
     if (r < rmin) { end_on_radius(); break; }
   }
 
-  // fvalue, preddiff, step and the iteration limit end the run right after an
-  // accepted step, which the snapshot at the head of the next iteration never
-  // reaches. The other exits follow a rejection and are already covered.
+  // fvalue, preddiff, step and the iteration limit end the run directly after an accepted
+  // step, before the snapshot at the start of the next iteration. The other exits follow a
+  // rejection and are already covered.
   refresh_current();
 
   if (stop_reason == "objfun")
@@ -1119,7 +1125,7 @@ List trust_reflective(Function objfun, NumericVector parinit,
   for (int i = 0; i < K; ++i) arg_out[i] = best_z[i] / ps[i];
   arg_out.names()  = parnames;
   grad_out.names() = parnames;
-  SEXP Hess_out = Model::hessian(best_H, K, parnames);
+  RObject Hess_out = Model::hessian(best_H, K, parnames);
   LogicalVector at_bound_out(K);
   for (int i = 0; i < K; ++i) at_bound_out[i] = (best_at_bound[i] != 0);
   at_bound_out.names() = parnames;
@@ -1195,9 +1201,8 @@ List trust_clip(Function objfun, NumericVector parinit,
 
   NumericVector x_named(theta.begin(), theta.end());
   x_named.names() = parnames;
-  // Through eval_objfun like every other call: an objective that throws at
-  // parinit should say "not feasible" rather than surface as a bare R error
-  // from inside a conversion.
+  // Evaluated by eval_objfun like every other call, so that an objective that fails at parinit
+  // yields the "not feasible" error rather than an R error from a conversion.
   List out_init;
   if (!eval_objfun(objfun, x_named, out_init, CV_GN))
     stop_parinit_failed();
@@ -1541,8 +1546,9 @@ List trust_impl(Function objfun,
 }
 
 
-// The cost of the factor of a sparse symmetric pattern, the upper triangle in compressed columns:
-// flops of one numeric factorization and the entries of L, from the symbolic analysis alone.
+// The cost of the factor of a sparse symmetric pattern, the upper triangle in compressed
+// columns: flops of one numeric factorization and the number of entries of L, from the
+// symbolic analysis only.
 // [[Rcpp::export]]
 NumericVector sparse_factor_cost(IntegerVector p, IntegerVector i, int n) {
   dmod::trust_model::SparseModel::Hess h;
@@ -1554,9 +1560,9 @@ NumericVector sparse_factor_cost(IntegerVector p, IntegerVector i, int n) {
 }
 
 
-// One subproblem step of the curvature models on H + U diag(d) U', `kernel` as the R side passes it
-// (see trust_model.h) and `H` the same matrix dense: the step, the step kind, the predicted
-// reduction and the reduction the full Newton step predicts.
+// One subproblem step of the curvature models on H + U diag(d) U', with `kernel` in the format
+// of the R side (see trust_model.h) and `H` the same matrix dense: the step, the step kind,
+// the predicted reduction and the reduction predicted for the full Newton step.
 // [[Rcpp::export]]
 List trust_model_step(List kernel, NumericMatrix H, NumericVector g, double r, bool sparse) {
   const int K = g.size();

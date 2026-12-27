@@ -128,10 +128,9 @@
              estimate = est, se = se, stringsAsFactors = FALSE)[keep, , drop = FALSE]
 }
 
-## The hyperparameters of the spike-and-slab and cluster blocks: the probability of a deviation, under a beta
-## prior the posterior mean with the 95 % interval of the posterior Beta of `posterior`, a tau integrated over
-## log tau at exp of the posterior mean of log tau with the normal 95 % interval,
-## or the concentration, and the slab standard deviation; with hyperpriors their description.
+## Hyperparameters of the spike-and-slab and cluster blocks: probability of a deviation (beta prior: posterior
+## mean and 95 % interval from `posterior`), tau integrated over log tau at exp of the posterior mean of log tau,
+## or the concentration, and the slab standard deviation; with hyperpriors the description of the prior.
 .slabTable <- function(design, pars, fixed = NULL, posterior = list()) {
   blocks <- Filter(function(b) b$dist %in% c("spikeSlab", "dirichletProcess"), design$blocks)
   if (!length(blocks)) return(NULL)
@@ -197,6 +196,13 @@ print.em <- function(x, ...) {
   if (!is.null(x$coupling))
     cat("Coupled sparse random effects: expectation consistent (EC) approximation\n")
   print(x$argument)
+  ms <- x$multistart
+  if (!is.null(ms)) {
+    best <- min(ms$value, na.rm = TRUE)
+    cat(sprintf("Multistart: %d starts, %d within 0.1 of the best, %d failed, %d not converged, median %.3g s per fit\n",
+                nrow(ms), sum(ms$value - best < 0.1, na.rm = TRUE), sum(is.na(ms$value)),
+                sum(!ms$converged & !is.na(ms$value)), stats::median(ms$seconds %||% NA_real_, na.rm = TRUE)))
+  }
   reach <- x$design$reach
   if (!is.null(reach) && !all(reach))
     cat(sprintf("%d of %d random effects reach no data of their group and keep their prior (column data of $random)\n",
@@ -237,13 +243,13 @@ coef.em <- function(object, ...) object$argument
 #' @param object An `em` object, see [em()].
 #' @param ... `parupper`, `parlower` and `which`, passed to [vcov()][vcov.trustfit].
 #' @return The inverse of half the Hessian of the marginal -2 log L. A fit with
-#'   spike-and-slab random effects has no Hessian; there it is the
-#'   inverse of the empirical information `information` of the group scores,
-#'   see [em()], which needs more groups than parameters. Fits with
-#'   Dirichlet-process random effects, whose groups are not independent, and
-#'   fits by the sum over subsets (`spikeSlab()` with `mean` or `spike` other
-#'   than 0, or `method = "quadrature"` with spike-and-slab random effects)
-#'   have neither: an error, as where the scores do not span every direction.
+#'   spike-and-slab random effects has no Hessian; the result is then the inverse
+#'   of the empirical information `information` of the group scores, see [em()],
+#'   which requires more groups than parameters. Fits with Dirichlet-process
+#'   random effects, whose groups are not independent, and fits by the sum over
+#'   subsets (`spikeSlab()` with `mean` or `spike` other than 0, or
+#'   `method = "quadrature"` with spike-and-slab random effects) provide neither,
+#'   which results in an error, as do scores that do not span every direction.
 #' @example inst/examples/emEstimates.R
 #' @export
 vcov.em <- function(object, ...) {
@@ -253,6 +259,10 @@ vcov.em <- function(object, ...) {
          length(unique(object$random$group)), " groups do not span every direction of the ",
          length(object$argument), " parameters, or the Hessian of the terms without random effects is ",
          "indefinite; confint(method = \"profile\") gives intervals.", call. = FALSE)
+  if (is.null(H) && object$method %in% c("quadrature", "saem", "laplaceEM") &&
+      all(vapply(object$design$blocks, function(b) b$dist == "normal", TRUE)))
+    stop("vcov: the fit has no Hessian (control$quadrature$hessian = FALSE); a fit without that setting, or ",
+         "msem(), gives it.", call. = FALSE)
   if (is.null(H))
     stop("vcov: the fit has neither a Hessian of the marginal -2 log L nor an empirical information ",
          "(Dirichlet-process random effects, or the sum over subsets of spike-and-slab random effects); ",
@@ -260,6 +270,29 @@ vcov.em <- function(object, ...) {
   if (is.null(object$hessian)) object$lowrank <- NULL
   object$hessian <- H
   vcov.trustfit(object, ...)
+}
+
+## The fit by "quadrature", "saem" or "laplaceEM" with normal random effects with the Hessian and gradient
+## of -2 log L at the estimate on adaptive grids and the Omega table from them.
+.addHessian <- function(fit, tol = NULL) {
+  design <- fit$design
+  normal <- all(vapply(design$blocks, function(b) b$dist == "normal", TRUE))
+  if (!fit$method %in% c("quadrature", "saem", "laplaceEM") || !normal) return(fit)
+  units <- if (is.null(design$groupings)) design else .nestedDesign(design)
+  qc <- modifyList(fit$control %||% list(), fit$control$quadrature %||% list())
+  q <- .quadratureObjective(units, fit$argument, fit$fixed, qc)
+  q$state$modes <- if (is.null(design$groupings)) fit$etaModes else .etaMatrix(units, fit$eta)
+  q$rebuild(fit$argument, lengths(.unitCoords(units)) + 1L, tol %||% qc$tol %||% 0.1)
+  r <- .quadratureResult(units, q, fit$argument, fit$fixed, fit$iterations, fit$converged, NULL,
+                        tol = tol %||% qc$tol %||% 0.1)
+  fit$gradient <- r$gradient
+  fit$hessian <- r$hessian
+  fit$lowrank <- NULL
+  pars <- c(fit$argument, fit$fixed)
+  fit$omega <- if (is.null(design$groupings)) .omegaTable(design, pars, fit$hessian) else
+    do.call(rbind, Map(function(sd, g) cbind(grouping = g, .omegaTable(sd, pars, fit$hessian)),
+                       design$groupings, names(design$groupings)))
+  fit
 }
 
 ## The Hessian of -2 log L of a fit or, where it has none, twice the empirical information when
@@ -361,8 +394,9 @@ print.summary.em <- function(x, digits = 4, ...) {
 #' @param method `"fit"` (default) the marginal log-likelihood of the fit;
 #'   `"importance"` the marginal log-likelihood at the estimates by importance
 #'   sampling on the model, for spike-and-slab random effects of one grouping
-#'   (normal ones beside). The proposal is the mixture of the approximation of
-#'   the fit with widened spreads; the fit must contain the design.
+#'   (also in combination with normal ones). The proposal is the mixture of the
+#'   approximation of the fit with widened spreads; the fit must contain the
+#'   design.
 #' @param draws Draws per group for `method = "importance"`, default 1000.
 #' @param ... Ignored.
 #' @return The marginal log-likelihood, `-value / 2`, of class `logLik` with
@@ -467,7 +501,8 @@ predict.em <- function(object, times = NULL, type = c("all", "individual", "popu
 #'   (conditional weighted residuals of the FOCE linearization at the modes:
 #'   per group the residual of the group data against \eqn{f(\eta^*) - G \eta^*},
 #'   whitened by \eqn{G \Omega G^\top + \Sigma}, \eqn{G} the sensitivities in the
-#'   normal random effects; without those equal to IWRES), `"PRES"` or
+#'   normal random effects; without those equal to IWRES; `NA` for a reading
+#'   at or below the limit of quantification), `"PRES"` or
 #'   `"PWRES"` (against the population prediction), `"NPDE"` (normalized
 #'   prediction distribution errors from `nsim` simulated data sets,
 #'   decorrelated per group, readings at or below their limit imputed as in
@@ -505,10 +540,13 @@ residuals.em <- function(object, type = c("IWRES", "IRES", "CWRES", "PRES", "PWR
 }
 
 ## Conditional weighted residuals per group, or per component with several groupings, over the
-## rows of all conditions of the group or component, in the row order of `pr`; rows outside every group get IWRES.
+## rows of all conditions of the group or component, in the row order of `pr`; rows outside every group get IWRES,
+## readings at or below their limit NA.
 .cwres <- function(object, pr) {
   design <- object$design
+  censored <- pr$observed <= .emObsLimits(design)
   out <- pr$IWRES
+  out[censored] <- NA_real_
   if (is.null(design$groupings) && !design$normal$K) return(out)
   pars <- c(object$argument, .etaVector(object))
   Omegas <- if (is.null(design$groupings)) list(object$Omega) else object$Omega
@@ -534,7 +572,9 @@ residuals.em <- function(object, type = c("IWRES", "IRES", "CWRES", "PRES", "PWR
       G[[cn]] <- Gc; rows <- c(rows, r)
     }
     if (!length(rows)) next
-    Gm <- do.call(rbind, G)
+    Gm <- do.call(rbind, G)[!censored[rows], , drop = FALSE]
+    rows <- rows[!censored[rows]]
+    if (!length(rows)) next
     res <- pr$observed[rows] - (pr$IPRED[rows] - drop(Gm %*% pars[eta]))
     C <- Gm %*% Om %*% t(Gm) + diag(pr$sigma[rows]^2, length(rows))
     out[rows] <- backsolve(chol(C), res, transpose = TRUE)
@@ -545,12 +585,12 @@ residuals.em <- function(object, type = c("IWRES", "IRES", "CWRES", "PRES", "PWR
 
 #' Confidence intervals of a mixed-effects fit
 #'
-#' @description `method = "wald"` from the standard errors of [vcov()][vcov.em];
+#' @description `method = "wald"` uses the standard errors of [vcov()][vcov.em];
 #' `method = "profile"` refits with each parameter held at trial values and
-#' finds where -2 log L has risen by the \eqn{\chi^2_1} quantile of `level`
-#' on either side, by bisection from the Wald limits. A side on which the rise
-#' is not reached within 128 times the distance of the Wald limit from the
-#' estimate gives `-Inf` or `Inf`.
+#' determines where -2 log L has increased by the \eqn{\chi^2_1} quantile of
+#' `level` on either side, by bisection from the Wald limits. A side on which this
+#' increase is not reached within 128 times the distance of the Wald limit from
+#' the estimate yields `-Inf` or `Inf`.
 #'
 #' @param object An `em` object, see [em()].
 #' @param parm Parameter names; default all estimated parameters.
@@ -608,7 +648,7 @@ confint.em <- function(object, parm = NULL, level = 0.95, method = c("wald", "pr
 #' Compare nested mixed-effects fits
 #'
 #' @description Likelihood ratio tests of fits ordered by their number of
-#' parameters, each against the one before, with AIC and BIC.
+#' parameters, each against the preceding fit, with AIC and BIC.
 #'
 #' @param object,... `em` objects of nested models on the same data, or
 #'   `alignment` objects.

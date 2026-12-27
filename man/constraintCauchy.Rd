@@ -30,9 +30,8 @@ Soft Cauchy Constraint on Parameters
 \details{
 Computes the Cauchy prior on the \verb{-2 log} scale,
 \deqn{2\log(\pi\sigma) + 2\log(1 + ((p-\mu)/\sigma)^2).}
-The heavy tails make it the tolerant alternative to \link{constraintL2}: a
-parameter far from \code{mu} is pulled far more weakly than a Gaussian would
-pull it.
+Due to the heavy tails, a parameter far from \code{mu} is penalized far more
+weakly than by the Gaussian prior \link{constraintL2}.
 }
 \examples{
 prior <- constraintCauchy(mu = c(k1 = 0), sigma = 2)

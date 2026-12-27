@@ -15,8 +15,7 @@ A data frame with the original columns and \code{condition}.
 }
 \description{
 Adds to each data frame a column \code{condition} with the name of the data
-frame in the list and
-binds them by rows.
+frame in the list and binds the data frames by rows.
 }
 \examples{
 lbind(list(C1 = data.frame(x = 1:2), C2 = data.frame(x = 3)))

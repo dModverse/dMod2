@@ -20,7 +20,7 @@ A named list with \code{trafo}, \code{states}, \code{zero_states}, \code{resting
 }
 \description{
 Coerces \code{trafo} to an \code{eqnvec}, zeroes and removes forcings, removes states
-that are structurally zero at steady state and promotes states with a zero
-right-hand side to parameters; the resting ones among them default to 0.
+that are structurally zero at steady state and converts states with a zero
+right-hand side to parameters; resting states among them default to 0.
 }
 \keyword{internal}

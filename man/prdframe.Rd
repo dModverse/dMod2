@@ -7,7 +7,7 @@
 prdframe(prediction = NULL, deriv = NULL, deriv2 = NULL, parameters = NULL)
 }
 \arguments{
-\item{prediction}{numeric matrix of model predictions. Default \code{NULL} gives
+\item{prediction}{numeric matrix of model predictions. Default \code{NULL} yields
 an empty matrix.}
 
 \item{deriv}{3D numeric array \verb{[time, variable, parameter]} of first-order
@@ -32,7 +32,7 @@ parameters used for the prediction.
 
 Prediction lists (\link{prdlist}) returned by \code{\link[=Xs]{Xs()}}, \code{\link[=Xd]{Xd()}} or \code{\link[=Xf]{Xf()}} consist
 of prediction frames. A custom prediction function (see \code{P2X} in \code{\link[=prdfn]{prdfn()}})
-returns one.
+returns a prediction frame.
 }
 \examples{
 ## Prediction frames of a decay at two rates, without derivatives

@@ -96,11 +96,11 @@ summary.parlist <- function(object, ...) {
 #' each parameter, or with `path = TRUE` the parameter values over the
 #' iterations.
 #'
-#' @param x object of class `parlist` from [mstrust()]. Both plots need the
-#'   starting point `parinit` that [mstrust()] adds to each fit; a list of
-#'   [trust()] results has none.
+#' @param x object of class `parlist` from [mstrust()]. Both plots require the
+#'   starting point `parinit` that [mstrust()] adds to each fit; it is missing
+#'   in a list of [trust()] results.
 #' @param path logical, plot the path of the parameters from the initial
-#'   values to convergence. Default `FALSE`. `path = TRUE` needs fits run with
+#'   values to convergence. Default `FALSE`. `path = TRUE` requires fits run with
 #'   `mstrust(..., blather = TRUE)`.
 #' @param ... not used.
 #' @return A `ggplot` object.
@@ -211,11 +211,10 @@ c.parlist <- function(...) {
 #' @param ... not used.
 #' @return Object of class [parframe]. For a `parlist`, the meta-information
 #' columns are `index`, `value`, `converged` and `iterations`, plus the
-#' termination and evaluation counts and the wall time `elapsed` the fits
-#' report. Fits of [trust()] with several `phases` add one column
+#' termination and evaluation counts and the wall time `elapsed` reported by
+#' the fits. Fits of [trust()] with several `phases` add one column
 #' `iterations.<phase>` per phase, the iterations summed over the runs of that
-#' phase. The
-#' attribute `"run"` of the parlist is kept.
+#' phase. The attribute `"run"` of the parlist is preserved.
 #' @seealso [parframe()], [as.parvec.parframe()], and [parlist()] for an
 #'   example.
 #' @example inst/examples/parlist.R
@@ -418,12 +417,12 @@ plotValues.list <- function(x, ..., tol = 1, showSteps = FALSE, pseudoLog = FALS
     converged +
     unconverged +
     yScale +
-    (if (!is.null(sets)) list(facet_wrap(~set, nrow = 1, scales = "free_x"),
+    (if (!is.null(sets)) list(facet_wrap(~set, nrow = if (length(sets) < 4) 1, scales = "free_x"),
                               scale_x_continuous(breaks = scales::breaks_pretty(n = 3)))) +
     labs(x = "Fit rank", y = if (!is.null(ref) || relative) "Objective value above the best" else "Objective value",
          color = "Iterations", shape = NULL) +
     theme_dMod2() +
-    (if (!is.null(sets)) theme(panel.spacing.x = ggplot2::unit(1, "lines")))
+    (if (!is.null(sets)) theme(aspect.ratio = 1, panel.spacing = ggplot2::unit(1, "lines")))
 
   structure(P, data = pars, jumps = if (is.null(sets)) jumps[[1]] else stats::setNames(jumps, sets))
 }
@@ -573,9 +572,9 @@ is.parframe <- function(x) {
 }
 
 #' @export
-#' @param i row index in any format; missing keeps all rows. Used alone, as in
-#'   `x[j]`, it selects columns, as for a data frame.
-#' @param j column index in any format; missing keeps all columns.
+#' @param i row index in any format; if missing, all rows are selected. As the
+#'   only index, as in `x[j]`, it selects columns, as for a data frame.
+#' @param j column index in any format; if missing, all columns are selected.
 #' @param drop logical. Default `FALSE`. `TRUE` returns a plain data frame or
 #'   vector instead of a `parframe`.
 #' @rdname parframe
@@ -601,17 +600,17 @@ is.parframe <- function(x) {
 
 
 #' @export
-#' @param ... for `subset()`, logical expressions in the columns of `x`; a row
-#'   is kept where all of them are `TRUE`. For `rbind()`, parameter frames with
+#' @param ... for `subset()`, logical expressions in the columns of `x`; the rows
+#'   for which all of them are `TRUE` are selected. For `rbind()`, parameter frames with
 #'   the same columns.
 #' @rdname parframe
 subset.parframe <- function(x, ...) {
   x[.filterRows(x, ...), ]
 }
 
-#' @details `rbind()` keeps the attributes of the first frame. Profiles of one
-#' parameter computed in parts, such as the left and right side, are joined
-#' into one: the repeated optimum is dropped and the points are sorted by
+#' @details `rbind()` preserves the attributes of the first frame. Profiles of one
+#' parameter computed in parts, such as the left and right side, are merged
+#' into one: the repeated optimum is removed and the points are sorted by
 #' `constraint`.
 #' @param deparse.level not used.
 #' @export
@@ -643,9 +642,9 @@ rbind.parframe <- function(..., deparse.level = 1) {
 
 #' Rows of a Parameter Frame with Unique Values
 #'
-#' Keeps one row per distinct objective value.
+#' Selects one row per distinct objective value.
 #' @param x parameter frame
-#' @param incomparables not used. Argument exists for compatibility with S3 generic.
+#' @param incomparables not used, present for compatibility with the S3 generic.
 #' @param tol a value more than `tol` above the lowest value of the current step
 #'   starts a new step, see [plotValues()]. Default 1.
 #' @param ... Not used. Select rows first with [`subset()`][subset.parframe], as in
@@ -964,7 +963,6 @@ print.parfn <- function(x, ...) {
   
   conditions <- attr(x, "conditions")
   parameters <- attr(x, "parameters")
-  mappings <- attr(x, "mappings")
   
   cat("Parameter transformation:\n")
   str(args(x))
@@ -980,7 +978,6 @@ summary.parfn <- function(object, ...) {
   x <- object
   
   conditions <- attr(x, "conditions")
-  parameters <- attr(x, "parameters")
   mappings <- attr(x, "mappings")
   
   cat("Details:\n")
@@ -1020,8 +1017,8 @@ summary.parfn <- function(object, ...) {
 #' Parameter Transformation Function
 #'
 #' Builds a function that transforms one parameter vector into another and
-#' propagates the Jacobian. [P()] calls it internally; use it directly for a
-#' transformation of your own.
+#' propagates the Jacobian. It is called internally by [P()] and can be
+#' called directly for user-defined transformations.
 #' @param p2p transformation for one condition, a function
 #'   `p2p(pars, fixed, deriv, deriv2)` that maps the parameter vector `pars`
 #'   and the fixed values `fixed` to a new parameter vector. With
@@ -1035,9 +1032,9 @@ summary.parfn <- function(object, ...) {
 #'   defined. Default `NULL`, every condition.
 #' @return Object of class `parfn`, a function
 #'   `p(..., fixed, deriv, deriv2, hessian, conditions, env, cores, sweep)`
-#'   that takes the parameter vector `pars` through `...`. The attributes of the function are
-#'   `"mappings"`, the list of `p2p` functions, `"parameters"`, the union of
-#'   their parameters, and `"conditions"`.
+#'   with the parameter vector `pars` passed through `...`. The attributes of
+#'   the function are `"mappings"`, the list of `p2p` functions, `"parameters"`,
+#'   the union of their parameters, and `"conditions"`.
 #' @seealso [+.fn], [P()]
 #' @inheritSection dModfn Calling a dMod function
 #' @example inst/examples/prediction.R
@@ -1076,9 +1073,9 @@ parfn <- function(p2p, parameters = NULL, condition = NULL) {
 #' @return Object of class `parframe`, a data frame with the attributes
 #' `parameters`, `metanames` and `obj.attributes`. `is.parframe()` returns a
 #' logical.
-#' @details Parameter frames can be subsetted either by `[ , ]` or by `subset`. If
-#' `[ , index]` is used, the names of the removed columns will also be removed from
-#' the corresponding attributes, i.e. metanames, obj.attributes and parameters.
+#' @details Parameter frames can be subsetted either by `[ , ]` or by `subset`. With
+#' `[ , index]`, the names of the removed columns are also removed from the
+#' corresponding attributes, i.e. metanames, obj.attributes and parameters.
 #' @examples
 #' pf <- parframe(data.frame(value = c(3, 1, 2), a = c(1, 2, 3), b = c(0, 1, 0)),
 #'                parameters = c("a", "b"), metanames = "value")
@@ -1095,7 +1092,7 @@ parframe <- function(x = NULL, parameters = setdiff(colnames(x), c(metanames, ob
 
 #' Parameter List
 #'
-#' @description A parameter list holds the results of several optimization
+#' @description A parameter list contains the results of several optimization
 #' runs, as returned by [mstrust()]. `c()` concatenates parameter lists.
 #' @param ... for `parlist()`, fit results, one entry each; for `c()`, fit
 #'   results or parameter lists, whose entries are concatenated; for `print()`

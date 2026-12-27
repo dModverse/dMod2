@@ -9,7 +9,7 @@
 \arguments{
 \item{x}{parameter frame}
 
-\item{incomparables}{not used. Argument exists for compatibility with S3 generic.}
+\item{incomparables}{not used, present for compatibility with the S3 generic.}
 
 \item{tol}{a value more than \code{tol} above the lowest value of the current step
 starts a new step, see \code{\link[=plotValues]{plotValues()}}. Default 1.}
@@ -21,7 +21,7 @@ starts a new step, see \code{\link[=plotValues]{plotValues()}}. Default 1.}
 The rows of \code{x} with distinct values, sorted by value.
 }
 \description{
-Keeps one row per distinct objective value.
+Selects one row per distinct objective value.
 }
 \examples{
 \donttest{

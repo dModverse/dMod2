@@ -34,9 +34,9 @@ using namespace Rcpp;
 namespace dmod {
 namespace nlme {
 
-// Whether a trial is accepted: by the ratio of the actual to the predicted decrease, and near the
-// modes, where a Newton step predicts less than 1e-6 of the value, also by a smaller gradient: the
-// solver's error in the value there exceeds what the step gains, the gradient is still measured.
+// Acceptance of a trial: by the ratio of the actual to the predicted decrease, and near the modes, where a
+// Newton step predicts less than 1e-6 of the value, also by a smaller gradient: the solver error of the
+// value there exceeds the predicted decrease, while the gradient is still resolved.
 static bool accept_trial(double rho, bool is_newton, double predicted_red, double val, const std::vector<double>& grad,
                          const std::vector<double>& grad_try) {
   if (rho >= 0.25) return true;
@@ -46,9 +46,10 @@ static bool accept_trial(double rho, bool is_newton, double predicted_red, doubl
   return g1 < g0;
 }
 
-// The modes are found where the Gauss-Newton step H^-1 g, on H and not on the secant model, is below
-// `steptol`, as the volume term is linear in their error; or where a step on the boundary gains less
-// than `mtol` of the value `val`, the region shrunk below the distance to the modes.
+// Convergence criterion of the inner search: the Gauss-Newton step H^-1 g, computed from H and not from
+// the secant model, is below `steptol`, as the volume term is linear in the error of the modes; or the
+// reduction predicted for a step on the boundary is below `mtol` of the value `val`, i.e. the region is
+// smaller than the distance to the modes.
 static bool modes_found(int K, const std::vector<double>& grad, const std::vector<double>& eigvals,
                         const std::vector<double>& eigvecs, double predicted_red, bool is_newton, double steptol,
                         double mtol, double val) {
@@ -67,18 +68,18 @@ static bool modes_found(int K, const std::vector<double>& grad, const std::vecto
 }
 
 
-// Thin wrappers over the Moré-Sorensen subproblem and eigendecomposition in
-// trust_subproblem.h, shared with trust_kernel.cpp and covering the hard case.
-// A Hessian that is not finite stops the evaluation: LAPACK does not return on NaN input.
+// Wrappers of the Moré-Sorensen subproblem and eigendecomposition in trust_subproblem.h, shared with
+// trust_kernel.cpp, including the hard case. A Hessian that is not finite stops the evaluation: LAPACK
+// does not return on NaN input.
 static inline void eigen_sym(double* A, int K, double* vals, double* vecs) {
   for (std::size_t i = 0; i < (std::size_t) K * K; ++i)
     if (!std::isfinite(A[i])) throw std::runtime_error("FOCEI: the Hessian is not finite.");
   dmod::trust_internal::eigen_sym_local(A, K, vals, vecs);
 }
 
-// The inner trust steps on the Gauss-Newton Hessian H plus S, the curvature of the prediction
-// in the etas that Gauss-Newton drops, learned by SR1 from the gradients of accepted steps:
-// (H_new + S) step = g_new - g_old after the update.
+// SR1 update of S, the curvature of the prediction in the etas neglected by the Gauss-Newton Hessian H,
+// from the gradients of accepted steps: after the update (H_new + S) step = g_new - g_old. The inner trust
+// steps use H + S.
 static void secant_update(int K, std::vector<double>& S, const std::vector<double>& step,
                           const std::vector<double>& g_old, const std::vector<double>& g_new,
                           const std::vector<double>& H_new) {
@@ -95,7 +96,7 @@ static void secant_update(int K, std::vector<double>& S, const std::vector<doubl
     for (int r = 0; r < K; ++r) S[r + c * K] += v[r] * v[c] / vs;
 }
 
-// Eigen decomposition of the step model H + S, or of H where H + S is not positive definite.
+// Eigendecomposition of the step model H + S, or of H if H + S is not positive definite.
 static void model_eigen(int K, const std::vector<double>& H, const std::vector<double>& S,
                         std::vector<double>& vals, std::vector<double>& vecs) {
   std::vector<double> B(H);
@@ -146,9 +147,9 @@ struct SubjectFrames {
   bool failed = false;
 };
 
-// Split in two so the lock-step driver can batch the callbacks: this half
-// runs them for the condition blocks of one subject, `eval_one_subject_from`
-// is the pure math.
+// Separate from the evaluation, so that the lock-step driver can batch the callbacks: this function calls
+// them for the condition blocks of one subject, `eval_one_subject_from` performs the computation without
+// callbacks.
 static void predict_one_subject(
     Function& model_cb, Function& err_cb, NumericVector& pars,
     Nullable<NumericVector> fixed, const List& meta_i, const double* eta_block,
@@ -198,7 +199,7 @@ static void accumulate_block(
   IntegerVector t_idx_in_err         = meta_i["t_idx_in_err"];
   IntegerVector o_idx_in_err         = meta_i["o_idx_in_err"];
   IntegerVector o_idx_in_err_deriv   = meta_i["o_idx_in_err_deriv"];
-  // a recorded sigma replaces the error model of the row, NA where the model applies
+  // a recorded sigma replaces the error model of the row; NA selects the error model
   const bool have_sigma_data = meta_i.containsElementNamed("sigma_data");
   NumericVector sigma_data = have_sigma_data ? as<NumericVector>(meta_i["sigma_data"]) : NumericVector(0);
 
@@ -208,8 +209,8 @@ static void accumulate_block(
   IntegerVector deriv_dim  = deriv_attr.attr("dim");
   const int Dp0 = deriv_dim[0];  // model deriv: time
   const int Dp1 = deriv_dim[1];  // model deriv: observable
-  // eta columns by name: the parameter axis depends on `fixed` and on the call; an eta
-  // without a column enters only the error model
+  // eta columns by name: the parameter axis depends on `fixed` and on the call; an eta without a column
+  // only affects the error model
   std::vector<int> eta_col(K, -1);
   {
     const CharacterVector dpn = deriv_par_names(deriv_attr);
@@ -230,7 +231,7 @@ static void accumulate_block(
     De0 = dim_e[0];  // err deriv: time
     De1 = dim_e[1];  // err deriv: observable
   }
-  // an eta without a column in the err deriv does not enter sigma
+  // sigma does not depend on an eta without a column in the err deriv
   std::vector<int> eta_col_err(K, -1);
   if (have_err_deriv) {
     const CharacterVector epn = deriv_par_names(err_deriv_attr);
@@ -239,8 +240,8 @@ static void accumulate_block(
         if (as<std::string>(epn[j]) == as<std::string>(eta_names[k])) { eta_col_err[k] = j; break; }
   }
 
-  // Per-row predictions, sigmas and Jacobian rows in packed row-major buffers
-  // of stride K, the layout the shared residual kernel reads.
+  // Per-row predictions, sigmas and Jacobian rows in packed row-major buffers of stride K, the layout
+  // required by the shared residual kernel.
   std::vector<double> pred_row(T);
   std::vector<double> sigma_row(T);
   std::vector<double> y_row(T);
@@ -284,8 +285,9 @@ static void accumulate_block(
     }
   }
 
-  // Shared residual kernel, Gauss-Newton in eta: the rows above the limit, then the
-  // censored rows (M3), which the meta orders last. The plain sum of squares of these rows is not reported.
+  // Shared residual kernel, Gauss-Newton in eta: the rows above the limit, then the censored rows (M3),
+  // which are last in the order of the meta table. The unweighted sum of squares of these rows is not
+  // reported.
   const int n_aloq = meta_i.containsElementNamed("n_aloq") ? as<int>(meta_i["n_aloq"]) : T;
   double chi2_unused = 0.0;
   dmod::AccumOpts opts;
@@ -385,7 +387,7 @@ static EvalResult eval_one_subject(
 }
 
 
-// The local model from the state the search ends in, before the normal block is factored.
+// The local model from the final state of the search, before the normal block is factored.
 static LocalModel end_state(int K, const std::vector<double>& eta, const std::vector<double>& grad,
                             const std::vector<double>& hess, const std::vector<double>& eigvals,
                             const std::vector<double>& eigvecs, double value, int iterations, bool converged) {
@@ -403,7 +405,7 @@ static LocalModel end_state(int K, const std::vector<double>& eta, const std::ve
 }
 
 
-// Inner trust for one subject on eval_one_subject; writes the final eta into `pars`.
+// Inner trust-region search for one subject by eval_one_subject; writes the final eta into `pars`.
 static LocalModel inner_trust_one_subject(
     Function& model_cb,
     Function& err_cb,
@@ -449,7 +451,7 @@ static LocalModel inner_trust_one_subject(
     EvalResult ft = eval_one_subject(
         model_cb, err_cb, pars, fixed, meta_i,
         eta_try.data(), Omega_inv, Omega_log_det);
-    // a trial whose value or derivatives are not finite is rejected like one that does not decrease
+    // a trial whose value or derivatives are not finite is rejected like a trial without a decrease
     if (!all_finite(ft)) {
       r = shrunk_radius(r, p_step.data(), K);
       std::fill(S.begin(), S.end(), 0.0);
@@ -484,18 +486,18 @@ static LocalModel inner_trust_one_subject(
     model_eigen(K, hess, S, mvals, mvecs);
   }
 
-  // Final eta into pars for the joint call at the modes.
+  // Final eta in pars for the joint call at the modes.
   IntegerVector eta_idx_in_pars = meta_i["eta_idx_in_pars"];
   for (int k = 0; k < K; ++k) {
     pars[eta_idx_in_pars[k] - 1] = eta_curr[k];
   }
 
-  // a loop that reaches iterlim leaves iter one past it
+  // after a loop that reaches iterlim, iter exceeds iterlim by one
   return end_state(K, eta_curr, grad, hess, eigvals, eigvecs, val_curr, std::min(iter, iterlim), converged);
 }
-// Lock-step inner trust: every active subject takes one step per round and the
-// round's predictions go out as one batched callback. Subjects are independent,
-// so this is exact; converged ones drop out.
+// Lock-step inner trust-region search: every active subject takes one step per round, and the predictions
+// of a round are evaluated in one batched callback. The subjects are independent, so the results equal
+// those of separate searches; converged subjects become inactive.
 static std::vector<LocalModel> inner_trust_lockstep(
     Function& predict_cb, NumericVector& pars_full, NumericMatrix& eta_warmstart,
     List& subject_meta_fast, const std::vector<std::vector<int>>& coords,
@@ -512,8 +514,8 @@ static std::vector<LocalModel> inner_trust_lockstep(
   };
   std::vector<LS> st(N);
 
-  // One batched callback for the condition blocks of a set of subjects at given
-  // etas; the frames come back per subject.
+  // One batched callback for the condition blocks of a set of subjects at given etas; the frames are
+  // returned per subject.
   auto run_round = [&](const std::vector<int>& idx,
                        const std::vector<const double*>& etas) {
     const int M = static_cast<int>(idx.size());
@@ -613,8 +615,8 @@ static std::vector<LocalModel> inner_trust_lockstep(
     for (size_t j = 0; j < idx.size(); ++j) {
       const int i = idx[j];
       const int K = st[i].K;
-      // a trial where the prediction fails, or whose value or derivatives are not finite, is
-      // rejected like one that does not decrease
+      // a trial with a failed prediction, or with a value or derivatives that are not finite, is rejected
+      // like a trial without a decrease
       auto reject = [&]() {
         st[i].r = shrunk_radius(st[i].r, st[i].p_step.data(), K);
         std::fill(st[i].S.begin(), st[i].S.end(), 0.0);
@@ -698,8 +700,8 @@ void eliminate_normal(int n, const LocalModel& m, const double* C, double* T, do
   }
 }
 
-// The normal block of `m` on the coordinates `isN`: the floored inverse and log-determinant, and
-// with other coordinates S and r on them.
+// Factors the normal block of `m` on the coordinates `isN`: the floored inverse and log-determinant, and,
+// if other coordinates exist, S and r on them.
 static void factor_normal(LocalModel& m, const std::vector<bool>& isN, double eflr) {
   const int K = m.K;
   m.normal.clear();
@@ -808,7 +810,7 @@ Groups evaluate_groups(const GroupProblem& prob, NumericVector& pars, const Nume
                                       prob.Omega_log_det, prob.fixed, N, c.rinit, c.rmax, c.iterlim,
                                       c.steptol, c.mtol);
   } else {
-    // the etas of the other groups stay at their warm start: a working copy per group
+    // a working copy per group, in which the etas of the other groups remain at their warm start
     std::vector<double> base_pars(pars.begin(), pars.end());
     out.models.resize(N);
     for (int i = 0; i < N; ++i) {
@@ -947,8 +949,8 @@ List groups_list(const Groups& groups, const List& meta) {
 }  // namespace dmod
 
 
-// The group kernel with Laplace on the normal block for all groups at the start `eta_warmstart`;
-// control$normal (1-based) names the normal coordinates where not all are. The modes are written
+// The group kernel with Laplace on the normal block for all groups, started at `eta_warmstart`;
+// control$normal (1-based) specifies the normal coordinates if these are a subset. The modes are written
 // into `pars_full`.
 // [[Rcpp::export]]
 List nlme_group_kernel(Function model_cb, Function err_cb, NumericVector pars_full, NumericMatrix eta_warmstart,

@@ -19,7 +19,7 @@ plotData(as.datalist(badata))
 }
 \seealso{
 The example project
-\href{https://dmodverse.github.io/dMod2/articles/bileAcidTransport.html}{Bile acid transport}
+\href{https://github.com/dModverse/dMod2/tree/master/examples/bileAcidTransport}{Bile acid transport}
 builds and fits the model.
 }
 \keyword{data}

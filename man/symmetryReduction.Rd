@@ -25,11 +25,11 @@ symmetryReduction(
 \arguments{
 \item{object}{A \code{symmetrydetection} result from \code{\link[=symmetryDetection]{symmetryDetection()}}.}
 
-\item{fixed}{Coordinates with known values; scalings they remove are dropped.
+\item{fixed}{Coordinates with known values; scalings removed by them are dropped.
 \code{NULL} (default) uses the gauge of \code{object}.}
 
 \item{positive}{Coordinates known to be positive: \code{TRUE} (all), \code{FALSE} (none) or a
-character vector. \code{NULL} (default) takes the declaration of the detection in \code{object}.}
+character vector. \code{NULL} (default) uses the declaration of the detection in \code{object}.}
 
 \item{dPoly}{Degree bound of polynomial and rational invariants. Defaults
 to 3.}
@@ -45,29 +45,30 @@ Defaults to 2.}
 \item{reportZeroCompatibility}{Logical. Report which coordinates each block can
 drive to 0. Defaults to \code{FALSE}.}
 
-\item{alternatives}{Logical. Also return the charts of the other valid pins
+\item{alternatives}{Logical. Also return the reparametrizations of the other valid pins
 in \verb{$alternatives}. Defaults to \code{FALSE}.}
 
-\item{allowOpen}{Logical. Reduce the directions with a closed form and leave those
-of level \code{"open"} in place with a warning; \code{FALSE} makes such a direction an error. A
-direction of level \code{"verified"}, and a section claim left unproven, give a warning.
+\item{allowOpen}{Logical. Reduce the directions with a closed form and retain those
+of level \code{"open"} with a warning; with \code{FALSE} such a direction is an error. A
+direction of level \code{"verified"} and an unproven section claim cause a warning.
 Defaults to \code{TRUE}.}
 
 \item{allowChecked}{Logical. Reduce also on a direction of level \code{"checked"}, which
-holds at random points but has no proof, and on a result whose saturation check
-failed, with a warning; \code{FALSE} makes either an error. Defaults to \code{TRUE}.}
+is confirmed at random points but not proven, and on a result whose saturation check
+failed, with a warning; with \code{FALSE} either is an error. Defaults to \code{TRUE}.}
 
-\item{check}{Logical. Run the detection again on the model with the trafo applied
-and record in \code{checks$loop} whether exactly the remaining directions are left.
-Defaults to \code{TRUE}; large models may turn it off.}
+\item{check}{Logical. Repeat the detection on the model with the trafo applied
+and record in \code{checks$loop} whether exactly the remaining directions are detected.
+Defaults to \code{TRUE}; \code{FALSE} reduces the computation time for large models.}
 
-\item{workCap}{Number of candidate sections the search of one block may try;
-reaching it is an entry in \code{limits}. Defaults to 4000.}
+\item{workCap}{Maximum number of candidate sections in the search of one block;
+reaching it is recorded in \code{limits}. Defaults to 4000.}
 
 \item{branch}{With a discrete symmetry of \code{symmetryDetection(mode = "global")}: the side of
-the fixed set of the symmetry as an inequality, e.g. \code{"k01 > k12"}, whose chart becomes the trafo: free values
-in the positive orthant map one to one onto that side, chained with the section. Without it
-every branch is in \verb{$alternatives}; \verb{$discrete$branches} lists them with \code{injective}, \code{reach},
+the fixed set of the symmetry as an inequality, e.g. \code{"k01 > k12"},
+whose reparametrization becomes the trafo: free values in the positive orthant
+map one to one onto that side, chained with the section. Without it every branch
+is in \verb{$alternatives}; \verb{$discrete$branches} lists them with \code{injective}, \code{reach},
 \code{unproven} and the \code{boundary}. Defaults to \code{NULL}.}
 
 \item{...}{Not used.}
@@ -76,25 +77,26 @@ every branch is in \verb{$alternatives}; \verb{$discrete$branches} lists them wi
 An object of class \code{symmetryreduction}:
 \describe{
 \item{\code{blocks}}{one entry per set of coupled directions, with
-\code{invariants}, \code{section}, \code{newParameters} (the invariant each \verb{q_<k>}
-holds), \code{solvedDomain}, \code{coverage} and \code{status} (\code{"fixed"},
+\code{kind} (that of the directions, \code{"curved"} where they differ), \code{choices} (the
+sets of coordinates that can be pinned in a scaling block), \code{invariants},
+\code{section}, \code{newParameters} (the invariant represented by each \verb{q_<k>}), \code{solvedDomain}, \code{coverage} and \code{status} (\code{"fixed"},
 \code{"reduced"}, \code{"invariant_only"} or \code{"unresolved"}), \code{level},
 \code{generatorLevel} (the lowest level of the directions in the block), \code{unproven} (the claims
 of the section that are not proven) and, for a curved block, \code{count}
 (\code{"exact"} or \code{"upper bound"}), \code{injective} and \code{reach}. A section on a face
-(\code{face}) holds \code{faceWhy}, why the model is not shown continuous up to the face
-(\code{NULL} when it is), and \code{faceLevel}, \code{"checked"} when the resting state under
+(\code{face}) contains \code{faceWhy}, the reason why continuity of the model up to the face is not
+established (\code{NULL} if it is), and \code{faceLevel}, \code{"checked"} when the resting state under
 \code{equilibrate} is checked at random points only.}
-\item{\code{level}}{how far the reduction is established, the lowest over the
+\item{\code{level}}{the degree of certainty of the reduction, the lowest over the
 reduced blocks: \code{"exact"}, \code{"verified"} or \code{"checked"} (a direction rests on a
 closed form verified with an error bound, or checked without one, or a face on a
-checked resting state) or \code{"open"} (a claim of a section is not proven, named
+checked resting state) or \code{"open"} (a claim of a section is not proven, listed
 under \code{unproven}).}
-\item{\code{assumptions}}{what the reduction assumes: \code{domain} (the declared positive
+\item{\code{assumptions}}{the assumptions of the reduction: \code{domain} (the declared positive
 coordinates) and \code{starts} (the sides of switches declared at the start), with
 \code{errorBound}, the probability that a verified closed form is wrong.}
-\item{\code{limits}}{the work caps that stopped a section or invariant search.}
-\item{\code{checks}}{\code{pins} and \code{invariants}, whether every pin holds under the trafo
+\item{\code{limits}}{the work caps that terminated a section or invariant search.}
+\item{\code{checks}}{\code{pins} and \code{invariants}, whether every pin is satisfied under the trafo
 and every invariant of a block maps to the matching new parameter over Q, \code{failed},
 and with \code{check = TRUE} \code{loop}: the \code{directions} the reduced model has, the
 number \code{expected}, \code{rank}, \code{dim} and \code{rankStatus}, and \code{ok}.}
@@ -102,37 +104,36 @@ number \code{expected}, \code{rank}, \code{dim} and \code{rankStatus}, and \code
 coordinates that can vanish together and the \code{condition} for it.}
 \item{\code{trafo}}{an \link{eqnvec} over all coordinates for \code{\link[=P]{P()}} or
 \code{symmetryDetection(trafo = )}; \code{NULL} if nothing was reduced.}
-\item{\code{family}}{the valid gauges of each reduced block.}
 \item{\code{removed}, \code{remaining}}{labels of the directions.}
-\item{\code{dependent}}{labels of directions that depend on the others and need
+\item{\code{dependent}}{labels of directions that depend on the others and require
 no reduction.}
-\item{\code{partial}}{labels of removed directions whose chart covers only part of
+\item{\code{partial}}{labels of removed directions whose reparametrization covers only part of
 the positive orthant.}
-\item{\code{alternatives}}{the other charts, each with \code{trafo}, \code{removed},
+\item{\code{alternatives}}{the other reparametrizations, each with \code{trafo}, \code{removed},
 \code{remaining}, \code{rational} and \code{pins}.}
 \item{\code{discrete}}{with discrete symmetries in \code{object} (see
 \code{\link[=discreteSymmetries]{discreteSymmetries()}}): the \code{symmetries} that can map a point of the domain
-into it, the \code{fundamentalDomain}, inequalities that keep one point of each of
-their orbits, and the \code{coordinates} they are stated in, the reduced model's for
-a model with directions.}
+into it, the \code{fundamentalDomain}, inequalities that select one point of each
+of their orbits, and the \code{coordinates} of these inequalities, those of the reduced
+model for a model with directions.}
 \item{\code{coordinates}, \code{fixed}, \code{settings}, \code{call}}{provenance.}
 }
-\code{print()} shows the verdict, the trafo, the new parameters and the sections,
-\code{summary()} also one line per block. Both take \code{width}, \code{summary()} also
-\code{verbose} and \code{detailed}, which explains each section.
+\code{print()} displays the result, the trafo, the new parameters and the sections,
+\code{summary()} also one line per block. Both accept \code{width}, \code{summary()} also
+\code{verbose} and \code{detailed}, which adds an explanation of each section.
 }
 \description{
-Turns the non-identifiable directions of a \code{\link[=symmetryDetection]{symmetryDetection()}} result into a
-parameter transformation that removes them. A scaling fixes one coordinate to 1.
-A general direction is replaced by the invariants of that direction, held by new parameters
-\verb{q_<k>}, searched up to the degree bounds \code{dPoly}, \code{dDarboux} and \code{dExp}. The
-computation runs in the Python package \code{symident}.
+Computes a parameter transformation that removes the non-identifiable directions of a
+\code{\link[=symmetryDetection]{symmetryDetection()}} result. For a scaling, one coordinate is fixed to 1.
+A general direction is replaced by the invariants of that direction, represented by new
+parameters \verb{q_<k>} and determined up to the degree bounds \code{dPoly}, \code{dDarboux} and \code{dExp}. The
+computation is performed by the Python package \code{symident}.
 }
 \details{
-A chart is returned only if it is valid on the domain declared by
+A reparametrization is returned only if it is valid on the domain declared by
 \code{positive}. A \verb{q_<k>} that takes both signs is marked \verb{[real-valued]} and is
-estimated on a linear scale; a chart valid only for positive values of the \verb{q_<k>} has
-\code{coverage = "partial"}. \code{print()} lists the invariant behind each \verb{q_<k>}.
+estimated on a linear scale; a reparametrization valid only for positive values of the
+\verb{q_<k>} has \code{coverage = "partial"}. \code{print()} lists the invariant represented by each \verb{q_<k>}.
 }
 \examples{
 \dontshow{if (requireNamespace("reticulate", quietly = TRUE) && reticulate::py_module_available("symident")) withAutoprint(\{ # examplesIf}

@@ -9,15 +9,15 @@ Xd(data, condition = NULL)
 \arguments{
 \item{data}{\code{data.frame} with columns \code{name} (the state) and \code{time}, one
 row per grid point. The row names are the parameter names. An optional
-column \code{value} holds start values, kept as attribute \code{pouter} of the
+column \code{value} contains start values, stored as attribute \code{pouter} of the
 mapping.}
 
 \item{condition}{\code{NULL} for a prediction valid in every condition, or the
-name of the condition it belongs to.}
+name of the condition.}
 }
 \value{
 A \link{prdfn}, called as \code{x(times, pars, ...)}, see section Calling a
-dMod function. Outside the grid a state holds the value of the first or
+dMod function. Outside the grid a state has the value of the first or
 the last point. Second-order derivatives are not available.
 }
 \description{
@@ -39,8 +39,8 @@ returning a \link{prdlist};
 
 \code{pars} is a named numeric vector. If it has a \code{deriv} attribute, as the
 output of a parameter transformation does, the derivatives are taken with
-respect to the parameters behind it. A composition is called according to
-the resulting class:
+respect to the parameters of that attribute. A composition is called
+according to the resulting class:
 \code{g * x * p} is a prediction function, \code{(g * x * p)(times, pars)}.
 
 The other arguments are named:
@@ -58,9 +58,9 @@ Every function of the chain has to be built with
 \item \code{sweep}: objective functions only. \code{"forward"} (default) propagates the
 sensitivities through the chain; \code{"reverse"} computes the gradient in one
 backward pass, whose cost does not grow with the number of parameters.
-\code{"reverse"} needs every function of the chain built with
+\code{"reverse"} requires every function of the chain to be built with
 \code{derivMode = "reverse"}, and with \code{"forward-reverse"} for \code{deriv2 = TRUE}.
-\item \code{conditions}: character vector, the conditions to evaluate. Default all
+\item \code{conditions}: character vector, the conditions to evaluate. Default: all
 conditions of the function.
 \item \code{env}: environment for intermediate results. Default \code{NULL}, a new one.
 An objective function stores the prediction there as \code{prediction} and
@@ -70,8 +70,8 @@ Default \code{getOption("dMod2.cores", 1L)}.
 }
 
 Prediction, observation and parameter functions accept \code{hessian} and
-\code{sweep} and ignore them. With \code{deriv = TRUE} an objective function returns
-this Hessian:
+\code{sweep} without effect. With \code{deriv = TRUE}, the Hessian returned by an
+objective function is:
 
 \tabular{llll}{
 \code{sweep} \tab \code{hessian} \tab \code{deriv2 = FALSE} \tab \code{deriv2 = TRUE} \cr
@@ -84,18 +84,18 @@ this Hessian:
 
 \code{hessian = "sparse"} returns the Gauss-Newton Hessian of the forward sweep
 as a sparse \code{Matrix}, assembled from the blocks of the conditions; \code{\link[=trust]{trust()}}
-factorizes it where the argument \code{sparse} takes the sparse path, and \code{\link[=vcov.objlist]{vcov()}}
+factorizes it where the argument \code{sparse} selects the sparse path, and \code{\link[=vcov.objlist]{vcov()}}
 solves it for the columns of \code{which}.
 
 \code{hessian = "expected"} returns, in place of the Gauss-Newton Hessian of the
 forward sweep, the expected (Fisher) information of the likelihood:
 \code{2 / sigma^2} in the prediction and \code{4 / sigma^2} in sigma per data point,
 positive semidefinite also where an error model depends on the parameters.
-The Gauss-Newton Hessian keeps the exact curvature of the loss in the
-prediction and sigma, which is indefinite there and shows the optimizer a
-saddle.
+The Gauss-Newton Hessian contains the exact curvature of the loss in the
+prediction and sigma, which is indefinite in this case and exposes saddle
+points to the optimizer.
 
-With \code{deriv = FALSE} it returns the value alone.
+With \code{deriv = FALSE}, an objective function returns the value only.
 }
 
 \examples{

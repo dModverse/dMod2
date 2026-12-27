@@ -293,6 +293,18 @@ test_that(".petab_strip_param_scale compensates the chain rule per-occurrence", 
   # Pure numeric literal passes through
   expect_equal(
     dMod2:::.petab_strip_param_scale("0", c()), "0")
+  # log10 and log parameters in one expression; a wrap of the other base is no clean wrap
+  sc <- c(A = "log10", B = "log", C = "lin")
+  expect_equal(
+    dMod2:::.petab_strip_param_scale("exp10(A) * exp(B) + 10^((A))/B + 10^(B) - exp(A)", sc),
+    "A * B + A/log(B) + 10^(log(B)) - exp(log10(A))")
+  expect_equal(
+    dMod2:::.petab_strip_param_scale("(10^(A) + C)/(exp((B)) * A^2)", sc),
+    "(A + C)/(B * log10(A)^2)")
+  # per condition, equal right-hand sides give equal results
+  eqs <- list(c1 = c(x = "10^(A)*B", y = "exp(B)"), c2 = c(x = "10^(A)*B", y = "2"))
+  expect_equal(dMod2:::.petab_strip_trafo(eqs, sc),
+               list(c1 = c(x = "A * log(B)", y = "B"), c2 = c(x = "A * log(B)", y = "2")))
 })
 
 
@@ -466,6 +478,142 @@ test_that("native exportPEtab roundtrips per-condition k override (2-cond)", {
 
   unlink("rt2_*"); unlink("*.c"); unlink("*.cpp")
   unlink("*.o"); unlink("*.so")
+})
+
+
+test_that("exportPEtab writes compartment volumes that the trafo sets per condition", {
+
+  withr::local_dir(tempdir())
+  if (!.libsbml_works()) skip("libsbml virtualenv not available")
+
+  d <- data.frame(name = "Bobs", time = c(1, 2, 5), value = c(0.1, 0.2, 0.3), sigma = 0.1)
+  data <- datalist(c1 = d, c2 = d)
+  pp <- c(k0 = -2, k1 = -1, k2 = -0.5, s = 0, A0 = 0)
+  # Volumes as own symbols and as the compartment ids, the latter written as compartment columns.
+  for (v in list(c(cyt = "Vcyt", nuc = "Vnuc"), c(cyt = "cyt", nuc = "nuc"))) {
+    f <- addReaction(eqnlist(), "A", "", "k0 * A", compartment = "cyt") |>
+      addReaction("A", "B", "k1 * A", compartment = "nuc", rateCompartment = "cyt") |>
+      addReaction("B", "A", "k2 * B", rateCompartment = "nuc")
+    f <- do.call(setCompartmentVolume, c(list(f), as.list(v)))
+    base <- c(k0 = "10^k0", k1 = "10^k1", k2 = "10^k2", s = "10^s", A = "10^A0", B = "0")
+    tr <- list(c1 = eqnvec(c(base, setNames(c("0.4", "0.275"), v))),
+               c2 = eqnvec(c(base, setNames(c("11.56", "2.15"), v))))
+    tag <- v[["cyt"]]
+    p <- P(tr, modelname = paste0("cvol_p_", tag), compile = FALSE)
+    x <- Xs(odemodel(f, modelname = paste0("cvol_x_", tag), backend = "deSolve", compile = FALSE))
+    g <- Y(c(Bobs = "s * B"), f, modelname = paste0("cvol_g_", tag), compile = FALSE)
+    compile(g, x, p, output = paste0("cvol_", tag), cores = test_cores())
+    direct <- normL2(data, g * x * p)(pp, deriv = FALSE)$value
+    yml <- exportPEtab(data, f, c(Bobs = "s * B"), p, pp, parameterScale = "log10",
+                       dir = file.path(tempdir(), paste0("petab_cvol_", tag)),
+                       formatVersion = "1", overwrite = TRUE)
+    q <- importPEtab(yml, backend = "deSolve", modelname = paste0("cvol_imp_", tag),
+                     cores = test_cores())
+    expect_equal(q$obj(q$bestfit[names(pp)], deriv = FALSE)$value, direct, tolerance = 1e-6)
+  }
+
+  unlink("cvol_*"); unlink("*.c"); unlink("*.cpp"); unlink("*.o"); unlink("*.so")
+})
+
+
+test_that("exportPEtab writes priors to the parameter table", {
+
+  withr::local_dir(tempdir())
+  if (!.libsbml_works()) skip("libsbml virtualenv not available")
+
+  f <- addReaction(eqnlist(), "", "A", "k") |> addReaction("A", "", "d*A")
+  p <- P(list(c1 = eqnvec(A = "0", k = "10^k", d = "d")), modelname = "prexp_p", compile = FALSE)
+  data <- datalist(c1 = data.frame(name = "y", time = 1:3, value = 1, sigma = 0.1))
+  pars <- c(k = -0.5, d = 0.8)
+  export <- function(priors, tag) {
+    # Bounds wide enough that the truncation of the priors does not show.
+    yml <- exportPEtab(data, f, c(y = "A"), p, pars, priors = priors,
+                       lower = c(k = -30, d = -100), upper = c(k = 30, d = 100),
+                       parameterScale = c(k = "log10", d = "lin"),
+                       dir = file.path(tempdir(), paste0("petab_prexp_", tag)),
+                       formatVersion = "1", overwrite = TRUE)
+    importPEtab(yml, backend = "deSolve", modelname = paste0("prexp_", tag), cores = test_cores())
+  }
+  pr <- data.frame(parameterId = c("k", "d"), distribution = c("parameterScaleNormal", "laplace"),
+                   parameters = c("0;2", "1;0.5"))
+  with_prior <- export(pr, "a")
+  without    <- export(NULL, "b")
+  diff <- with_prior$obj(pars, deriv = FALSE)$value - without$obj(pars, deriv = FALSE)$value
+  expect_equal(diff, -2 * (dnorm(-0.5, 0, 2, log = TRUE) + log(1 / (2 * 0.5)) - abs(0.8 - 1) / 0.5),
+               tolerance = 1e-8)
+
+  unlink("prexp_*"); unlink("*.c"); unlink("*.cpp"); unlink("*.o"); unlink("*.so")
+})
+
+
+test_that("a preequilibration condition may set a model parameter to an estimated parameter", {
+
+  withr::local_dir(tempdir())
+  if (!.libsbml_works()) skip("libsbml virtualenv not available")
+
+  f <- addReaction(eqnlist(), "", "A", "k*u") |> addReaction("A", "", "d*A")
+  tr <- list(c1 = eqnvec(A = "0", k = "exp(k)",  d = "exp(d)", u = "1"),
+             c2 = eqnvec(A = "0", k = "exp(k2)", d = "exp(d)", u = "2"))
+  p <- P(tr, modelname = "peqpar_p", compile = FALSE)
+  data <- datalist(c1 = data.frame(name = "y", time = 1:3, value = 1, sigma = 0.1),
+                   c2 = data.frame(name = "y", time = 1:3, value = 2, sigma = 0.1))
+  yml <- exportPEtab(data, f, c(y = "A"), p, c(k = 0.3, d = 0, k2 = 0.5),
+                     dir = file.path(tempdir(), "petab_peqpar"), formatVersion = "1",
+                     overwrite = TRUE)
+  files <- yaml::read_yaml(yml)$problems[[1]]
+  cf <- file.path(dirname(yml), files$condition_files[[1]])
+  mf <- file.path(dirname(yml), files$measurement_files[[1]])
+  ct <- read.delim(cf, colClasses = "character")
+  m  <- read.delim(mf, colClasses = "character")
+  m$preequilibrationConditionId <- paste0("pre_", m$simulationConditionId)
+  write.table(m, mf, sep = "\t", quote = FALSE, row.names = FALSE)
+
+  # The same preequilibration once by parameter id, once by the linear value at the point.
+  value_at <- function(pre_k, name) {
+    pre <- ct; pre$conditionId <- paste0("pre_", ct$conditionId); pre$u <- "1"; pre$k <- pre_k
+    write.table(rbind(ct, pre), cf, sep = "\t", quote = FALSE, row.names = FALSE)
+    q <- importPEtab(yml, backend = "deSolve", modelname = name,
+                     cores = test_cores())
+    q$obj(q$bestfit, deriv = FALSE)$value
+  }
+  by_id    <- value_at(ct$k, "peqpar_id")
+  by_value <- value_at(as.character(exp(c(0.3, 0.5))), "peqpar_value")
+  expect_equal(by_id, by_value, tolerance = 1e-6)
+
+  unlink("peqpar_*"); unlink("*.c"); unlink("*.cpp"); unlink("*.o"); unlink("*.so")
+})
+
+
+test_that("a parameter declared under a placeholder name stays a parameter", {
+
+  withr::local_dir(tempdir())
+  if (!.libsbml_works()) skip("libsbml virtualenv not available")
+
+  f <- addReaction(eqnlist(), "", "A", "k") |> addReaction("A", "", "d*A")
+  p <- P(list(c1 = eqnvec(A = "0", k = "exp(k)", d = "exp(d)")), modelname = "phname_p",
+         compile = FALSE)
+  data <- datalist(c1 = data.frame(name = "y", time = 1:3, value = 1, sigma = 0.1))
+  yml <- exportPEtab(data, f, c(y = "A"), p, c(k = 0, d = 0),
+                     dir = file.path(tempdir(), "petab_phname"), formatVersion = "1",
+                     overwrite = TRUE)
+  q <- importPEtab(yml, backend = "deSolve", modelname = "phname_a", cores = test_cores())
+  by_row <- q$obj(q$bestfit, deriv = FALSE)$value
+
+  # The noise placeholder becomes a declared parameter at the value the rows gave.
+  files <- yaml::read_yaml(yml)$problems[[1]]
+  mf <- file.path(dirname(yml), files$measurement_files[[1]])
+  pf <- file.path(dirname(yml), yaml::read_yaml(yml)$parameter_file)
+  m <- read.delim(mf); m$noiseParameters <- NULL
+  write.table(m, mf, sep = "\t", quote = FALSE, row.names = FALSE)
+  pt <- read.delim(pf)
+  pt <- rbind(pt, data.frame(parameterId = "noiseParameter1_y", parameterScale = "lin",
+                             lowerBound = 1e-3, upperBound = 10, nominalValue = 0.1, estimate = 1))
+  write.table(pt, pf, sep = "\t", quote = FALSE, row.names = FALSE)
+  q <- importPEtab(yml, backend = "deSolve", modelname = "phname_b", cores = test_cores())
+  by_par <- q$obj(q$bestfit, deriv = FALSE)$value
+  expect_equal(by_par, by_row, tolerance = 1e-8)
+
+  unlink("phname_*"); unlink("*.c"); unlink("*.cpp"); unlink("*.o"); unlink("*.so")
 })
 
 
@@ -910,6 +1058,70 @@ test_that("importSbml takes the initial assignment of a constant parameter", {
 })
 
 
+test_that("importSbml splits a net kinetic law into two reactions and keeps a switch in one", {
+
+  if (!.libsbml_works()) skip("libsbml virtualenv not available")
+  withr::local_dir(tempdir())
+  f <- tempfile(fileext = ".xml")
+  writeLines(c(
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<sbml xmlns="http://www.sbml.org/sbml/level3/version2/core" level="3" version="2">',
+    '<model id="net"><listOfCompartments>',
+    '<compartment id="cyt" size="2" constant="true" spatialDimensions="3"/>',
+    '<compartment id="nuc" size="0.5" constant="true" spatialDimensions="3"/></listOfCompartments>',
+    '<listOfSpecies>',
+    '<species id="A" compartment="cyt" initialConcentration="1" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>',
+    '<species id="B" compartment="nuc" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/></listOfSpecies>',
+    '<listOfParameters><parameter id="kf" value="3" constant="true"/>',
+    '<parameter id="kr" value="5" constant="true"/><parameter id="ks" value="2" constant="true"/>',
+    '<parameter id="b" value="0" constant="true"/></listOfParameters>',
+    '<listOfReactions><reaction id="r1" reversible="true"><listOfReactants>',
+    '<speciesReference species="A" stoichiometry="1" constant="true"/></listOfReactants>',
+    '<listOfProducts><speciesReference species="B" stoichiometry="1" constant="true"/></listOfProducts>',
+    '<kineticLaw><math xmlns="http://www.w3.org/1998/Math/MathML"><apply><times/><ci> cyt </ci>',
+    '<apply><minus/><apply><times/><ci> kf </ci><ci> A </ci></apply>',
+    '<apply><times/><ci> kr </ci><ci> B </ci></apply></apply></apply></math></kineticLaw>',
+    '</reaction><reaction id="r2" reversible="false"><listOfProducts>',
+    '<speciesReference species="A" stoichiometry="1" constant="true"/></listOfProducts>',
+    '<kineticLaw><math xmlns="http://www.w3.org/1998/Math/MathML"><apply><times/><ci> cyt </ci><ci> ks </ci>',
+    '<apply><minus/><cn> 1 </cn><ci> b </ci></apply></apply></math></kineticLaw>',
+    '</reaction></listOfReactions></model></sbml>'), f)
+  m <- importSbml(f)
+  expect_equal(nrow(m$reactions$smatrix), 3L)
+  rhs <- as.eqnvec(m$reactions)
+  vals <- list(A = 0.7, B = 0.3, kf = 3, kr = 5, ks = 2, b = 0.25, cyt = 2, nuc = 0.5)
+  at <- function(e) eval(parse(text = e), vals)
+  expect_equal(at(rhs[["A"]]), -(3 * 0.7 - 5 * 0.3) + 2 * (1 - 0.25))
+  expect_equal(at(rhs[["B"]]), 2 / 0.5 * (3 * 0.7 - 5 * 0.3))
+})
+
+test_that("importSbml keeps a boundary species constant under the reactions it takes part in", {
+
+  if (!.libsbml_works()) skip("libsbml virtualenv not available")
+  withr::local_dir(tempdir())
+  f <- tempfile(fileext = ".xml")
+  writeLines(c(
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<sbml xmlns="http://www.sbml.org/sbml/level3/version2/core" level="3" version="2">',
+    '<model id="bc"><listOfCompartments>',
+    '<compartment id="c" size="1" constant="true" spatialDimensions="3"/></listOfCompartments>',
+    '<listOfSpecies>',
+    '<species id="L" compartment="c" initialAmount="5" hasOnlySubstanceUnits="true" boundaryCondition="true" constant="false"/>',
+    '<species id="A" compartment="c" initialAmount="0" hasOnlySubstanceUnits="true" boundaryCondition="false" constant="false"/>',
+    '</listOfSpecies>',
+    '<listOfParameters><parameter id="k" value="1" constant="true"/></listOfParameters>',
+    '<listOfReactions><reaction id="r1" reversible="false">',
+    '<listOfReactants><speciesReference species="L" stoichiometry="1" constant="true"/></listOfReactants>',
+    '<listOfProducts><speciesReference species="A" stoichiometry="1" constant="true"/></listOfProducts>',
+    '<kineticLaw><math xmlns="http://www.w3.org/1998/Math/MathML"><apply><times/><ci> k </ci><ci> L </ci></apply></math></kineticLaw>',
+    '</reaction></listOfReactions></model></sbml>'), f)
+  rhs <- as.eqnvec(importSbml(f)$reactions)
+  at <- function(e) eval(parse(text = e), list(L = 5, A = 0, k = 1))
+  expect_false("L" %in% names(rhs) && at(rhs[["L"]]) != 0)
+  expect_equal(at(rhs[["A"]]), 5)
+})
+
+
 test_that("SBML roundtrip preserves symbolic volumes, reaction frames and amounts", {
 
   if (!.libsbml_works()) skip("libsbml virtualenv not available")
@@ -1008,4 +1220,25 @@ test_that("importSbml keeps the symbol of a compartment an event resizes", {
   m <- importSbml(f)
   expect_equal(m$reactions$compartments$c$volume, "c")
   expect_equal(unname(m$compartmentInits["c"]), "1")
+})
+
+test_that("preequilibration solves a model whose rate divides by a state", {
+  if (!.libsbml_works()) skip("libsbml virtualenv not available")
+  out <- file.path(tempdir(), "peqdiv"); dir.create(out, showWarnings = FALSE)
+  f <- addReaction(eqnlist(), "", "B", "kb") |> addReaction("B", "", "db*B") |>
+    addReaction("", "A", "k*u/B") |> addReaction("A", "", "d*A")
+  tr <- list(c1 = eqnvec(A = "0", B = "1", k = "exp(k)", d = "exp(d)", kb = "exp(kb)", db = "exp(db)", u = "1"))
+  p <- P(tr, modelname = "peqdiv_p", compile = FALSE, outdir = out)
+  data <- datalist(c1 = data.frame(name = "y", time = 1:3, value = exp(-0.5), sigma = 0.1))
+  y <- exportPEtab(data, f, c(y = "A"), p, c(k = 0, d = 0, kb = 0.5, db = 0), dir = file.path(out, "pe"),
+                   formatVersion = "1", overwrite = TRUE)
+  files <- yaml::read_yaml(y)$problems[[1]]
+  cf <- file.path(dirname(y), files$condition_files[[1]])
+  mf <- file.path(dirname(y), files$measurement_files[[1]])
+  ct <- read.delim(cf, colClasses = "character"); pre <- ct; pre$conditionId <- "pre"
+  write.table(rbind(ct, pre), cf, sep = "\t", quote = FALSE, row.names = FALSE)
+  m <- read.delim(mf, colClasses = "character"); m$preequilibrationConditionId <- "pre"
+  write.table(m, mf, sep = "\t", quote = FALSE, row.names = FALSE)
+  q <- importPEtab(y, backend = "cppDE", outdir = out, cores = test_cores())
+  expect_lt(attr(q$obj(q$bestfit, deriv = FALSE), "chi2"), 1e-12)
 })

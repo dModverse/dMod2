@@ -24,7 +24,7 @@ A \code{ggplot} object; for several \code{whichPar} the grid of
 \description{
 Draws, for each profiled parameter, the changes of all other parameters
 along the profile of that parameter in one panel. The \code{nPars} parameters with the largest
-change are colored and named, the others are gray. Requires the package
+change are colored and named; the others are drawn in gray. Requires the package
 cowplot.
 }
 \examples{

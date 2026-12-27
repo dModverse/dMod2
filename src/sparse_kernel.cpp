@@ -2,22 +2,22 @@
 //
 //   I = int exp(-eta' P_i eta / 2 + b_i' eta) prod_k p_k(eta_k) d eta,
 //
-// per group i the Gaussian part of the data term with precision P_i and linear term b_i, and the
-// priors p_k of the spike-and-slab and Dirichlet-process coordinates. Every factor is
-// integrated against an exponential tilt exp(h eta - t eta^2 / 2); a flat tilt t = 0 is no special
-// case. The coupling of the factors through P is integrated by expectation consistent (Opper and
-// Winther 2005) as a convergent double loop (Heskes, Opper, Wiegerinck, Winther and Zoeter 2005):
-// with the statistics phi = (eta, -eta^2 / 2), the cavities lambda, the sites gamma = nu - lambda
-// of the Gaussian part and nu the natural parameters of the marginals,
+// per group i the Gaussian part of the data term with precision P_i and linear term b_i, and the priors
+// p_k of the spike-and-slab and Dirichlet-process coordinates. Every factor is integrated against an
+// exponential tilt exp(h eta - t eta^2 / 2), which includes a flat tilt t = 0. The coupling of the factors
+// through P is integrated by expectation consistent (Opper and Winther 2005) as a convergent double loop
+// (Heskes, Opper, Wiegerinck, Winther and Zoeter 2005): with the statistics phi = (eta, -eta^2 / 2), the
+// cavities lambda, the sites gamma = nu - lambda of the Gaussian part and nu the natural parameters of the
+// marginals,
 //
 //   log I = A_q(lambda) + A_r(gamma) - A_s(nu),
 //
-// the outer loop sets nu to the current marginals, the inner one minimizes the convex
-// Psi(lambda) = A_q(lambda) + A_r(nu - lambda) by Newton with a backtracking line search. At the
-// fixed point d log I / d b_i = E_r eta, d log I / d P_i = -E_r[eta eta'] / 2 and the derivatives in
-// the hyperparameters are those of the factors at their cavities. Where P couples no two factors,
-// the spike-and-slab coordinates of a group counting as one, the integral is the product of the
-// factors and exact. Groups that no Dirichlet-process stem joins are integrated one by one.
+// the outer loop sets nu to the current marginals, the inner loop minimizes the convex Psi(lambda) =
+// A_q(lambda) + A_r(nu - lambda) by Newton with a backtracking line search. At the fixed point d log I / d
+// b_i = E_r eta, d log I / d P_i = -E_r[eta eta'] / 2, and the derivatives in the hyperparameters are
+// those of the factors at their cavities. If P couples no two factors, with the spike-and-slab coordinates
+// of a group counted as one factor, the integral is the product of the factors and exact. Groups not
+// coupled by a Dirichlet-process stem are integrated separately.
 
 #define USE_FC_LEN_T
 #include <Rcpp.h>
@@ -48,8 +48,8 @@ double logSumExp(double a, double b) {
   return m + std::log1p(std::exp(-std::fabs(a - b)));
 }
 
-// A coordinate factor against the tilt: log Z, the raw moments m1..m4 and what the reports and
-// the M-steps read.
+// A coordinate factor against the tilt: log Z, the raw moments m1..m4 and the quantities required by the
+// reports and the M-steps.
 struct Coord {
   bool ok = false;
   double logZ = 0, m1 = 0, m2 = 0, m3 = 0, m4 = 0, var = 0;
@@ -102,7 +102,8 @@ struct Stem {
   std::vector<double> e11, e12, e22;
 };
 
-// The groups up to which the moments between groups enter the Newton matrix, O(G 3^(G + 1)).
+// The maximal number of groups for which the moments between groups enter the Newton matrix, O(G 3^(G +
+// 1)).
 const int CROSS_MAX = 10;
 
 Stem dpStem(const std::vector<double>& h, const std::vector<double>& t, double conc, double tau,
@@ -173,9 +174,9 @@ Stem dpStem(const std::vector<double>& h, const std::vector<double>& t, double c
   st.dconc = st.free / conc - dnorm;
   st.dtau = -st.free / tau + st.slab2 / (tau2 * tau);
   if (cross && G <= CROSS_MAX) {
-    // the moments of two groups: from a common slab block the moments of the block value, from two
-    // blocks the product of theirs, Sum_T p_T a_f(T) r(U \ T) with r(R) the expectation of a_h of
-    // the block of g' over the partitions of R, by the same recursion as F
+    // the moments of two groups: for a common slab block the moments of the block value, for two blocks
+    // the product of the block moments, Sum_T p_T a_f(T) r(U \ T) with r(R) the expectation of a_h of the
+    // block of g' over the partitions of R, by the same recursion as F
     std::vector<double> a1(N, 0.0), a2(N, 0.0);
     for (unsigned T = 1; T < N; ++T) {
       if (T & anchor) continue;
@@ -320,19 +321,19 @@ bool gauss(const std::vector<double>& P, const std::vector<double>& b, const std
   return true;
 }
 
-// The spike-and-slab coordinates of a group jointly on their precision Pf (K x K) with linear terms
-// h: the sum over the subsets F of slab coordinates of closed-form Gaussian integrals, eta = 0 off
-// F, with A_F = Pf_FF + diag(1 / tau^2). A depth-first search over the coordinates extends
-// W = L^-1, L the Cholesky factor of A_F, by one row per included coordinate, O(2^K K^2) in all.
-// As A_F^-1 = sum_r w_r w_r' over the rows of W and row r depends on the coordinates up to r only,
-// an included coordinate adds w_r w_r' times the weight of the subsets below it; these rows and the
-// subset means go in blocks into the second moment by dsyrk. A subtree whose subsets weigh less than
-// exp(-PRUNE) of the largest found is left out, at most 2^K exp(-PRUNE) of Z: with S the subset and
-// the coordinates still open, h_F' A_F^-1 h_F is at most that of S, and every later diagonal of L at
-// least the conditional precision 1 / (A_S^-1)_jj; A_S^-1 follows the exclusions by rank-one
-// downdates. The child of the larger bound goes first, so that large subsets are found early.
+// The spike-and-slab coordinates of a group jointly for their precision Pf (K x K) and linear terms h: the
+// sum over the subsets F of slab coordinates of closed-form Gaussian integrals, eta = 0 off F, with A_F =
+// Pf_FF + diag(1 / tau^2). A depth-first search over the coordinates extends W = L^-1, L the Cholesky
+// factor of A_F, by one row per included coordinate, O(2^K K^2) in total. As A_F^-1 = sum_r w_r w_r' over
+// the rows of W and row r depends on the coordinates up to r only, an included coordinate adds w_r w_r'
+// times the weight of the subsets below it; these rows and the subset means are added to the second moment
+// in blocks by dsyrk. A subtree whose subsets weigh less than exp(-PRUNE) of the largest weight found is
+// omitted, which neglects at most 2^K exp(-PRUNE) of Z. For S the union of the subset and the undecided
+// coordinates, h_F' A_F^-1 h_F is at most that of S, and every later diagonal of L is at least the
+// conditional precision 1 / (A_S^-1)_jj; A_S^-1 is updated for the exclusions by rank-one downdates. The
+// child with the larger bound is visited first, so that large weights are found early.
 struct Joint {
-  bool ok = false, over = false;  // over: the search left the budget of nodes
+  bool ok = false, over = false;  // over: the search exceeded the budget of nodes
   double logZ = 0;
   std::vector<double> mean, cov, incl, slab2, dprob, dtau, value;
   std::vector<int> selected;
@@ -370,8 +371,8 @@ public:
     }
   }
 
-  // the number of nodes of the search, by Knuth's estimator over `probes` random paths with the
-  // pruning bound of the subset a greedy path reaches first; the final bound only prunes more
+  // the number of nodes of the search, by Knuth's estimator over `probes` random paths with the pruning
+  // bound of the subset that a greedy path reaches first; the final bound only prunes more
   double size(int probes = 32) {
     if (!bounded) return std::ldexp(1.0, K + 1);
     probing = true;
@@ -440,7 +441,7 @@ private:
   double M = NEG_INF, S = 0.0, bestLog = NEG_INF;
   bool failed = false, bounded = false;
   static constexpr double PRUNE = 40.0;
-  // the probes of size(): one path, the greedy one or a random one, and the running estimate
+  // state of size(): one path, greedy or random, and the running estimate
   bool probing = false, greedy = false;
   double pathWeight = 1.0, estimate = 0.0;
   std::uint64_t rng = 0x9e3779b97f4a7c15ULL;
@@ -448,17 +449,17 @@ private:
     rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng << 17;
     return rng & 1ULL;
   }
-  // bounds at the nodes with at least this many coordinates still open
+  // bounds at the nodes with at least this many undecided coordinates
   static const int OPEN = 3;
 
-  // the sum over the open coordinates from j of the larger of exclusion and the bound of inclusion
+  // the sum over the undecided coordinates from j of the larger of exclusion and the bound of inclusion
   double openBound(int from, int slot) const {
     const double* V = Vs.data() + (std::size_t) slot * K * K;
     double b = 0.0;
     for (int j = from; j < K; ++j) b += std::max(lout[j], lin[j] + 0.5 * std::log(V[j + j * K]));
     return b;
   }
-  // slot `to` as slot `from` with coordinate k excluded
+  // writes slot `from` with coordinate k excluded to slot `to`
   void excludeInto(int k, int from, int to) {
     const double* V = Vs.data() + (std::size_t) from * K * K;
     double* V1 = Vs.data() + (std::size_t) to * K * K;
@@ -480,7 +481,7 @@ private:
     F77_CALL(dsyrk)("L", "N", &K, &nb, &one, buf.data(), &K, &one, C.data(), &K FCONE FCONE);
     nb = 0;
   }
-  // the vector v times sqrt(exp(lw - M)) into the block
+  // appends the vector v times sqrt(exp(lw - M)) to the block
   void push(const std::vector<double>& x, double lw) {
     if (nb == NB) flush();
     const double s = std::exp(0.5 * (lw - M));
@@ -575,7 +576,8 @@ private:
     const double inside = node(k + 1, m + 1, lw + lin[k], quad + zk * zk, half + std::log(d), slot);
     in[k] = 0;
     if (probing || failed || inside == NEG_INF) return inside;
-    // row m of W, unchanged below, into the second moment with the weight of the subsets below
+    // adds row m of W, constant within the subtree, to the second moment with the weight of the subsets
+    // below
     std::fill(v.begin(), v.end(), 0.0);
     for (int c = 0; c <= m; ++c) v[F[c]] = W[m + c * K];
     push(v, inside);
@@ -599,13 +601,13 @@ struct Layout {
   std::vector<std::vector<double>> P, b;  // per group on the active stems
 };
 
-// the prior variance of a coordinate, the start of the coordinate site
+// the prior variance of a coordinate, the start value of the coordinate site
 double priorVar(const Layout& L, int j) {
   if (L.kind[j] == 0) return L.prob[j] * L.tau[j] * L.tau[j];
   return L.tau[j] * L.tau[j];
 }
 
-// Everything a call returns, on the full G x K layout.
+// The results of a call, on the full G x K layout.
 struct Result {
   bool ok = false, converged = false;
   double logI = 0;
@@ -623,7 +625,7 @@ void initResult(const Layout& L, Result& R) {
   R.dprob.assign(L.K, 0.0); R.dtau.assign(L.K, 0.0); R.dconc.assign(L.K, 0.0);
   R.free.assign(L.K, 0.0); R.groups.assign(L.K, 0.0); R.slab2.assign(L.K, 0.0);
   R.cov.assign(L.G, std::vector<double>(L.K * L.K, 0.0));
-  // a coordinate without data keeps the prior
+  // a coordinate without data has the prior as marginal
   for (int i = 0; i < L.G; ++i)
     for (int j = 0; j < L.K; ++j) {
       R.cov[i][j + j * L.K] = priorVar(L, j);
@@ -631,7 +633,7 @@ void initResult(const Layout& L, Result& R) {
     }
 }
 
-// the reports of a spike-and-slab coordinate factor at (group i, stem j)
+// the results reported for a spike-and-slab coordinate factor at (group i, stem j)
 void reportCoord(const Layout& L, int i, int j, const Coord& c, Result& R) {
   const int at = i + L.G * j;
   R.value[at] = c.value; R.spike[at] = 1.0 - c.incl; R.clusters[at] = c.selected;
@@ -685,8 +687,8 @@ Coords coordsOf(const Layout& L) {
   return C;
 }
 
-// The factors against the cavities lam = (lh, lt): log Z summed and the moments per coordinate;
-// false outside a domain.
+// The factors against the cavities lam = (lh, lt): the sum of log Z and the moments per coordinate; false
+// outside a domain.
 bool factorsAt(const Layout& L, const Coords& C, const std::vector<double>& lh, const std::vector<double>& lt,
                double& logZ, std::vector<double>& m1, std::vector<double>& m2, std::vector<double>& m3,
                std::vector<double>& m4, std::vector<double>& vq, std::vector<Stem>* stems = nullptr) {
@@ -719,8 +721,8 @@ bool factorsAt(const Layout& L, const Coords& C, const std::vector<double>& lh, 
   return true;
 }
 
-// The Gaussian part under the sites (gh, gt): A_r summed, the marginal moments per coordinate and
-// per group the covariance; false outside the domain.
+// The Gaussian part under the sites (gh, gt): the sum A_r, the marginal moments per coordinate and per
+// group the covariance; false outside the domain.
 bool gaussAt(const Layout& L, const Coords& C, const std::vector<double>& gh, const std::vector<double>& gt,
              double& Ar, std::vector<double>& mu, std::vector<double>& var, std::vector<Gauss>& gs) {
   const int N = C.g.size();
@@ -750,12 +752,12 @@ double As(const std::vector<double>& nh, const std::vector<double>& nt) {
 void expectationConsistent(const Layout& L, const Coords& C, const NumericMatrix* sitesLam,
                            const NumericMatrix* sitesGam, Result& R) {
   const int N = C.g.size();
-  // the inner loop ends where the moments match to tolIn or, within floor, where a Newton step no
-  // longer lowers Psi; the outer one where the marginals match to tolOut or, within floor, where F
-  // no longer rises: the rounding of an ill-conditioned Gaussian part
+  // the inner loop terminates if the moments match to tolIn or, within floor, if a Newton step no longer
+  // decreases Psi; the outer loop if the marginals match to tolOut or, within floor, if F no longer
+  // increases: the rounding error of an ill-conditioned Gaussian part
   const double tolIn = 1e-10, tolOut = 1e-10, floor = 1e-4;
-  // beyond CROSS_MAX groups the Newton matrix leaves out the Dirichlet-process terms between
-  // groups, and the inner loop converges linearly
+  // beyond CROSS_MAX groups the Newton matrix omits the Dirichlet-process terms between groups, and the
+  // inner loop converges linearly
   const int maxIn = 500, maxOut = 1000;
   std::vector<double> gh(N, 0.0), gt(N), lh(N), lt(N), nh(N), nt(N), mu, var, m1, m2, m3, m4, vq;
   std::vector<Gauss> gs;
@@ -763,7 +765,7 @@ void expectationConsistent(const Layout& L, const Coords& C, const NumericMatrix
   bool crossing = false;
   for (int j = 0; j < L.K; ++j)
     if (L.kind[j] == 1 && C.stemCoords[j].size() > 1 && (int) C.stemCoords[j].size() <= CROSS_MAX) crossing = true;
-  // sites from the last accepted point where they are valid, else at the prior variances
+  // sites from the last accepted point if valid, otherwise at the prior variances
   bool warm = sitesLam != nullptr && sitesGam != nullptr;
   for (int k = 0; k < N; ++k) {
     gt[k] = warm ? (*sitesLam)(C.g[k], C.j[k]) : 1.0 / priorVar(L, C.j[k]);
@@ -777,9 +779,9 @@ void expectationConsistent(const Layout& L, const Coords& C, const NumericMatrix
   for (int k = 0; k < N; ++k) { nt[k] = 1.0 / var[k]; nh[k] = mu[k] / var[k]; lt[k] = nt[k] - gt[k]; lh[k] = nh[k] - gh[k]; }
   if (!factorsAt(L, C, lh, lt, Aq, m1, m2, m3, m4, vq))
     for (int k = 0; k < N; ++k) { lt[k] = nt[k] / 2.0; lh[k] = nh[k] / 2.0; }
-  // Cov_q phi and Cov_r phi on the blocks of the Newton systems, rows (eta, -eta^2 / 2) of the
-  // coordinates of a block: one per group, or one of all coordinates where a Dirichlet-process
-  // stem couples the groups, with the stem moments between groups
+  // Cov_q phi and Cov_r phi on the blocks of the Newton systems, rows (eta, -eta^2 / 2) of the coordinates
+  // of a block: one block per group, or a single block of all coordinates if a Dirichlet-process stem
+  // couples the groups, with the stem moments between groups
   struct Block { std::vector<int> ks; std::vector<double> Q, Rr; };
   // the moments of one coordinate in the matrix H of size m at rows x (eta), y (eta^2)
   auto covQ = [&](std::vector<double>& H, int m, int x, int y, int k) {
@@ -905,7 +907,7 @@ void expectationConsistent(const Layout& L, const Coords& C, const NumericMatrix
         for (int k = 0; k < N; ++k) { th[k] = lh[k] + step * d[k]; tt[k] = lt[k] + step * d[N + k]; }
         if (psi(th, tt, trial) && trial <= value + 1e-4 * step * slope) { moved = true; break; }
       }
-      // no decrease to resolve: the iterate stays, the moments are those of the last evaluation
+      // no resolvable decrease: the iterate is unchanged, the moments are those of the last evaluation
       if (!moved) return psi(lh, lt, value) && worst <= floor;
       const bool flat = value - trial <= 1e-14 * (1.0 + std::fabs(value)) && worst <= floor;
       lh = th; lt = tt; value = trial;
@@ -913,16 +915,16 @@ void expectationConsistent(const Layout& L, const Coords& C, const NumericMatrix
     }
     return false;
   };
-  // outer: nu where the marginals of r are the Gaussians of nu; the residual in units of the marginal
+  // outer: nu such that the marginals of r are the Gaussians of nu; the residual in units of the marginal
   auto residual = [&]() {
     double r = 0.0;
     for (int k = 0; k < N; ++k)
       r = std::max(r, std::max(std::fabs(mu[k] - nh[k] / nt[k]) * std::sqrt(nt[k]), std::fabs(std::log(var[k] * nt[k]))));
     return r;
   };
-  // the fixed-point step, nu from the marginals `pm`, `pv` of r with the cavities kept: the CCCP
-  // step of F(nu) = min_lam Psi_nu(lam) - A_s(nu), which raises F; where it leaves no valid site,
-  // the cavities halve towards nu / 2
+  // the fixed-point step, nu from the marginals `pm`, `pv` of r at fixed cavities: the CCCP step of F(nu)
+  // = min_lam Psi_nu(lam) - A_s(nu), which increases F; if no valid site results, the distance of the
+  // cavities to nu / 2 is halved
   auto plainStep = [&](const std::vector<double>& pm, const std::vector<double>& pv) {
     for (int k = 0; k < N; ++k) { nt[k] = 1.0 / pv[k]; nh[k] = pm[k] / pv[k]; }
     std::vector<double> sh(N), stt(N);
@@ -934,7 +936,7 @@ void expectationConsistent(const Layout& L, const Coords& C, const NumericMatrix
     return false;
   };
   // the Newton step of mu_q(lam*(nu)) = mu_s(nu) at an inner solution: d mu_q / d nu =
-  // Cov_q (Cov_q + Cov_r)^-1 Cov_r, d mu_s / d nu = Cov_s, and the cavities move by
+  // Cov_q (Cov_q + Cov_r)^-1 Cov_r, d mu_s / d nu = Cov_s, and the change of the cavities is
   // d lam* = (Cov_q + Cov_r)^-1 Cov_r d nu
   auto newtonOuter = [&](std::vector<double>& dn, std::vector<double>& dl) {
     dn.assign(2 * N, 0.0); dl.assign(2 * N, 0.0);
@@ -960,8 +962,8 @@ void expectationConsistent(const Layout& L, const Coords& C, const NumericMatrix
         rhs[a] = -(mu[k] - ms);
         rhs[m + a] = 0.5 * ((var[k] + mu[k] * mu[k]) - (v + ms * ms));
       }
-      // rows and columns scaled to entries of at most 1: the second moments of a coordinate the
-      // data pin are many orders below those of the others
+      // rows and columns scaled to entries of at most 1: the second moments of a coordinate strongly
+      // determined by the data are many orders of magnitude below those of the others
       std::vector<double> dr(M, 0.0), dc(M, 0.0);
       for (int c = 0; c < M; ++c)
         for (int a = 0; a < M; ++a) dr[a] = std::max(dr[a], std::fabs(J[a + c * M]));
@@ -993,9 +995,9 @@ void expectationConsistent(const Layout& L, const Coords& C, const NumericMatrix
       g[N + k] = -0.5 * ((var[k] + mu[k] * mu[k]) - (v + ms * ms));
     }
   };
-  // F is the merit function of the outer loop: the Newton step where it raises F by the Armijo
-  // condition, halved down to a sixteenth, else the CCCP step, which always raises it; the loop ends
-  // where the moments match to tolOut, or within floor where F no longer rises
+  // F is the merit function of the outer loop: the Newton step if it increases F by the Armijo condition,
+  // halved down to a sixteenth, otherwise the CCCP step, which always increases F; the loop terminates if
+  // the moments match to tolOut, or within floor if F no longer increases
   if (!inner()) return;
   double F = freeEnergy();
   for (int out = 0; out < maxOut; ++out) {
@@ -1071,10 +1073,10 @@ void expectationConsistent(const Layout& L, const Coords& C, const NumericMatrix
 
 // ---- exact factors ---------------------------------------------------------------------------
 
-// The integral where the precision couples none of the factors: per group the spike-and-slab stems
-// jointly (SlabSum), every Dirichlet-process stem over the stem groups, each against the linear term
-// and the precision of the factor coordinates. `over` where a joint sum left
-// the budget of nodes, R then unchanged.
+// The integral if the precision couples none of the factors: per group the spike-and-slab stems jointly
+// (SlabSum), every Dirichlet-process stem over the stem groups, each against the linear term and the
+// precision of the factor coordinates. `over` is set if a joint sum exceeds the budget of nodes; R is then
+// unchanged.
 bool exactFactors(const Layout& L, double budget, Result& R, bool& over) {
   const int G = L.G, K = L.K;
   over = false;
@@ -1132,8 +1134,8 @@ bool exactFactors(const Layout& L, double budget, Result& R, bool& over) {
   return true;
 }
 
-// Whether the precision of group i links two of the group factors: the spike-and-slab coordinates
-// jointly, every Dirichlet-process coordinate alone.
+// Whether the precision of group i couples two factors of the group: the spike-and-slab coordinates count
+// jointly, every Dirichlet-process coordinate separately.
 bool groupCoupled(const Layout& L, int i) {
   const int n = L.act[i].size();
   for (int a = 0; a < n; ++a)
@@ -1144,9 +1146,10 @@ bool groupCoupled(const Layout& L, int i) {
   return false;
 }
 
-// The groups one by one, where no Dirichlet-process stem joins two of them: exactly where the
-// precision couples none of the factors of a group and the joint sum of the group stays within `budget` nodes,
-// else by expectation consistent, every coordinate a factor; `ec` marks the groups of the second.
+// Integrates the groups separately if no Dirichlet-process stem couples two of them: exactly if the
+// precision couples none of the factors of a group and the joint sum of the group is within `budget`
+// nodes, otherwise by expectation consistent with every coordinate as a factor; `ec` marks the latter
+// groups.
 void byGroup(const Layout& L, const NumericMatrix* sitesLam, const NumericMatrix* sitesGam, double budget,
              std::vector<int>& ec, Result& R) {
   R.logI = 0.0;
@@ -1192,12 +1195,12 @@ void byGroup(const Layout& L, const NumericMatrix* sitesLam, const NumericMatrix
 
 }  // namespace
 
-// The integral over the sparse coordinates: P a list of the G precisions on all stems, b the
-// G x K linear terms, per stem the kind (0 spike and slab, 1 Dirichlet process) and
-// hyperparameters, `active` the G x K coordinates the data reach, of which those with a row of P
-// and an entry of b exactly 0 keep their prior as well. Exact where P couples no two factors and
-// the joint spike-and-slab sum of a group stays within `budget` nodes, else by expectation
-// consistent from the sites `sitesLam`, `sitesGam` where given.
+// The integral over the sparse coordinates: P a list of the G precisions on all stems, b the G x K linear
+// terms, per stem the kind (0 spike and slab, 1 Dirichlet process) and hyperparameters, `active` the G x K
+// coordinates that affect the data. Active coordinates with a row of P and an entry of b exactly 0 also
+// have the prior as marginal. Exact if P couples no two factors and the joint spike-and-slab sum of a
+// group is within `budget` nodes, otherwise by expectation consistent, started from the sites `sitesLam`,
+// `sitesGam` if given.
 // [[Rcpp::export]]
 List sparse_integral(List P, NumericMatrix b, IntegerVector kind, NumericVector prob, NumericVector tau,
                      NumericVector conc, LogicalMatrix active,
@@ -1210,7 +1213,7 @@ List sparse_integral(List P, NumericMatrix b, IntegerVector kind, NumericVector 
   L.act.resize(L.G); L.P.resize(L.G); L.b.resize(L.G);
   for (int i = 0; i < L.G; ++i) {
     NumericMatrix Pi = P[i];
-    // a coordinate the data do not see, with the row of P and the entry of b exactly 0, keeps the prior
+    // a coordinate without data, i.e. with a zero row of P and a zero entry of b, has the prior as marginal
     for (int j = 0; j < L.K; ++j) {
       if (!active(i, j)) continue;
       bool flat = b(i, j) == 0.0;
@@ -1232,7 +1235,7 @@ List sparse_integral(List P, NumericMatrix b, IntegerVector kind, NumericVector 
     lv = NumericMatrix(sitesLam); gv = NumericMatrix(sitesGam);
     if (lv.nrow() == L.G && lv.ncol() == L.K && gv.nrow() == L.G && gv.ncol() == L.K) { l0 = &lv; g0 = &gv; }
   }
-  // all groups at once where a Dirichlet-process stem joins two of them, else one by one
+  // all groups jointly if a Dirichlet-process stem couples two of them, otherwise separately
   const Coords C = coordsOf(L);
   bool across = false;
   for (int j = 0; j < L.K; ++j) across = across || (L.kind[j] == 1 && C.stemGroups[j].size() > 1);
@@ -1273,8 +1276,8 @@ List sparse_integral(List P, NumericMatrix b, IntegerVector kind, NumericVector 
       _["inner"] = R.inner);
 }
 
-// The factor of one spike-and-slab coordinate or Dirichlet-process stem against the tilts (h, t),
-// for the tests of the integrals.
+// The factor of one spike-and-slab coordinate or Dirichlet-process stem against the tilts (h, t), used by
+// the tests of the integrals.
 // [[Rcpp::export]]
 List sparse_factor(int kind, NumericVector h, NumericVector t, double prob, double tau, double conc) {
   if (kind == 1) {

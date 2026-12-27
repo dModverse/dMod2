@@ -20,11 +20,11 @@ evaluation of a prediction, observation or objective, the default of
 their \code{cores} argument. Default 1.}
 \item{\code{dMod2.outdir}}{Directory the model constructors such as
 \code{\link[=odemodel]{odemodel()}}, \code{\link[=Y]{Y()}} and \code{\link[=P]{P()}} write their sources and shared objects
-to, and where \code{\link[=distributedComputing]{distributedComputing()}} looks for model files when the
-input objects name none. Default the working directory.}
+to, and in which \code{\link[=distributedComputing]{distributedComputing()}} searches for model files if
+the input objects name none. Default the working directory.}
 \item{\code{dMod2.evaluation}}{\code{"C++"} evaluates the objectives of \code{\link[=normL2]{normL2()}},
 with their predictions and the random-effects fits of \code{\link[=em]{em()}} built on
-them, in C++ per condition where the model allows it (see Details of
+them, in C++ per condition where the model is supported (see Details of
 \code{\link[=normL2]{normL2()}}); \code{"R"} evaluates every model through the function objects
 in R. Default \code{"C++"}.}
 \item{\code{dMod2.compile.cmdlimit}}{Longest command line in characters that
@@ -54,7 +54,7 @@ Data and objectives: \code{\link[=as.datalist]{as.datalist()}}, \code{\link[=nor
 Fitting and uncertainty: \code{\link[=trust]{trust()}}, \code{\link[=mstrust]{mstrust()}}, \link[=profile.objfn]{profile()},
 \code{\link[=plotProfile]{plotProfile()}}. Exchange formats: \code{\link[=importPEtab]{importPEtab()}}, \code{\link[=exportPEtab]{exportPEtab()}}.
 Identifiability: \code{\link[=symmetryDetection]{symmetryDetection()}}.
-Articles: \href{https://dmodverse.github.io/dMod2/articles/dMod2.html}{Get started},
+Articles: \href{https://dmodverse.github.io/dMod2/articles/guide-model.html}{Guide},
 \href{https://dmodverse.github.io/dMod2/articles/installation.html}{Installation and troubleshooting}.
 }
 \author{

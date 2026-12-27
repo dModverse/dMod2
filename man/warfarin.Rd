@@ -33,8 +33,8 @@ initiation of warfarin therapy without a loading dose. Circulation
 \description{
 Plasma concentration of warfarin (\code{cp}, mg/L) and prothrombin complex
 activity (\code{pca}, percent of normal) in 32 subjects after one oral dose at
-time 0. The four concentrations recorded as 0, at 0.5 h, are left out; their
-limit of quantification is not known.
+time 0. The four concentrations recorded as 0, at 0.5 h, are excluded;
+the limit of quantification is not known.
 }
 \examples{
 data(warfarin)
@@ -42,7 +42,7 @@ head(warfarin)
 }
 \seealso{
 The example project
-\href{https://dmodverse.github.io/dMod2/articles/pharmacometrics.html}{Theophylline, warfarin and mavoglurant}
+\href{https://github.com/dModverse/dMod2/tree/master/examples/pharmacometrics}{Theophylline, warfarin and mavoglurant}
 fits a PK/PD model.
 }
 \keyword{data}

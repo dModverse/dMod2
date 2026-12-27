@@ -33,12 +33,11 @@ vignettes/*.R
 vignettes/*.html
 vignettes/*.pdf
 
-# pkgdown: the site, and the figures the project articles copy beside themselves
+# pkgdown: the site
 docs/
-vignettes/articles/*.png
 
 # example projects: generated sources and shared objects
-examples/*/build/
+examples/*/wd/
 
 # Compiled objects and scratch
 *.o
@@ -47,7 +46,6 @@ examples/*/build/
 .f*
 *.log
 *.tmp
-deriv2Tests/wd/
 
 # Codegen and solver outputs written by tests under tests/testthat
 tests/testthat/*.c
@@ -57,15 +55,15 @@ tests/testthat/*.so
 tests/testthat/*.dll
 tests/testthat/reactions_for_Alyssa*
 
-# bench baselines are transient, except the tracked pre-rewrite baseline
-bench/baselines/*
-!bench/baselines/focei_theoph_pre_rewrite.rds
+# bench baselines are transient
+bench/baselines/
 
 # Python caches from the reticulate helpers under inst/code
 __pycache__/
 *.pyc
 
 # Local tooling
+/dev/
 .positai
 .claude/
 CLAUDE.md
@@ -73,14 +71,8 @@ CLAUDE.md
 # compile() object-reuse index
 .dMod_objects
 
-# Third-party fixture tree. Resolved at test time via DMOD_PETABTESTS or by
-# walking up from the package root; test-petab.R skips cleanly when absent.
-# It is tracked so the conformance runs are reproducible from a clone.
-
 # Test-run artefact from a headless plot() call.
 tests/testthat/Rplots.pdf
 
-# HTML previews of the rendered demos
-examples/*.html
 # staging folders of distributedComputing()
 *_folder/

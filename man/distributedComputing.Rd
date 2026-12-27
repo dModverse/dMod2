@@ -26,64 +26,64 @@ distributedComputing(
 element per task, or a data frame with one row per task. \code{NULL} (default)
 is one task per worker.}
 
-\item{on}{Where the tasks run: \code{\link[=localNode]{localNode()}} (default), \code{\link[=sshNodes]{sshNodes()}} or
+\item{on}{The compute resources for the tasks: \code{\link[=localNode]{localNode()}} (default), \code{\link[=sshNodes]{sshNodes()}} or
 \code{\link[=slurmCluster]{slurmCluster()}}.}
 
 \item{jobname}{Character, the name of the job and of the job folder. \code{NULL}
-(default) picks a random name.}
+(default) generates a random name.}
 
-\item{input}{Character vector, the objects saved and copied to the nodes,
-looked up from the calling environment. Defaults to all objects of the
+\item{input}{Character vector, the names of the objects saved and copied to the
+nodes, resolved from the calling environment. Defaults to all objects of the
 calling environment.}
 
-\item{build}{How the model files reach the nodes: \code{"auto"}, \code{"compile"},
+\item{build}{The transfer mode of the model files: \code{"auto"}, \code{"compile"},
 \code{"link"} or \code{"copy"}, see Details.}
 
-\item{libs}{Optional character vector of library paths put in front of the
-library search path on the nodes, for the tasks and the build. The remote
-shell expands them, so \code{~} is the remote home.}
+\item{libs}{Optional character vector of library paths prepended to the
+library search path on the nodes, for the tasks and the build. The paths are
+expanded by the remote shell, so \code{~} is the remote home.}
 
-\item{seed}{Integer, task \code{i} starts with \code{set.seed(seed + i)}. \code{NULL}
-(default) draws one.}
+\item{seed}{Integer, task \code{i} starts with \code{set.seed(seed + i)}. With \code{NULL}
+(default) the seed is drawn at random.}
 
 \item{wait}{Logical. \code{TRUE} waits for the tasks, returns the results of
 \code{get()} and deletes the job with \code{purge(local = TRUE)}; a job with failed
-tasks is kept. Default \code{FALSE}.}
+tasks is not deleted. Default \code{FALSE}.}
 
 \item{recover}{Logical. \code{TRUE} returns the functions of the job \code{jobname},
 submitted from this working directory or registered, without submitting
-again. Else, with \code{on} given, the manifest is taken from the job folder of
+again. Otherwise, with \code{on} given, the manifest is read from the job folder of
 the remote nodes, which recovers a job submitted from another machine; it
 is then saved in \verb{<jobname>_folder} of the working directory and
 registered. A job that also runs on \code{"localhost"} is recovered only on the
 machine it was submitted from. Default \code{FALSE}.}
 
 \item{buildCores}{Number of parallel compiler processes of a build. \code{NULL}
-(default) uses the cores the node reports, at most 16.}
+(default) uses the number of cores reported by the node, at most 16.}
 
-\item{buildBundle}{Number of generated sources a build puts into one
-translation unit, only for builds with more files than the shell accepts
-as arguments. \code{1} compiles one file at a time. Default 50.}
+\item{buildBundle}{Number of generated sources combined into one translation
+unit, only for builds with more files than the shell accepts as
+arguments. \code{1} compiles one file at a time. Default 50.}
 }
 \value{
 With \code{wait = TRUE} the results of \code{get()}, else an object of class
 \code{dMod2Job}, a list of functions:
 \describe{
-\item{\code{check()}}{reports how many tasks are done, running, failed or not
-reachable and returns \code{TRUE} once no task runs or is not reachable, with
-a warning when some failed. A task fails when the task process ends
-without a result. A task without a result on a node that does not answer,
-or whose queue does not, is not reachable.}
+\item{\code{check()}}{reports the number of tasks that are done, running, failed
+or not reachable and returns \code{TRUE} once no task is running or not
+reachable, with a warning if tasks failed. A task has failed if the task
+process ended without a result. A task without a result is not reachable
+if the node or the queue does not respond.}
 \item{\code{wait(interval = 10)}}{polls every \code{interval} seconds until no task
-runs or is not reachable, reports each change as a message and returns
-\code{TRUE} when every task is done. While a node does not answer, the pause
-between polls doubles up to 10 minutes.}
+is running or not reachable, reports each change as a message and returns
+\code{TRUE} if every task is done. While a node does not respond, the interval
+between polls is doubled, up to 10 minutes.}
 \item{\code{get(combine = TRUE, all = FALSE)}}{returns the results. With
-\code{combine = TRUE} parlists are joined by \code{c()}, fits of \code{\link[=msem]{msem()}} that
-each ran a part of the same starts into one fit, and data frames such as parframes by
-\code{rbind()}, other results come as a list; tasks without a
-result are left out with a warning. \code{combine = FALSE} returns one entry
-per task, named like \code{tasks}, \code{NULL} for a task not done. Results of
+\code{combine = TRUE} parlists are combined by \code{c()}, data frames such as
+parframes by \code{rbind()}, and fits of \code{\link[=msem]{msem()}} that each ran a part of the
+same starts into one fit; other results are returned as a list. Tasks
+without a result are omitted with a warning. \code{combine = FALSE} returns one
+entry per task, named like \code{tasks}, \code{NULL} for a task not done. Results of
 remote nodes are copied into \verb{<jobname>_folder/<k>}, with \code{all = TRUE}
 together with every other file of the job folder.}
 \item{\code{log(i, lines = 20)}}{prints the last lines of the output of task
@@ -98,31 +98,33 @@ Saves the objects named in \code{input}, copies them with the code and the model
 files to the nodes given by \code{on} and runs the code there once per task, in
 the background. Returns functions to check, wait for, collect and delete the
 results. On Windows the local commands run in the sh of Rtools; remote
-nodes need a POSIX shell.
+nodes require a POSIX shell.
 }
 \details{
-The start is reported as a message, on a SLURM cluster with the job ID. A
-build writes the output to \code{build.log} in the job folder; the error of a
-failed build shows the end of that log.
+The start is reported as a message, on a SLURM cluster with the job ID. The
+output of a build is written to \code{build.log} in the job folder; the error
+message of a failed build contains the end of that log.
 
 The value of \code{expr} is the result of a task. In the code, \code{task}
-is the task's element of \code{tasks} (\code{NULL} for a count), \code{taskId} the
-position of the task, \code{cores} the cores the task may use and \code{jobname} the job's name.
-Parallel code such as \code{\link[=mstrust]{mstrust()}} or \link[=profile.objfn]{profile()} takes
-\code{cores = cores}. A task that raises an error returns the error as a
-\code{try-error}. Task \code{i} starts with the seed \code{seed + i}.
+is the corresponding element of \code{tasks} (\code{NULL} for a count), \code{taskId} the
+position of the task, \code{cores} the number of cores available to the task and
+\code{jobname} the name of the job. Parallel code such as \code{\link[=mstrust]{mstrust()}} or
+\link[=profile.objfn]{profile()} is called with \code{cores = cores}. A task that raises
+an error returns the error as a \code{try-error}. Task \code{i} starts with the seed
+\code{seed + i}.
 
-The tasks are dealt in turn to the workers of \code{on}, the nodes or the array
-tasks of a SLURM job, and a worker runs the tasks dealt to it one after the other, see
-\code{\link[=localNode]{localNode()}}. A job is kept in \verb{<jobname>_folder}, in the working directory
-for \code{"localhost"} and in the home directory of a remote node. The job manifest
-\code{job.rds} lies in the local \verb{<jobname>_folder} and in that of every remote
-node. A job of the same name that still runs there is an error, also when it
-was submitted from another machine, and so is a job of the same name in the
-folder of a remote node that was submitted from another working directory,
-until it is purged. Every job is registered in
-\code{tools::R_user_dir("dMod2", "data")} until \code{purge(local = TRUE)}, and
-\code{\link[=dMod2Jobs]{dMod2Jobs()}} lists them.
+The tasks are assigned in turn to the workers of \code{on}, the nodes or the array
+tasks of a SLURM job, and each worker runs the assigned tasks sequentially, see
+\code{\link[=localNode]{localNode()}}. The files of a job are stored in \verb{<jobname>_folder}, in the
+working directory for \code{"localhost"} and in the home directory of a remote node.
+The job manifest \code{job.rds} is stored in the local \verb{<jobname>_folder} and in that
+of every remote node.
+
+A job of the same name that is still running there is an error, also when it
+was submitted from another machine. A job of the same name in the folder of a
+remote node that was submitted from another working directory is an error until
+it is purged. Every job is registered in \code{tools::R_user_dir("dMod2", "data")}
+until \code{purge(local = TRUE)} and is listed by \code{\link[=dMod2Jobs]{dMod2Jobs()}}.
 
 The model files are those of the \link{obsfn}, \link{parfn}, \link{prdfn} and objective
 objects in \code{input}; when none of them has model files, those in
@@ -131,7 +133,7 @@ objects in \code{input}; when none of them has model files, those in
 \item \code{build = "compile"}: the C/C++ sources are copied and compiled once
 per node into one shared object, against the cppDE installed there.
 \item \code{build = "link"}: the object files (\code{.o}) are copied and linked once
-per node; needs a compiler there compatible with the local one.
+per node; requires a compiler there compatible with the local one.
 \item \code{build = "copy"}: the shared objects are copied.
 \item \code{build = "auto"} (default): \code{"copy"} on the local machine,
 \code{"compile"} elsewhere.

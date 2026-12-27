@@ -24,14 +24,14 @@ defined. Default \code{NULL}, every condition.}
 \value{
 Object of class \code{parfn}, a function
 \code{p(..., fixed, deriv, deriv2, hessian, conditions, env, cores, sweep)}
-that takes the parameter vector \code{pars} through \code{...}. The attributes of the function are
-\code{"mappings"}, the list of \code{p2p} functions, \code{"parameters"}, the union of
-their parameters, and \code{"conditions"}.
+with the parameter vector \code{pars} passed through \code{...}. The attributes of
+the function are \code{"mappings"}, the list of \code{p2p} functions, \code{"parameters"},
+the union of their parameters, and \code{"conditions"}.
 }
 \description{
 Builds a function that transforms one parameter vector into another and
-propagates the Jacobian. \code{\link[=P]{P()}} calls it internally; use it directly for a
-transformation of your own.
+propagates the Jacobian. It is called internally by \code{\link[=P]{P()}} and can be
+called directly for user-defined transformations.
 }
 \section{Calling a dMod function}{
 
@@ -48,8 +48,8 @@ returning a \link{prdlist};
 
 \code{pars} is a named numeric vector. If it has a \code{deriv} attribute, as the
 output of a parameter transformation does, the derivatives are taken with
-respect to the parameters behind it. A composition is called according to
-the resulting class:
+respect to the parameters of that attribute. A composition is called
+according to the resulting class:
 \code{g * x * p} is a prediction function, \code{(g * x * p)(times, pars)}.
 
 The other arguments are named:
@@ -67,9 +67,9 @@ Every function of the chain has to be built with
 \item \code{sweep}: objective functions only. \code{"forward"} (default) propagates the
 sensitivities through the chain; \code{"reverse"} computes the gradient in one
 backward pass, whose cost does not grow with the number of parameters.
-\code{"reverse"} needs every function of the chain built with
+\code{"reverse"} requires every function of the chain to be built with
 \code{derivMode = "reverse"}, and with \code{"forward-reverse"} for \code{deriv2 = TRUE}.
-\item \code{conditions}: character vector, the conditions to evaluate. Default all
+\item \code{conditions}: character vector, the conditions to evaluate. Default: all
 conditions of the function.
 \item \code{env}: environment for intermediate results. Default \code{NULL}, a new one.
 An objective function stores the prediction there as \code{prediction} and
@@ -79,8 +79,8 @@ Default \code{getOption("dMod2.cores", 1L)}.
 }
 
 Prediction, observation and parameter functions accept \code{hessian} and
-\code{sweep} and ignore them. With \code{deriv = TRUE} an objective function returns
-this Hessian:
+\code{sweep} without effect. With \code{deriv = TRUE}, the Hessian returned by an
+objective function is:
 
 \tabular{llll}{
 \code{sweep} \tab \code{hessian} \tab \code{deriv2 = FALSE} \tab \code{deriv2 = TRUE} \cr
@@ -93,18 +93,18 @@ this Hessian:
 
 \code{hessian = "sparse"} returns the Gauss-Newton Hessian of the forward sweep
 as a sparse \code{Matrix}, assembled from the blocks of the conditions; \code{\link[=trust]{trust()}}
-factorizes it where the argument \code{sparse} takes the sparse path, and \code{\link[=vcov.objlist]{vcov()}}
+factorizes it where the argument \code{sparse} selects the sparse path, and \code{\link[=vcov.objlist]{vcov()}}
 solves it for the columns of \code{which}.
 
 \code{hessian = "expected"} returns, in place of the Gauss-Newton Hessian of the
 forward sweep, the expected (Fisher) information of the likelihood:
 \code{2 / sigma^2} in the prediction and \code{4 / sigma^2} in sigma per data point,
 positive semidefinite also where an error model depends on the parameters.
-The Gauss-Newton Hessian keeps the exact curvature of the loss in the
-prediction and sigma, which is indefinite there and shows the optimizer a
-saddle.
+The Gauss-Newton Hessian contains the exact curvature of the loss in the
+prediction and sigma, which is indefinite in this case and exposes saddle
+points to the optimizer.
 
-With \code{deriv = FALSE} it returns the value alone.
+With \code{deriv = FALSE}, an objective function returns the value only.
 }
 
 \examples{

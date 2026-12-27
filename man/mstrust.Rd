@@ -29,8 +29,8 @@ mstrust(
 
 \item{center}{Named numeric parameter center, or a parframe whose rows are
 used as starting points; \code{fits} is then the number of rows. The random
-starts, those of retries included, are drawn before the fits are spread
-over \code{cores}, so \code{\link[=set.seed]{set.seed()}} reproduces a run.}
+starts, including those of retries, are drawn before the fits are
+distributed over \code{cores}, so a run is reproducible with \code{\link[=set.seed]{set.seed()}}.}
 
 \item{rinit, rmax}{Initial and maximum trust-region radius, see \code{\link[=trust]{trust()}}.
 Default \code{0.1} and \code{10}.}
@@ -38,8 +38,8 @@ Default \code{0.1} and \code{10}.}
 \item{fits}{Number of fits. Default \code{20}.}
 
 \item{cores}{Number of parallel fits, or \code{c(fits = , conditions = )} to
-also give each fit a condition axis, which selects a PSOCK backend. Keep
-the product below the number of cores. Default \code{1}.}
+parallelize each fit over the conditions as well, which selects a PSOCK
+backend. The product should stay below the number of cores. Default \code{1}.}
 
 \item{optmethod}{Optimizer, a function or a function name, called via
 \code{do.call(optmethod, ...)}. Default \code{"trust"}. Arguments in \code{...} are
@@ -59,8 +59,8 @@ working directory.}
 Default \code{FALSE}.}
 
 \item{cautiousMode}{Logical. With \code{output = TRUE}, also write every fit
-deparsed to an \code{.R} file in \verb{interRes/}, which is kept after the run while
-the \code{.Rda} files in it are removed. Default \code{FALSE}.}
+deparsed to an \code{.R} file in \verb{interRes/}, which is retained after the run
+while the \code{.Rda} files in it are removed. Default \code{FALSE}.}
 
 \item{startFromCenter}{Logical. If \code{TRUE}, the first fit starts at
 \code{center} without offset. Default \code{FALSE}.}
@@ -73,8 +73,8 @@ when \code{center} is a parframe.}
 Default \code{10}.}
 
 \item{...}{Arguments passed by name to \code{optmethod}, \code{samplefun} or
-\code{objfun}. Names matching neither the optimizer nor the sampler go to
-\code{objfun}.}
+\code{objfun}. Names matching neither the optimizer nor the sampler are passed
+to \code{objfun}.}
 }
 \value{
 A parlist with one entry per fit, failed fits included. Each entry
@@ -84,20 +84,20 @@ retries; a fit that failed is a list with element \code{error}. For the
 covariance at a fit, use \code{vcov(objfun(fit$argument))}. The attribute
 \code{"run"} holds the start time, total wall time, number of fits, cores,
 optimizer and sampler with their arguments, and the versions of R, dMod2
-and cppDE. \code{\link[=as.parframe]{as.parframe()}} turns the parlist into a table.
+and cppDE. \code{\link[=as.parframe]{as.parframe()}} converts the parlist to a table.
 }
 \description{
 Runs \code{\link[=trust]{trust()}} from several starting points: \code{center} plus
 random offsets drawn by \code{samplefun}, or the rows of a parframe.
 }
 \details{
-Nothing is written to disk unless \code{output}, \code{cautiousMode} or a
-\code{traceFile} argument for \code{\link[=trust]{trust()}} asks for it. Files then go to
+Files are written only with \code{output}, \code{cautiousMode} or a
+\code{traceFile} argument for \code{\link[=trust]{trust()}}. The output directory is
 \verb{<resultPath>/<name>/trial-<k>-<date>/}: the per-fit files in the
 subfolder \verb{interRes/}, which is removed on completion unless
 \code{cautiousMode = TRUE}, the final \code{parameterList.Rda} (with \code{output}) and
 the log \code{mstrust.log}. \code{\link[=load.parlist]{load.parlist()}} reads the fits from \verb{interRes/}
-of a run that is still going or was aborted.
+of a run that is still in progress or was aborted.
 }
 \examples{
 rosenbrock <- function(x, ...) {

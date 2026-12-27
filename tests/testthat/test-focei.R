@@ -361,6 +361,23 @@ test_that("FOCEI does not end where failed trials shrank the region", {
 })
 
 
+test_that("the outer loop on a value flat at every trial is converged only where the Newton decrease is small", {
+  run <- function(gradient, curvature) {
+    n <- length(gradient)
+    H <- Matrix::sparseMatrix(i = seq_len(n), j = seq_len(n), x = curvature, symmetric = TRUE)
+    complete <- function(T) c(T, list(gradient = gradient, hessian = H,
+      kernel = list(p = 0:n, i = seq_len(n) - 1L, x = curvature, U = matrix(0, n, 0), d = numeric())))
+    dMod2:::focei_run_sparse(function(theta, warm) list(value = 1, eta_modes = warm), complete,
+                             c(a = 0, b = 0), 1L, 1L, list(mtol = 1e-5, ftol = 1e-7), 1)
+  }
+  noise <- run(c(0.02, 0), c(1, 1))
+  steep <- run(c(1e3, 0), c(1, 1))
+  saddle <- run(c(0.02, 10), c(1, -1))
+  expect_identical(c(noise$stopReason, steep$stopReason, saddle$stopReason), rep("stagnation", 3))
+  expect_identical(c(noise$converged, steep$converged, saddle$converged), c(TRUE, FALSE, FALSE))
+})
+
+
 # ---- C++ kernel parity -------------------------------------------------------
 
 test_that("the inner kernel has the value, gradient and Gauss-Newton Hessian of the R replica for sigma(eta)", {

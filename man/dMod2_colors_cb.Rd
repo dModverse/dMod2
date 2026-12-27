@@ -13,6 +13,9 @@ dMod2_colors_cb
 Okabe-Ito palette, extended to twenty colorblind-safe colors. The first
 eight are the Okabe-Ito colors.
 }
+\examples{
+barplot(rep(1, length(dMod2_colors_cb)), col = dMod2_colors_cb, border = NA, axes = FALSE)
+}
 \seealso{
 \link{dMod2_colors}, \code{\link[=dMod2_palette]{dMod2_palette()}}
 }

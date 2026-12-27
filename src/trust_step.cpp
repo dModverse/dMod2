@@ -1,5 +1,5 @@
-// One trust-region step and one quasi-Newton update for optimizers driven from
-// R, such as the multiple-shooting driver. The step is trust_kernel.cpp's: parscale,
+// One trust-region step and one quasi-Newton update for optimizers implemented in R, such
+// as the multiple-shooting driver. The step is that of trust_kernel.cpp: parscale,
 // Coleman-Li scaling, Moré-Sorensen on the eigendecomposition, interior stepback.
 
 #include <Rcpp.h>
@@ -76,8 +76,8 @@ List trust_step_impl(NumericVector x, NumericVector g, NumericMatrix H,
   for (int i = 0; i < K; ++i) z_try[i] = z[i] + s_step[i];
   push_interior(K, z_try, lbz, ubz);
 
-  // The step as taken, after the push off the bounds, and the plain quadratic
-  // model g's + s'Hs/2 along it beside the scaled one trust() scores with.
+  // The step after the shift off the bounds, and the unscaled quadratic model g's +
+  // s'Hs/2 along it in addition to the scaled model used by trust().
   NumericVector step(K), xtry(K), vv(K);
   double quad = 0.0;
   for (int i = 0; i < K; ++i) {

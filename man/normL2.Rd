@@ -25,19 +25,19 @@ defined only for a subset of conditions.}
 
 \item{times}{Optional time points at which the prediction is evaluated in
 addition to the data times: a numeric vector for all conditions, which then
-share one grid, or a list named by condition, which gives each condition
-a separate grid. The prediction of a condition starts at the first time of
-the grid, where the initial values take effect, so a single time per condition
+share one grid, or a list named by condition, which defines a separate
+grid per condition. The prediction of a condition starts at the first time of
+the grid, where the initial values apply, so a single time per condition
 sets the start of that condition. A model built with \code{odemodel(..., includeTimeZero = TRUE)},
-the default, has 0 in every grid and so starts at 0 at the latest.
-Fixed-time events before the start do not fire. Event times should be
+the default, includes 0 in every grid and thus starts at 0 at the latest.
+Fixed-time events before the start are not executed. Event times should be
 included if the model uses events.}
 
 \item{attrName}{Character string. The objective value is additionally
-returned as an attribute of this name, and the sum of squares behind it
-under \code{chi2}. Adding objectives pools the terms sharing an \code{attrName},
-so \code{chi2} stays one number; where two \code{attrName}s meet it splits into
-\verb{chi2_<attrName>} per contribution.}
+returned as an attribute of this name, and the corresponding sum of squares
+as \code{chi2}. In a sum of objectives the terms with the same \code{attrName} are
+pooled into a single \code{chi2}; with different \code{attrName}s one
+\verb{chi2_<attrName>} is returned per contribution.}
 
 \item{optBLOQ}{Character. NONMEM-style treatment of below-LOQ rows
 (those with \code{value <= lloq} in the data). One of \code{"M1"} (drop BLOQ rows
@@ -45,20 +45,20 @@ from the objective), \code{"M3"} (censored log-likelihood, default), \code{"M4NM
 or \code{"M4BEAL"} (truncated variants; require non-negative LOQ).}
 
 \item{multipleShootingControl}{\code{NULL} (default), \code{TRUE} or a list, which
-turns on multiple shooting in \code{\link[=trust]{trust()}}; \code{TRUE} is \code{list()}, every entry
-at the default. Can be changed, or switched off with \code{NULL}, by
-\verb{controls(obj, "multipleShootingControl") <-}, also on a sum holding the
+enables multiple shooting in \code{\link[=trust]{trust()}}; \code{TRUE} is \code{list()}, every entry
+at the default. Can be changed, or disabled with \code{NULL}, by
+\verb{controls(obj, "multipleShootingControl") <-}, also on a sum containing the
 objective. An unknown entry is an error. Entries:
 \itemize{
 \item \code{nodes}: \code{"auto"} (default), \code{"transitions"}, or node times, a numeric
-vector for all conditions or a list named by condition. \code{"auto"} cuts
-segments where they grow, fail or miss their data; \code{"transitions"}
-places a node before every fast change of the data and keeps the
-layout fixed, and without a fast change in the data it is \code{"auto"}.
+vector for all conditions or a list named by condition. \code{"auto"} splits
+a segment that exceeds \code{growth} or \code{misfit} or whose integration fails;
+\code{"transitions"} places a node before every fast change of the data with
+a fixed layout, and is equivalent to \code{"auto"} without a fast change.
 \item \code{growth}: largest spectral radius of a segment's propagation matrix
 that \code{"auto"} accepts, default \code{10}.
 \item \code{misfit}: root mean square of a segment's weighted residuals above
-which \code{"auto"} cuts it, default \code{3}.
+which \code{"auto"} splits it, default \code{3}.
 \item \code{charts}: named character, \code{"log10"}, \code{"linear"} or \code{"angle"} per
 state, the coordinate of the node values. Default \code{NULL}, all linear.
 \item \code{scale}: named numeric, the scale of each state's gaps and node steps.
@@ -66,11 +66,11 @@ Default \code{1} on a log10 or angle chart, else the range of the state in
 the data or, unobserved, in a simulation at the start.
 \item \code{init}: start of the node values, \code{"data"} (default), \code{"spline"},
 \code{"simulation"}, or a list as \code{fit$multipleShooting$nodes} returns it,
-which needs explicit \code{nodes}.
-\item \code{minPoints}: fewest data points either half of a cut segment keeps.
-Default one more than the number of states.
+which requires explicit \code{nodes}.
+\item \code{minPoints}: minimum number of data points in either half of a split
+segment. Default one more than the number of states.
 \item \code{breaks}: node times at which continuity is not enforced, for all
-conditions or a list named by condition. Default \code{NULL}. Needs
+conditions or a list named by condition. Default \code{NULL}. Requires
 \code{hessianMethod = "gn"} in \code{\link[=trust]{trust()}}.
 }
 
@@ -84,9 +84,9 @@ An objective function of class \code{objfn}, called as \code{obj(pars, ...)}, se
 section Calling a dMod function. It returns an \link{objlist} whose value is
 the sum of the weighted squared residuals and, for error models and
 censored data, of the further terms of \verb{-2 log} likelihood. With
-\code{multipleShootingControl} the objective called as a function is still the
-single-shooting one; \code{\link[=trust]{trust()}} and \code{\link[=mstrust]{mstrust()}} optimize it by multiple
-shooting, also as a summand.
+\code{multipleShootingControl} a direct call still evaluates the single-shooting
+objective; \code{\link[=trust]{trust()}} and \code{\link[=mstrust]{mstrust()}} optimize it by multiple shooting, also
+as a summand.
 }
 \description{
 Builds the objective function of a fit: the \verb{-2 log} likelihood of the
@@ -94,13 +94,13 @@ data given the prediction, up to a constant, summed over the conditions of
 the data.
 }
 \details{
-Combine objectives with \code{+}, see \link{sumobjfn}.
+Objectives are combined with \code{+}, see \link{sumobjfn}.
 
 A chain \code{g * x * p} with \code{x} from \code{\link[=Xs]{Xs()}} of the cppDE backend, \code{\link[=Xt]{Xt()}} or,
 for values alone, \code{\link[=Xf]{Xf()}}, \code{g} and \code{errmodel} from \code{\link[=Y]{Y()}}, and \code{p} a product
 of \code{\link[=Pexpl]{Pexpl()}} and \code{\link[=Pimpl]{Pimpl()}} transformations or absent is evaluated in C++,
-in parallel over the conditions on \code{getOption("dMod2.cores")}, to the
-values and derivatives of the evaluation in R. Any other model is
+in parallel over the conditions on \code{getOption("dMod2.cores")} cores, with the
+same values and derivatives as the evaluation in R. Any other model is
 evaluated in R, as is every model under \code{options(dMod2.evaluation = "R")}.
 }
 \section{Calling a dMod function}{
@@ -118,8 +118,8 @@ returning a \link{prdlist};
 
 \code{pars} is a named numeric vector. If it has a \code{deriv} attribute, as the
 output of a parameter transformation does, the derivatives are taken with
-respect to the parameters behind it. A composition is called according to
-the resulting class:
+respect to the parameters of that attribute. A composition is called
+according to the resulting class:
 \code{g * x * p} is a prediction function, \code{(g * x * p)(times, pars)}.
 
 The other arguments are named:
@@ -137,9 +137,9 @@ Every function of the chain has to be built with
 \item \code{sweep}: objective functions only. \code{"forward"} (default) propagates the
 sensitivities through the chain; \code{"reverse"} computes the gradient in one
 backward pass, whose cost does not grow with the number of parameters.
-\code{"reverse"} needs every function of the chain built with
+\code{"reverse"} requires every function of the chain to be built with
 \code{derivMode = "reverse"}, and with \code{"forward-reverse"} for \code{deriv2 = TRUE}.
-\item \code{conditions}: character vector, the conditions to evaluate. Default all
+\item \code{conditions}: character vector, the conditions to evaluate. Default: all
 conditions of the function.
 \item \code{env}: environment for intermediate results. Default \code{NULL}, a new one.
 An objective function stores the prediction there as \code{prediction} and
@@ -149,8 +149,8 @@ Default \code{getOption("dMod2.cores", 1L)}.
 }
 
 Prediction, observation and parameter functions accept \code{hessian} and
-\code{sweep} and ignore them. With \code{deriv = TRUE} an objective function returns
-this Hessian:
+\code{sweep} without effect. With \code{deriv = TRUE}, the Hessian returned by an
+objective function is:
 
 \tabular{llll}{
 \code{sweep} \tab \code{hessian} \tab \code{deriv2 = FALSE} \tab \code{deriv2 = TRUE} \cr
@@ -163,18 +163,18 @@ this Hessian:
 
 \code{hessian = "sparse"} returns the Gauss-Newton Hessian of the forward sweep
 as a sparse \code{Matrix}, assembled from the blocks of the conditions; \code{\link[=trust]{trust()}}
-factorizes it where the argument \code{sparse} takes the sparse path, and \code{\link[=vcov.objlist]{vcov()}}
+factorizes it where the argument \code{sparse} selects the sparse path, and \code{\link[=vcov.objlist]{vcov()}}
 solves it for the columns of \code{which}.
 
 \code{hessian = "expected"} returns, in place of the Gauss-Newton Hessian of the
 forward sweep, the expected (Fisher) information of the likelihood:
 \code{2 / sigma^2} in the prediction and \code{4 / sigma^2} in sigma per data point,
 positive semidefinite also where an error model depends on the parameters.
-The Gauss-Newton Hessian keeps the exact curvature of the loss in the
-prediction and sigma, which is indefinite there and shows the optimizer a
-saddle.
+The Gauss-Newton Hessian contains the exact curvature of the loss in the
+prediction and sigma, which is indefinite in this case and exposes saddle
+points to the optimizer.
 
-With \code{deriv = FALSE} it returns the value alone.
+With \code{deriv = FALSE}, an objective function returns the value only.
 }
 
 \examples{

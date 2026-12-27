@@ -1341,7 +1341,6 @@
 # min g'p + p'Hp/2 over ||p|| <= r, by Newton on 1/||p(lambda)|| = 1/r with
 # sparse Cholesky factors of H + lambda I.
 .shootSparseTR <- function(H, g, r, maxit = 20L) {
-  n <- length(g)
   dmax <- max(abs(Matrix::diag(H)), .Machine$double.eps)
   lam <- 1e-12 * dmax
   L <- Matrix::Cholesky(H, perm = TRUE, LDL = FALSE, Imult = lam)

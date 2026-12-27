@@ -12,7 +12,7 @@
 #' Fitting and uncertainty: [trust()], [mstrust()], [profile()][profile.objfn],
 #' [plotProfile()]. Exchange formats: [importPEtab()], [exportPEtab()].
 #' Identifiability: [symmetryDetection()].
-#' Articles: [Get started](https://dmodverse.github.io/dMod2/articles/dMod2.html),
+#' Articles: [Guide](https://dmodverse.github.io/dMod2/articles/guide-model.html),
 #' [Installation and troubleshooting](https://dmodverse.github.io/dMod2/articles/installation.html).
 #'
 #' @section Options:
@@ -22,11 +22,11 @@
 #'     their `cores` argument. Default 1.}
 #'   \item{`dMod2.outdir`}{Directory the model constructors such as
 #'     [odemodel()], [Y()] and [P()] write their sources and shared objects
-#'     to, and where [distributedComputing()] looks for model files when the
-#'     input objects name none. Default the working directory.}
+#'     to, and in which [distributedComputing()] searches for model files if
+#'     the input objects name none. Default the working directory.}
 #'   \item{`dMod2.evaluation`}{`"C++"` evaluates the objectives of [normL2()],
 #'     with their predictions and the random-effects fits of [em()] built on
-#'     them, in C++ per condition where the model allows it (see Details of
+#'     them, in C++ per condition where the model is supported (see Details of
 #'     [normL2()]); `"R"` evaluates every model through the function objects
 #'     in R. Default `"C++"`.}
 #'   \item{`dMod2.compile.cmdlimit`}{Longest command line in characters that

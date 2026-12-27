@@ -1,101 +1,98 @@
 # NFκB signaling (Oppelt 2018)
 
-Shows: `Pimpl()`, `symmetryDetection()`, `symmetryReduction()`, `mstrust()`, `trust()`, `trustL1()`, `profile()`, `constraintStability()`, `randomEffects()`, `msem()`, `exportPEtab()`, `importPEtab()`.
+How does TNFα activate NFκB in HepG2 cells, and which steps does the hepatotoxic drug diclofenac
+(DCF) change? The project fits the full model of Oppelt et al. (2018) to the data of the
+publication, removes the symmetries, reduces the model by the profile likelihood to the core model
+of the publication and selects the steps DCF changes. The
+[guide](https://dmodverse.github.io/dMod2/articles/guide-model.html) of dMod2 goes through the
+scripts chapter by chapter.
 
+## Model and data
 
-
-NFκB signaling in HepG2 cells after TNFα and the effects of diclofenac (DCF), after
-Oppelt et al. (2018), npj Syst Biol Appl 4:23. The full model has 38 reactions in cytoplasm and
-nucleus and starts from a steady state solved by `Pimpl()`; the symmetries are removed by a gauge,
-and the profiles reduce it to the core model of the publication. 312 measurements of untreated and
-stimulated cells determine the model, 182 further ones under DCF the effects of DCF. Data of the
-publication; model after Daniel Kaschek's dMod implementation (dkaschek/dMod_Examples, TNFa). The
-[guide](https://dmodverse.github.io/dMod2/articles/guide-model.html) explains the code.
-
-## Files
-
-| file | content |
+| | |
 |---|---|
-| `data/oppelt2018.csv` | the measurements of the publication |
-| `model.R` | data, the full model, the resting state, conditions, compiling, objective, the gauge |
-| `symmetries.R` | the Lie symmetries of the full model and their reduction, saves `results/symmetries.rds` and `results/reduction.rds` |
-| `fit.R` | multistart of 200 fits, saves `results/fits.rds` |
-| `onefit.R` | one fit from a start near the best fit, saves `results/onefit.rds` for the guide |
-| `sensitivities.R` | forward and reverse gradient and the exact Hessian at the best fit, saves `results/sensitivities.rds` for the guide |
-| `optimizers.R` | the Hessian sources of `trust()` from the same 100 starts, saves `results/optimizers.rds` for the guide |
-| `profiles.R` | profiles of all parameters, saves `results/profiles.rds` |
-| `variants.R` | core model of the publication and variants that release one setting, likelihood ratios, saves `results/variants.rds` |
-| `reduced.R` | the model reduced by the limits the profiles point to |
-| `discrete.R` | the discrete symmetry of the reduced model and the chart of a fundamental domain, saves `results/discrete.rds` |
-| `fundamental.R` | fit and profiles of the reduced model in the chart of the fundamental domain, saves `results/fundamental.rds` |
-| `refit.R` | fit and profiles of the reduced model, likelihood ratio, saves `results/reduced.rds` |
-| `prediction.R` | prediction band of nuclear IκBα, saves `results/prediction.rds` |
-| `dcf.R` | the changes by DCF as in the publication, by the L1 scan and by spike-and-slab random effects, saves `results/dcf.rds` and `results/dcfL1.rds` |
-| `helix.R` | the expensive runs (multistarts, profiles, optimizers, the L1 scan and spike and slab of DCF, the profiles of the reduced model and the prediction profiles) as array jobs of one or two cores per task on the Helix cluster |
-| `petab.R` | the model as a PEtab problem with the resting state as a pre-equilibration, written to `results/petab/` and read back |
-| `plots.R` | figures from the saved results |
-| `results/` | saved results, each with the md5 of the files it is computed from in the attribute `"stamp"` |
+| reactions | 38, in cytoplasm and nucleus: TNF receptor, IKK activation, IκBα and A20 feedback, NFκB shuttling |
+| start | the resting state of the untreated cells, solved by `Pimpl()` |
+| parameters | 63 fitted, with a prior; a gauge of 8 coordinates removes the 8 Lie scalings |
+| data | 312 measurements of untreated and TNFα-stimulated cells (Western blots, immunoprecipitations, imaging), 182 further ones under DCF |
+| error model | standard deviations of the blots from the data set; a constant one on the log scale per imaging readout, fitted with the model |
 
-## Run
-
-With this folder as working directory, in this order:
-
-```r
-source("model.R")        # compiles into build/
-source("symmetries.R")   # needs the Python package symident
-source("fit.R")
-source("onefit.R")
-source("sensitivities.R")
-source("optimizers.R")
-source("profiles.R")
-source("variants.R")
-source("refit.R")
-source("prediction.R")
-source("dcf.R")
-source("petab.R")
-source("plots.R")
-```
-
-`model.R` evaluates on the free cores of the machine and compiles on six. `plots.R` fits nothing:
-it reads `results/` and simulates the compiled models.
-
-
-
-
+Data of the publication in `Data/oppelt2018.csv`; model after the dMod implementation of
+Daniel Kaschek.
 
 ## Fit
 
-200 fits, 187 converged. The best value is -488.677, reached by 10 fits within 0.1.
+200 fits from starts drawn from the prior (`fit.R`). The best value of the objective is −488.68,
+reached by 10 fits within 0.1. 187 fits converged; of the 13 others, 10 stopped by stagnation and 2
+at the iteration limit, all at least 40 above the best value, and at 3 starts the model could not
+be evaluated.
 
+![Waterfall of the 200 fits](Plots/waterfall.png)
 
-<img src="figures/waterfall-1.png" width="768" />
+The best fit (lines, with one standard deviation of the error model as a band) and the data:
 
-
-<img src="figures/prediction-1.png" width="768" />
+![Best fit against the data](Plots/prediction.png)
 
 ## Reduction
 
-The reduced model is the core model of the publication (Table S5) with two delay steps of the
-A20 transcript, a separate factor `eta_split_pNfkpIkb` for the release of pNFκB, and the NFκB blot
-after NFκB precipitation reading the offset alone.
+The profiles of all parameters (`profiles.R`) point to limits: rates that run to 0 or infinity
+without changing the fit. Taking them leads to the core model of the publication (Table S5) with
+two delay steps of the A20 transcript, a separate factor for the release of pNFκB and the NFκB
+blot after NFκB precipitation reading the offset alone (`reduced.R`, `refit.R`).
 
-The profiles of the full model lead to a model with 16 fewer parameters, whose data term is 19.05 higher, below the 95% threshold of 26.30; 46 of the 47 parameters of the reduced model have a finite 95% interval. [Profile likelihood](https://dmodverse.github.io/dMod2/articles/guide-profiles.html) shows the limits.
+| | data term | parameters removed | 95% threshold |
+|---|---|---|---|
+| full model | −511.17 | | |
+| reduced model | −492.12 | 16 | |
+| difference | 19.05 | | 26.30 |
+
+The reduced model is not rejected; 46 of the 47 parameters have a finite 95% profile interval.
 
 ## Prediction
 
+The 95% prediction band of nuclear IκBα after TNFα, not measured, in the reduced model
+(`prediction.R`):
 
-
-The 95% prediction band of nuclear IκBα, not measured, in the reduced model:
-
-
-<img src="figures/band-1.png" width="768" />
+![Prediction band of nuclear IκBα](Plots/band.png)
 
 ## DCF
 
+Every rate constant of the reduced model may change under DCF; an L1 penalty on the changes
+selects which (`dcf.R`, as Fig. 2a of the publication). In color the 12 changes kept at the
+selected strength (dashed line):
 
+![L1 paths of the DCF changes](Plots/dcfpaths.png)
 
-The differences by DCF over the strength of the L1 penalty, as in Fig. 2a of the publication; in
-color those kept at the selected strength (dashed):
+`dcf.R` also selects the changes by spike-and-slab random effects.
 
+## Run
 
-<img src="figures/dcfpaths-1.png" width="768" />
+`main.R` runs the project: `Models/` defines the model, `Scripts/` computes, saves to `Results/`
+and draws `Plots/`. Saved results are read, missing ones computed. Open
+`oppeltNPJSystBiolAppl2018.Rproj` and run it, or step through the scripts from the project root:
+
+| script | computes | saves |
+|---|---|---|
+| `Models/model.R` | data, the full model, the resting state, objective, gauge; compiles into `wd/` | |
+| `Scripts/symmetries.R` | Lie symmetries of the full model (Python package symident) | `symmetries.rds`, `reduction.rds` |
+| `Scripts/fit.R` | multistart of 200 fits | `fits.rds` |
+| `Scripts/onefit.R`, `Scripts/sensitivities.R`, `Scripts/optimizers.R` | one fit, derivatives and the Hessian sources of `trust()` for the guide | `onefit.rds`, `sensitivities.rds`, `optimizers.rds` |
+| `Scripts/profiles.R` | profiles of all parameters | `profiles.rds` |
+| `Scripts/variants.R` | core model of the publication and variants, likelihood ratios | `variants.rds` |
+| `Models/reduced.R`, `Scripts/refit.R` | the reduced model, fit and profiles | `reduced.rds` |
+| `Scripts/discrete.R`, `Scripts/fundamental.R` | discrete symmetry of the reduced model, fit in the fundamental domain | `discrete.rds`, `fundamental.rds` |
+| `Scripts/prediction.R` | prediction band | `prediction.rds` |
+| `Scripts/dcf.R` | the changes by DCF | `dcf.rds`, `dcfL1.rds` |
+| `Scripts/petab.R` | the model as a PEtab problem | `petab/` |
+| `Scripts/plots.R` | the figures of this page from `Results/` | `Plots/*.png` |
+| `Scripts/helix.R` | the expensive runs as SLURM array jobs on the Helix cluster | |
+
+Every result in `Results/` holds the md5 of the files it was computed from in the attribute
+`"stamp"`; the guide warns when one of them changed since.
+
+## Reference
+
+Oppelt A, Kaschek D, Huppelschoten S, et al. (2018). Model-based identification of TNFα-induced
+IKKβ-mediated and IκBα-mediated regulation of NFκB signal transduction as a tool to quantify the
+impact of drug-induced liver injury compounds. *npj Systems Biology and Applications* 4, 23.
+[doi:10.1038/s41540-018-0058-z](https://doi.org/10.1038/s41540-018-0058-z)

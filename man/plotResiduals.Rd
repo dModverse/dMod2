@@ -21,12 +21,12 @@ column \code{index} labels the fits; without it the row numbers are used.}
 \item{data}{A \link{datalist}, i.e. a named list of data frames with columns
 \code{name}, \code{time}, \code{value} and \code{sigma}.}
 
-\item{split}{Character vector of the variables to keep, from \code{"time"},
+\item{split}{Character vector of the variables not summed over, from \code{"time"},
 \code{"name"}, \code{"condition"} and \code{"index"}. \code{split[1]} is the x-axis,
 \code{split[2]} the color grouping (defaults to \code{split[1]}), further entries
 are facets. Defaults to \code{"condition"}.}
 
-\item{errmodel}{Optional error model, an \link{obsfn}. With it the sums include
+\item{errmodel}{Optional error model, an \link{obsfn}. If given, the sums include
 \code{log(sigma^2)} of each data point.}
 }
 \value{

@@ -9,6 +9,9 @@
 #' @param arglist list of arguments, as from `list(...)`.
 #' @param choices character, the argument names to match.
 #' @return Integer vector of the positions in `arglist` matching `choices`.
+#' @examples
+#' ## the unnamed entry takes the choice left free
+#' match.fnargs(list(1, x = 2), c("x", "y"))
 #' @keywords internal
 #' @export
 match.fnargs <- function(arglist, choices) {
@@ -825,9 +828,14 @@ match.fnargs <- function(arglist, choices) {
   attr(m, "parameters") <- getParameters(p2, conditions = c2)
   attr(m, "modelname")  <- union(modelname(p1, conditions = c1),
                                  modelname(p2, conditions = c2))
-  # equations: the prdfn-classed operand owns the state names, otherwise p2.
-  eqsrc <- if (identical(p1kind, "prdfn")) p1 else if (identical(p2kind, "prdfn")) p2 else p2
-  attr(m, "equations") <- .mapAttrAt(eqsrc, .condFor(eqsrc, cond), "equations")
+  # equations: the prdfn-classed operand owns the state names, a product of two parfn the
+  # equations of p1 with those of p2 inserted, otherwise p2.
+  attr(m, "equations") <- if (identical(p1kind, "parfn") && identical(p2kind, "parfn"))
+    .composedEquations(p1, p2, c1, c2)
+  else {
+    eqsrc <- if (identical(p1kind, "prdfn")) p1 else p2
+    .mapAttrAt(eqsrc, .condFor(eqsrc, cond), "equations")
+  }
   # forcings / events live on the prediction side only.
   for (what in c("forcings", "events", "states")) {
     v <- .mapAttrAt(p1, c1, what)
@@ -835,6 +843,18 @@ match.fnargs <- function(arglist, choices) {
     if (!is.null(v)) attr(m, what) <- v
   }
   m
+}
+
+# The explicit equations of p1(p2(.)) at one condition, NULL when an operand has no explicit
+# equations (an implicit steady state, a kernel without them).
+.composedEquations <- function(p1, p2, c1, c2) {
+  e1 <- .mapAttrAt(p1, c1, "equations"); e2 <- .mapAttrAt(p2, c2, "equations")
+  if (is.null(e1) || is.null(e2)) return(NULL)
+  if (isTRUE(.mapAttrAt(p1, c1, "implicit")) || isTRUE(.mapAttrAt(p2, c2, "implicit"))) return(NULL)
+  out <- replaceSymbols(names(e2), unclass(e2), unclass(e1))
+  if (isTRUE(.mapAttrAt(p1, c1, "attachInput")))
+    out <- c(out, unclass(e2)[setdiff(names(e2), names(out))])
+  as.eqnvec(out)
 }
 
 # Per-condition callables for the consumers that walk `mappings`.
@@ -1201,9 +1221,10 @@ match.fnargs <- function(arglist, choices) {
 #'
 #' @param e1 function of class `objfn`, `obsfn`, `prdfn`, `parfn` or `idfn`.
 #' @param e2 function of class `obsfn`, `prdfn`, `parfn` or `idfn`.
-#' @details A function defined for one condition combines only with one for
-#' the same condition or for no specific condition (`conditions = NULL`); with
-#' one for another condition or for several conditions it is an error.
+#' @details A function defined for one condition can be concatenated only with a
+#' function for the same condition or for no specific condition
+#' (`conditions = NULL`); a function for another condition or for several
+#' conditions is an error.
 #' @return `obsfn * obsfn` and `obsfn * parfn` return an `obsfn`,
 #'   `obsfn * prdfn` and `prdfn * parfn` a `prdfn`, `parfn * parfn` a `parfn`
 #'   and `objfn * parfn` an `objfn`. `Id() * f` and `f * Id()` return `f`.

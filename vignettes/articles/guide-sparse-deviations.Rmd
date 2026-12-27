@@ -11,25 +11,29 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 8, fig.height
 project <- normalizePath("../../examples/oppeltNPJSystBiolAppl2018")
 knitr::opts_knit$set(root.dir = project)
 source("results/stored.R")
-knitr::read_chunk("../../examples/oppeltNPJSystBiolAppl2018/model.R")
-knitr::read_chunk("../../examples/oppeltNPJSystBiolAppl2018/reduced.R")
-knitr::read_chunk("../../examples/oppeltNPJSystBiolAppl2018/dcf.R")
+knitr::read_chunk("../../examples/oppeltNPJSystBiolAppl2018/Models/model.R")
+knitr::read_chunk("../../examples/oppeltNPJSystBiolAppl2018/Models/reduced.R")
+knitr::read_chunk("../../examples/oppeltNPJSystBiolAppl2018/Scripts/dcf.R")
+# the code of the assignments `names` in a labelled chunk
+pick <- function(label, names) {
+  code <- parse(text = knitr::knit_code$get(label), keep.source = TRUE)
+  target <- vapply(code, function(e) paste(deparse(e[[2]]), collapse = ""), "")
+  unlist(lapply(attr(code, "srcref")[target %in% names], as.character))
+}
 # "a", "a and b", "a, b and c"
 enumerate <- function(x) if (length(x) < 2) paste(x) else
   paste(paste(x[-length(x)], collapse = ", "), "and", x[length(x)])
 ```
 
 Oppelt et al. [@oppelt2018model] also measured the TNFα response of HepG2 cells under diclofenac
-(DCF). Which rate constants does DCF change? The publication selected differences by an L1 scan and
-a likelihood ratio test [@steiert2016l1]. This chapter repeats the
-scan and answers the same question with [spike-and-slab](methods-nlme.html#def-spike-and-slab) random effects. Model: the reduced model of
+(DCF). The aim of the analysis is to identify the rate constants altered by DCF. The publication selected
+differences by an L1 scan and a likelihood ratio test [@steiert2016l1]. This chapter repeats the scan and
+addresses the same question with [spike-and-slab](methods-nlme.html#def-spike-and-slab) random effects. It then
+describes the sparse random-effect distributions and the results reported by their fits. The model is the reduced one of
 [Profile likelihood](guide-profiles.html); random effects and `em()`:
-[Nonlinear mixed-effects models](guide-nlme.html). `dcf.R` computed the fits; the chapter loads
-them.
-
-The second part lists the sparse random-effect distributions and what their fits report;
-derivations: [Methods > Sparsity priors](methods-sparsity-priors.html), the terms it uses in the
-[Index](index-terms.html).
+[Nonlinear mixed-effects models](guide-nlme.html); derivations:
+[Methods > Sparsity priors](methods-sparsity-priors.html). The fits were
+computed by `Scripts/dcf.R` and are loaded in this chapter.
 
 ```{r setup, echo = FALSE}
 ```
@@ -63,117 +67,65 @@ derivations: [Methods > Sparsity priors](methods-sparsity-priors.html), the term
 
 ## Data and model
 
-TNFα-stimulated cells of the first blot scale, without (`TNF_none`) and with DCF (`TNF_DCF`).
+The data comprise TNFα-stimulated cells of the first blot scale, without (`TNF_none`) and with DCF (`TNF_DCF`).
 
 ```{r dcfdata}
 ```
 
-With DCF an estimated rate constant $k$ becomes $\log k + \Delta_k$. `insert()` with
-`x ~ 1 + (1 | gr(compound, dist = spikeSlab()))` writes each $\Delta_k$ as a
-[random effect](methods-nlme.html#def-random-effect)
-`eta_<k>_DCF`, 0 without compound; the L1 scan treats the same symbols as parameters. 24
-differences, as in the publication:
+Under DCF, the logarithm of an estimated rate constant $k$ is $\log k + \Delta_k$, for 24 rate constants, as in
+the publication. The formula represents each $\Delta_k$ as a
+[random effect](methods-nlme.html#def-random-effect) `eta_<k>_DCF`, which is 0 without compound. The L1 scan
+treats the same symbols as parameters:
 
-```{r dcfmodel, results = "hide"}
+```{r dcfmodel, include = FALSE}
 ```
 
-```{r, include = FALSE}
-# the fixed values of the reduced model on the parameters of the DCF model
-fixedDCF <- gauge[intersect(names(gauge), getParameters(prdDCF))]
-changesDCF <- unique(na.omit(unlist(randomEffects(pDCF)$etas)))
-# the prediction of both conditions at `pars`, the changes not in `pars` at 0, as a data frame
-predictionOf <- function(prd, pars, changes) {
-  off <- setdiff(changes, names(pars))
-  data <- as.data.frame(dataDCF)
-  times <- sort(unique(c(seq(0, max(data$time), length.out = 200), data$time)))
-  as.data.frame(prd(times, pars, fixed = c(fixedDCF, setNames(numeric(length(off)), off))))
-}
-dataFrameDCF <- as.data.frame(dataDCF)
-onceDCF <- names(which(tapply(dataFrameDCF$time, dataFrameDCF$name, function(t) length(unique(t))) == 1L))
-# against the data, each observable up to the last time it was measured, without those measured once
-fitPlot <- function(prd, pars, changes) {
-  pred <- predictionOf(prd, pars, changes)
-  data <- dataFrameDCF[!dataFrameDCF$name %in% onceDCF, ]
-  last <- tapply(data$time, data$name, max)
-  pred <- pred[pred$name %in% names(last), ]
-  pred <- pred[pred$time <= last[as.character(pred$name)], ]
-  ggplot2::ggplot(data, ggplot2::aes(time, value, color = condition)) +
-    ggplot2::geom_line(data = pred) +
-    ggplot2::geom_errorbar(ggplot2::aes(ymin = value - sigma, ymax = value + sigma), width = 0,
-                           na.rm = TRUE) +
-    ggplot2::geom_point(size = 1.2) +
-    ggplot2::facet_wrap(~ name, scales = "free") +
-    scale_color_dMod2() +
-    ggplot2::labs(x = "time [min]", y = "log signal", color = NULL) +
-    theme_dMod2()
-}
-# the observables measured at one time: data and prediction per condition
-fitOnce <- function(prd, pars, changes) {
-  pred <- predictionOf(prd, pars, changes)
-  data <- dataFrameDCF[dataFrameDCF$name %in% onceDCF, c("name", "time", "condition", "value", "sigma")]
-  pred <- unique(merge(pred[pred$name %in% onceDCF, c("name", "time", "condition", "value")],
-                       unique(data[c("name", "time")])))
-  names(pred)[names(pred) == "value"] <- "prediction"
-  out <- merge(pred, data)
-  out[c("prediction", "value", "sigma")] <- lapply(out[c("prediction", "value", "sigma")], round, 2)
-  out
-}
+```{r, eval = FALSE, code = pick("dcfmodel", "pDCF")}
 ```
+
+Four rate constants affect the observables only through the product with a partner: `uptake` with
+`act_Ikk_by_TNF`, `prod_Ikb` with `prod_mIkb_by_nNfk`, `build_RnaA20` with `build_A20`, and
+`split_NfkIkb` with `eta_split_pNfkpIkb`. The reduced model fixes these four as gauge
+([Symmetries](guide-symmetries.html)). Their differences are therefore 0, and both methods use the
+remaining 20 candidates. The publication penalized all 24 and excluded partners after the scan.
 
 ## L1 scan
 
 The penalty $\lambda \sum_k \lvert \Delta_k \rvert$ [@tibshirani1996regression; @steiert2016l1] is
 added to $-2 \log L$; `trustL1()` sets differences exactly to 0
-([L1 penalties](guide-optimization.html#l1-penalties)).
+([L1 penalties](guide-optimization.html#l1-penalties)). The scan comprises $\lambda = 0$, 31 values from
+$10^{-2}$ to $10^4$ equidistant on the log scale and four additional values just below 10. For each $\lambda$,
+1000 fits are started around the reduced fit, followed by fits started from the best fits of all $\lambda$ until
+no further improvement occurs:
 
-Four rate constants enter the data only as a product with a partner: `uptake` with
-`act_Ikk_by_TNF`, `prod_Ikb` with `prod_mIkb_by_nNfk`, `build_RnaA20` with `build_A20`, and
-`split_NfkIkb` with `eta_split_pNfkpIkb`. The reduced model fixes the four as gauge
-([Symmetries](guide-symmetries.html)), so their differences are 0, and both methods share the
-other 20 candidates. The publication penalized all 24 and set partners aside after the scan.
-
-Each $\lambda$, 0 and 31 values from $10^{-2}$ to $10^4$ evenly on the log scale, runs 1000 starts
-around the reduced fit, then starts from the best fits of the other $\lambda$ until none improves.
-`dcf.R` runs the fits through `fitTasks()` ([Remote computing](guide-remote-computing.html)):
-
-```{r dcfL1, eval = FALSE}
-```
-
-```{r dcfL1continue, eval = FALSE}
+```{r, eval = FALSE, code = pick("dcfL1", "penalizedDCF")}
 ```
 
 ```{r}
-dcfL1 <- stored("results/dcfL1.rds", "dcf.R", envir = new.env())
+dcfL1 <- stored("Results/dcfL1.rds", "Scripts/dcf.R", root = ".", envir = new.env())
 ```
 
-Waterfall of the best 200 values of $-2 \log L$ of the data, without the penalty, per $\lambda$,
-the y axis shared within a row:
+Waterfall plots of the best 200 fits, $-2 \log L$ plus penalty, for six values of $\lambda$, where 9.12 is the
+selected value:
 
-```{r, fig.width = 11, fig.height = 13}
-objectiveL1 <- dcfL1$penalized
-lambdaL1 <- sort(unique(objectiveL1$lambda))
-# the best 200 fits per lambda, six lambdas per row, the y axis shared within a row
-best200 <- function(x) {
-  x <- head(x[order(x$value), ], 200)
-  x$rank <- seq_len(nrow(x))
-  x
-}
-waterL1 <- do.call(rbind, lapply(seq_along(lambdaL1), function(i)
-  cbind(best200(objectiveL1[objectiveL1$lambda == lambdaL1[i], ]), row = (i - 1) %/% 6,
-        col = (i - 1) %% 6, label = sprintf("lambda == %s", format(signif(lambdaL1[i], 3))))))
-ggplot2::ggplot(waterL1, ggplot2::aes(rank, value)) +
-  ggplot2::geom_point(ggplot2::aes(color = converged), size = 0.8) +
-  ggplot2::geom_text(data = unique(waterL1[c("row", "col", "label")]),
-                     ggplot2::aes(x = 100, y = Inf, label = label), parse = TRUE, vjust = 1.4,
-                     inherit.aes = FALSE) +
-  ggplot2::facet_grid(row ~ col, scales = "free_y") +
+```{r, echo = FALSE, fig.width = 8, fig.height = 5.8}
+waterL1 <- do.call(rbind, lapply(split(dcfL1$penalized, dcfL1$penalized$lambda), function(x) {
+  x$objective <- x$value + x$lambda * x$L1
+  x <- head(x[order(x$objective), ], 200)
+  cbind(x, rank = seq_len(nrow(x)))
+}))
+waterL1 <- waterL1[signif(waterL1$lambda, 3) %in% c(0, 1, 9.12, 10, 100, 1000), ]
+ggplot2::ggplot(waterL1, ggplot2::aes(rank, objective, color = converged)) +
+  ggplot2::geom_point(size = 0.8) +
+  ggplot2::facet_wrap(~ lambda, scales = "free_y",
+                      labeller = ggplot2::label_bquote(lambda == .(signif(lambda, 3)))) +
   ggplot2::scale_color_manual(values = c(`TRUE` = "black", `FALSE` = dMod2_colors[2]),
                               labels = c(`TRUE` = "converged", `FALSE` = "not converged"),
                               name = NULL) +
-  ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0.05, 0.25))) +
-  ggplot2::labs(x = "fit rank", y = "-2 log L of the data") +
+  ggplot2::scale_x_continuous(breaks = c(1, 100, 200)) +
+  ggplot2::labs(x = "fit rank", y = "objective value") +
   theme_dMod2() +
-  ggplot2::theme(strip.text = ggplot2::element_blank(), legend.position = "bottom")
+  ggplot2::theme(aspect.ratio = 1, legend.position = "bottom")
 ```
 
 ```{r, include = FALSE}
@@ -181,17 +133,16 @@ penalizedAll <- dcfL1$penalized
 penalizedAll$objective <- penalizedAll$value + penalizedAll$lambda * penalizedAll$L1
 reachedL1 <- tapply(penalizedAll$objective, penalizedAll$lambda, function(v) sum(v < min(v) + 0.1))
 waterText <- sprintf(paste(
-  "Of at least %d fits per $\\lambda$, %d to %d reach the best penalized value within 0.1, a median %.0f; most",
-  "others end at local optima or crawl and stop short."),
+  "Of at least %d fits per $\\lambda$, %d to %d attain the best value within 0.1, with a median of %.0f."),
   min(table(penalizedAll$lambda)), min(reachedL1), max(reachedL1), median(reachedL1))
 ```
 
 `r waterText`
 
-Differences over $\lambda$ (Fig. 2a of the publication), in color those kept at the selected
-$\lambda$ (dashed):
+Differences as a function of $\lambda$ (Fig. 2a of the publication), with those nonzero at the selected
+$\lambda$ (dashed) in color:
 
-```{r, fig.width = 8, fig.height = 4.5}
+```{r, echo = FALSE, fig.width = 8, fig.height = 4.5}
 paths <- data.frame(lambda = rep(as.numeric(rownames(dcfL1$path)), ncol(dcfL1$path)),
                     difference = rep(sub("^eta_(.*)_DCF$", "\\1", colnames(dcfL1$path)),
                                      each = nrow(dcfL1$path)),
@@ -207,10 +158,10 @@ ggplot2::ggplot(paths, ggplot2::aes(lambda, value, group = difference)) +
   theme_dMod2()
 ```
 
-Over $\lambda$ (Fig. 2b): $-2 \log L$ of the data (black), plus penalty (red, penalty gray), and
-the number of nonzero differences:
+As a function of $\lambda$ (Fig. 2b): $-2 \log L$ of the data (black) and with the penalty (red), and the number
+of nonzero differences:
 
-```{r, fig.width = 8, fig.height = 5}
+```{r, echo = FALSE, fig.width = 8, fig.height = 4.2}
 scan <- dcfL1$scan[dcfL1$scan$lambda > 0, ]
 curves <- rbind(data.frame(lambda = scan$lambda, value = scan$data, panel = "-2 log L", curve = "data"),
                 data.frame(lambda = scan$lambda, value = scan$data + scan$penalty, panel = "-2 log L",
@@ -226,43 +177,40 @@ ggplot2::ggplot(curves, ggplot2::aes(lambda, value)) +
   ggplot2::geom_line(ggplot2::aes(color = curve)) +
   ggplot2::scale_color_manual(values = c(data = "black", `data + penalty` = "#b2182b",
                                          count = "#2166ac"), guide = "none") +
-  ggplot2::scale_x_log10(breaks = 10^(-2:4), labels = trimws(format(10^(-2:4), scientific = FALSE, drop0trailing = TRUE))) +
-  ggplot2::facet_wrap(~ panel, ncol = 1, scales = "free_y") +
+  ggplot2::scale_x_log10(breaks = 10^c(-2, 0, 2, 4), labels = c("0.01", "1", "100", "10000")) +
+  ggplot2::facet_wrap(~ panel, scales = "free_y") +
   ggplot2::labs(x = expression(lambda), y = NULL) +
-  theme_dMod2()
+  theme_dMod2() +
+  ggplot2::theme(aspect.ratio = 1, panel.spacing.x = grid::unit(2, "lines"))
 ```
 
-The differences kept at each $\lambda$ are refitted without penalty, the others at 0, from the
-best penalized fits and from 300 or more starts around the reduced fit. Selected is the largest
-$\lambda$ whose refit the likelihood ratio test against all 20 candidates does not reject at
-$p < 0.001$, as in the publication:
-
-```{r dcfL1select, eval = FALSE}
-```
+The nonzero differences at each $\lambda$ are refitted without penalty, with the others fixed at 0. As in the
+publication, the selected value is the largest $\lambda$ whose refit is not rejected at $p < 0.001$ by the
+likelihood ratio test against all 20 candidates.
 
 ```{r, include = FALSE}
 fullScan <- dcfL1$scan
 rejected <- fullScan[!is.na(fullScan$p) & fullScan$p < 0.001 & fullScan$lambda > dcfL1$lambda, ][1, ]
 selectedRow <- fullScan[fullScan$lambda == dcfL1$lambda, ]
 scanText <- sprintf(paste(
-  "The test rejects from $\\lambda = %.3g$ on, with %d differences and %.0f in $-2 \\log L$",
-  "above the refit with all 20; the publication, with 24 candidates, rejected from $\\lambda = 10$",
-  "on, with 11 differences and 34. Kept at $\\lambda = %.3g$ are %d differences: %s."),
+  "The refit is rejected for $\\lambda \\ge %.3g$, with %d differences and an increase of $-2 \\log L$ by %.0f",
+  "relative to the refit with all 20 candidates. In the publication, with 24 candidates, the refit was rejected for",
+  "$\\lambda \\ge 10$, with 11 differences and an increase by 34. The selected $\\lambda = %.3g$ retains %d differences: %s."),
   rejected$lambda, rejected$changes, rejected$refit - dcfL1$all$value, dcfL1$lambda,
   selectedRow$changes, enumerate(paste0("`", sort(kept), "`")))
 ```
 
 `r scanText`
 
-Of the 11 differences at $\lambda = 10$ the publication kept seven as independent
-[@oppelt2018model]: it dropped `uptake`, `prod_Ikb`, `eta_int_pNfk` and `act_Nfk_by_Ikk` and took
-`shuttle_RnaA20` in place of `build_A20`. The seven refitted alone, against the estimates and 95 %
-intervals of the publication:
+Of the 11 differences at $\lambda = 10$, the publication retained seven as independent
+[@oppelt2018model]: it excluded `uptake`, `prod_Ikb`, `eta_int_pNfk` and `act_Nfk_by_Ikk` and replaced
+`build_A20` by `shuttle_RnaA20`. The table compares a refit with only these seven differences with the estimates
+and 95 % intervals of the publication:
 
-```{r}
+```{r, echo = FALSE}
 publicationDCF <- dcfL1$publication
 publicationDCF$refit <- unname(dcfL1$refitPublication$argument[paste0("eta_", publicationDCF$rate, "_DCF")])
-publicationDCF
+knitr::kable(publicationDCF, digits = 2)
 ```
 
 ```{r, include = FALSE}
@@ -270,55 +218,44 @@ inside <- with(publicationDCF, refit >= lower & refit <= upper)
 candidates <- ncol(dcfL1$path)
 inSelected <- all(paste0("eta_", publicationDCF$rate, "_DCF") %in% dcfL1$selected)
 publicationText <- sprintf(paste(
-  "%s lie in the intervals of the publication. Against the refit with all %d candidates the seven",
-  "give %.0f more in $-2 \\log L$ with %d fewer parameters, $p = %.2f$.%s"),
+  "%s lie within the intervals of the publication. Compared with the refit with all %d candidates, the seven",
+  "differences increase $-2 \\log L$ by %.0f with %d fewer parameters, $p = %.2f$.%s"),
   if (all(inside)) "All seven estimates" else sprintf("%d of the seven estimates, all but %s,",
     sum(inside), enumerate(sprintf("`%s` (%.2f)", publicationDCF$rate[!inside], publicationDCF$refit[!inside]))),
   candidates, dcfL1$refitPublication$value - dcfL1$all$value, candidates - nrow(publicationDCF),
   pchisq(dcfL1$refitPublication$value - dcfL1$all$value, candidates - nrow(publicationDCF), lower.tail = FALSE),
   if (!inSelected) "" else sprintf(paste(
-    " All seven are among the %d kept by the scan, against which they give %.0f more with %d fewer",
-    "parameters, $p = %.2f$."), length(dcfL1$selected),
+    " All seven are among the %d differences retained by the scan. Compared with these, $-2 \\log L$ increases by",
+    "%.0f with %d fewer parameters, $p = %.2f$."), length(dcfL1$selected),
     dcfL1$refitPublication$value - dcfL1$refitSelected$value, length(dcfL1$selected) - nrow(publicationDCF),
     pchisq(dcfL1$refitPublication$value - dcfL1$refitSelected$value,
            length(dcfL1$selected) - nrow(publicationDCF), lower.tail = FALSE)))
 ```
 
-`r publicationText` The model with the seven differences against the data (Fig. 2c); observables
-measured once in the table:
-
-```{r, fig.width = 10, fig.height = 8}
-fitPlot(prdDCF, dcfL1$refitPublication$argument, changesDCF)
-fitOnce(prdDCF, dcfL1$refitPublication$argument, changesDCF)
-```
+`r publicationText`
 
 ## Spike and slab
 
-With $\theta_k$ the log rate constant $k$, cells with DCF use $\theta_k + \Delta_k$. The
-spike-and-slab distribution [@mitchell1988bayesian; @george1993variable] of a difference is
+The spike-and-slab distribution [@mitchell1988bayesian; @george1993variable] of a difference is
 
 $$p(\Delta_k) = (1 - \rho)\, \delta(\Delta_k) + \rho\, \mathcal{N}(\Delta_k;\, 0, \tau^2),$$
 
-with [inclusion probability](methods-sparsity-priors.html#def-inclusion-probability) $\rho$ (`prob_compound`) and slab standard deviation $\tau$
-(`tau_compound`, log scale). `em()` estimates $\theta$, $\rho$ and $\tau$ from the
-marginal likelihood, the likelihood with the differences integrated out, a sum over
-[subsets](methods-sparsity-priors.html#def-subset)
-([Methods > Sparsity priors](methods-sparsity-priors.html#approximate-marginal)).
-$p_0 = \Pr(\Delta_k = 0 \mid y)$ is the posterior spike probability, one minus the inclusion probability
-given the data.
+with [inclusion probability](methods-sparsity-priors.html#def-inclusion-probability) $\rho$ (`prob_compound`)
+and slab standard deviation $\tau$ (`tau_compound`, log scale). `em()` estimates the parameters, $\rho$
+and $\tau$ from the marginal likelihood, a sum over the
+[subsets](methods-sparsity-priors.html#def-subset) of nonzero differences
+([Methods > Sparsity priors](methods-sparsity-priors.html#approximate-marginal)), and reports
+$p_0 = \Pr(\Delta_k = 0 \mid y)$ for every difference.
 
-The candidates are the same 20 as in the L1 scan; with both partners of a product as candidates,
-neither would reach a probability of one half. `dcf.R` runs 1000 starts of `msem()` around the
-reduced fit, then 200 around the best. Waterfall of the 200:
+The same 20 candidates are used; if both partners of a product were candidates, neither would attain a
+probability of one half. `msem()` performs 1000 fits from starts around the reduced fit, followed by 200 from
+starts around the best fit:
 
 ```{r dcfspikeslab, eval = FALSE}
 ```
 
-```{r dcfspikeslabmore, eval = FALSE}
-```
-
-```{r, fig.height = 3.5}
-dcfSS <- stored("results/dcf.rds", "dcf.R", envir = new.env())
+```{r, fig.width = 6, fig.height = 4}
+dcfSS <- stored("Results/dcf.rds", "Scripts/dcf.R", root = ".", envir = new.env())
 plotValues(dcfSS, round == 2)
 dcfSS$argument[c("prob_compound", "tau_compound")]
 ```
@@ -328,16 +265,16 @@ first <- dcfSS$multistart[dcfSS$multistart$round == 1, ]
 second <- dcfSS$multistart[dcfSS$multistart$round == 2, ]
 plateau <- c(sum(first$value < dcfSS$value + 0.1), sum(second$value < dcfSS$value + 0.1))
 hyperText <- sprintf(
-  "%d of the %d starts around the reduced fit and %d of the %d around the best end within 0.1 of the best value. With $\\rho = %.2f$ a difference is expected for %.0f of the 20 rate constants; with $\\tau = %.2f$ a difference is typically a factor of %.1f.",
+  "%d of the %d starts around the reduced fit and %d of the %d starts around the best fit converge to within 0.1 of the best value. For $\\rho = %.2f$, a difference is expected in %.0f of the 20 rate constants. For $\\tau = %.2f$, a difference typically corresponds to a factor of %.1f.",
   plateau[1], nrow(first), plateau[2], nrow(second), dcfSS$argument[["prob_compound"]],
   20 * dcfSS$argument[["prob_compound"]], dcfSS$argument[["tau_compound"]],
   exp(dcfSS$argument[["tau_compound"]]))
 ```
 
-`r hyperText` Probability of a difference, $1 - p_0$, labeled with the difference in the most
-probable subset; crosses mark the seven of the publication:
+`r hyperText` The figure shows the probability of a difference, $1 - p_0$, labeled with the difference in the most
+probable subset; crosses mark the seven differences of the publication:
 
-```{r, fig.width = 8, fig.height = 5}
+```{r, echo = FALSE, fig.width = 8, fig.height = 5}
 probability <- dcfSS$random[, c("eta", "mode", "p0")]
 probability$eta <- factor(probability$eta, levels = rev(probability$eta))
 probability$publication <- probability$eta %in% publicationDCF$rate
@@ -361,75 +298,73 @@ sameSign <- all(sign(dcfSS$random$mode[match(sharedSS, dcfSS$random$eta)]) ==
 missing <- setdiff(publicationDCF$rate, ssSet)
 extra <- setdiff(ssSet, publicationDCF$rate)
 ssText <- sprintf(paste(
-  "The most probable subset holds %d differences, %d of them among the seven of the publication,",
+  "The most probable subset contains %d differences, %s among the seven of the publication,",
   if (sameSign) "with the same signs." else "not all with the same signs.", "%s%s",
-  "Refitted without the slab, the subset gives %.0f more in $-2 \\log L$ than all 20 candidates,",
-  "the seven of the publication %.0f."),
-  length(ssSet), length(sharedSS),
-  if (length(missing)) sprintf("Not in it: %s. ", enumerate(sprintf("`%s` ($p_0 = %.2f$)", missing,
+  "A refit of this subset without the slab increases $-2 \\log L$ by %.0f relative to all 20 candidates,",
+  "a refit of the seven differences of the publication by %.0f."),
+  length(ssSet), if (length(sharedSS) == length(ssSet)) "all" else sprintf("%d of them", length(sharedSS)),
+  if (length(missing)) sprintf("The subset does not contain %s. ", enumerate(sprintf("`%s` ($p_0 = %.2f$)", missing,
     dcfSS$random$p0[match(missing, dcfSS$random$eta)]))) else "",
-  if (length(extra)) sprintf("In addition: %s. ", enumerate(sprintf("`%s`", extra))) else "",
+  if (length(extra)) sprintf("It additionally contains %s. ", enumerate(sprintf("`%s`", extra))) else "",
   dcfL1$refitSpikeSlab$value - dcfL1$all$value, dcfL1$refitPublication$value - dcfL1$all$value)
 # the likelihood ratio test of the subset against the seven of the publication, where it lies in them
 if (all(ssSet %in% publicationDCF$rate)) {
   gainPub <- dcfL1$refitSpikeSlab$value - dcfL1$refitPublication$value
   dfPub <- nrow(publicationDCF) - length(ssSet)
   ssText <- paste(ssText, sprintf(paste(
-    "Against the seven, the subset gives %.2f more in $-2 \\log L$ with %d %s fewer, $p = %.2f$."),
+    "Compared with these seven, the subset increases $-2 \\log L$ by %.2f with %d fewer %s, $p = %.2f$."),
     gainPub, dfPub, if (dfPub == 1L) "parameter" else "parameters",
     pchisq(gainPub, dfPub, lower.tail = FALSE)))
 }
 ```
 
-`r ssText` The 20 differences are exchangeable under the model: the nonzero ones against the slab
-density $\rho\, \mathcal{N}(0, \tau^2)$ (line), the count at 0 against the expected
-$20 (1 - \rho)$ (bar). With `r length(ssSet)` nonzero differences the figure shows gross departures
-from the slab, an outlier or separate clusters, but is no test of the slab shape:
+`r ssText`
 
-```{r, fig.width = 8, fig.height = 3}
-rho <- dcfSS$argument[["prob_compound"]]
-tau <- dcfSS$argument[["tau_compound"]]
-nonzero <- dcfSS$random$mode[dcfSS$random$mode != 0]
-slab <- data.frame(x = seq(-4, 4, length.out = 401))
-slab$density <- 20 * rho * dnorm(slab$x, 0, tau)
-ggplot2::ggplot() +
-  ggplot2::geom_line(data = slab, ggplot2::aes(x, density)) +
-  ggplot2::geom_rug(data = data.frame(x = nonzero), ggplot2::aes(x), sides = "b", linewidth = 0.8,
-                    length = grid::unit(0.08, "npc")) +
-  ggplot2::geom_segment(ggplot2::aes(x = 0, xend = 0, y = 0, yend = sum(dcfSS$random$mode == 0)),
-                        linewidth = 2, color = dMod2_colors[2]) +
-  ggplot2::geom_point(ggplot2::aes(x = 0, y = 20 * (1 - rho)), shape = 4, size = 3) +
-  ggplot2::labs(x = expression(Delta ~ "[log]"), y = "differences per unit") +
-  theme_dMod2()
-```
+The figure compares the model at the spike-and-slab estimates with the data (Fig. 2c). Observables measured at
+only one time point are omitted, as is `ipNFkB_ibNFkB`, which is constant in the model:
 
-The model at the spike-and-slab estimates against the data:
-
-```{r, fig.width = 10, fig.height = 8}
+```{r, echo = FALSE, fig.width = 9, fig.height = 7.6}
 parsSS <- c(dcfSS$argument[setdiff(names(dcfSS$argument), c("prob_compound", "tau_compound"))],
             setNames(dcfSS$random$mode, paste0("eta_", dcfSS$random$eta, "_DCF")))
-fitPlot(gDCF * xDCF * pSS, parsSS, unique(na.omit(unlist(randomEffects(pSS)$etas))))
-fitOnce(gDCF * xDCF * pSS, parsSS, unique(na.omit(unlist(randomEffects(pSS)$etas))))
+frameDCF <- as.data.frame(dataDCF)
+last <- tapply(frameDCF$time, frameDCF$name, max)
+shown <- setdiff(names(which(tapply(frameDCF$time, frameDCF$name, function(t) length(unique(t))) > 1L)),
+                 "ipNFkB_ibNFkB")
+frameDCF <- frameDCF[frameDCF$name %in% shown, ]
+times <- sort(unique(c(seq(0, max(last), length.out = 400), frameDCF$time)))
+predSS <- as.data.frame((gDCF * xDCF * pSS)(times, parsSS,
+                                            fixed = gauge[intersect(names(gauge), getParameters(pSS))]))
+predSS <- predSS[predSS$name %in% shown, ]
+predSS <- predSS[predSS$time <= last[as.character(predSS$name)], ]
+ggplot2::ggplot(frameDCF, ggplot2::aes(time, value, color = condition)) +
+  ggplot2::geom_line(data = predSS) +
+  ggplot2::geom_errorbar(ggplot2::aes(ymin = value - sigma, ymax = value + sigma), width = 0,
+                         na.rm = TRUE) +
+  ggplot2::geom_point(size = 1.2) +
+  ggplot2::facet_wrap(~ name, scales = "free", ncol = 4) +
+  ggplot2::scale_x_continuous(n.breaks = 4) +
+  scale_color_dMod2() +
+  ggplot2::labs(x = "time [min]", y = "log signal", color = NULL) +
+  theme_dMod2() +
+  ggplot2::theme(aspect.ratio = 1, legend.position = "bottom")
 ```
 
 ```{r, include = FALSE}
 # bias: the kept differences at the penalized estimates against their refit without penalty, and
 # the spike-and-slab values against the refit of the same subset
 keptNames <- dcfL1$selected
-shrinkL1 <- abs(dcfL1$refitSelected$argument[keptNames]) - abs(dcfL1$penalizedSelected[keptNames])
+flippedL1 <- sign(dcfL1$refitSelected$argument[keptNames]) != sign(dcfL1$penalizedSelected[keptNames])
 ssNames <- paste0("eta_", ssSet, "_DCF")
 shiftSS <- abs(dcfSS$random$mode[match(ssSet, dcfSS$random$eta)]) - abs(dcfL1$refitSpikeSlab$argument[ssNames])
 ssInL1 <- all(ssNames %in% dcfL1$selected)
 compareText <- sprintf(paste(
-  "It needs one multistart, no scan over $\\lambda$ and no refits. The penalty shrinks every kept",
-  "difference toward 0, at the selected $\\lambda$ by a median %.2f on the log scale against the",
-  "refit without the penalty, more at larger $\\lambda$; the spike and slab leaves the size of a",
-  "difference to the slab, and the spike-and-slab differences lie a median %.2f from the refit of",
-  "the same subset.%s"),
-  median(shrinkL1), median(abs(shiftSS)),
+  "The penalty shrinks the differences and shifts the optimum. At the selected $\\lambda$, %d of the %d retained",
+  "differences have the opposite sign of the refit without penalty, so the magnitudes are taken from the",
+  "refit. The median deviation of the spike-and-slab differences from the refit of the same subset is %.2f.%s"),
+  sum(flippedL1), length(flippedL1), median(abs(shiftSS)),
   if (!ssInL1) "" else sprintf(paste(
-    " The most probable subset lies within the %d differences the scan keeps and fits the data",
-    "not worse than they do, $p = %.2f$ for the %d others."), length(dcfL1$selected),
+    " The most probable subset is contained in the %d differences retained by the scan and does not fit the data",
+    "significantly worse, $p = %.2f$ for the %d excluded differences."), length(dcfL1$selected),
     pchisq(dcfL1$refitSpikeSlab$value - dcfL1$refitSelected$value,
            length(dcfL1$selected) - length(ssNames), lower.tail = FALSE),
     length(dcfL1$selected) - length(ssNames)))
@@ -437,7 +372,7 @@ compareText <- sprintf(paste(
 
 ## L1 scan and spike and slab
 
-Both methods see the same data, model, prior and 20 candidates:
+Both methods use the same data, model, prior and 20 candidates:
 
 ```{r, echo = FALSE}
 allValue <- dcfL1$all$value
@@ -450,79 +385,75 @@ knitr::kable(rbind(row("L1 scan and test", dcfL1$selected, dcfL1$refitSelected$v
                    row("all candidates", seq_len(20), allValue)))
 ```
 
-The spike and slab is faster and free of shrinkage. `r compareText` The L1 scan
-only tests subsets that are the penalized optimum at some $\lambda$; the spike and slab weighs every
-subset ([Methods > Selection of deviations](methods-sparsity-priors.html#selection-of-deviations)).
-The fit reports the most probable subset; the differences with $p_0 < 0.5$, the median probability
-model, which predicts best under broad conditions [@barbieri2004optimal],
-`r medianSS <- as.character(dcfSS$random$eta[dcfSS$random$p0 < 0.5]); if (setequal(medianSS, ssSet)) "are the same here" else sprintf("are %s here", enumerate(paste0("\x60", sort(medianSS), "\x60")))`.
+The spike-and-slab approach requires neither a scan over $\lambda$ nor refits.
+`r compareText`
 
-```{r, include = FALSE}
-seText <- if (is.null(tryCatch(vcov(dcfSS), error = function(e) NULL)))
-  "has one group, too few for the empirical information, and the intervals are missing" else
-  "the conditions without DCF and the prior complete the one group"
-```
+The L1 scan tests only subsets that correspond to the penalized optimum at some $\lambda$, whereas the
+spike-and-slab approach weights every subset
+([Methods > Selection of deviations](methods-sparsity-priors.html#selection-of-deviations)). The fit reports the
+most probable subset. The differences with $p_0 < 0.5$, the median probability model, which is optimal for
+prediction under broad conditions [@barbieri2004optimal],
+`r medianSS <- as.character(dcfSS$random$eta[dcfSS$random$p0 < 0.5]); if (setequal(medianSS, ssSet)) "are the same here" else sprintf("are %s here", enumerate(paste0("\x60", sort(medianSS), "\x60")))`.
 
 ## Sparse random-effect distributions
 
-`gr(group, dist = )` sets the random-effect distribution. Besides `normal()`, two give deviations
-exactly zero unless the data need them:
+`gr(group, dist = )` sets the random-effect distribution. Besides `normal()`, two distributions yield
+deviations of exactly zero unless the data require them:
 
 | distribution | a deviation $\eta$ of a group | hyperparameters |
 |---|---|---|
-| `spikeSlab()` | `spike` with probability $1 - \rho$, else $\mathcal{N}(\mu, \tau^2)$; `spike` and $\mu$ (`mean`) default to 0 | `prob_<grouping>`, `tau_<grouping>` |
-| `dirichletProcess()` | cluster value: $0$ for the population cluster, else one $\mathcal{N}(0, \tau^2)$ draw | `concentration_<grouping>`, `tau_<grouping>` |
+| `spikeSlab()` | `spike` with probability $1 - \rho$, otherwise $\mathcal{N}(\mu_0, \tau^2)$; `spike` and $\mu_0$ (`mean`) default to 0 | `prob_<grouping>`, `tau_<grouping>` |
+| `dirichletProcess()` | value of the cluster of the group: 0 for the population cluster, otherwise one $\mathcal{N}(0, \tau^2)$ draw per cluster | `concentration_<grouping>`, `tau_<grouping>` |
 
-Hyperparameters are shared by the symbols of a term (`_1`, `_2`, ... for several terms of one
-grouping) and estimated unless given, as in `spikeSlab(tau = 0.5)`. Normal and sparse random
-effects of one grouping combine; `em(method = "focei")` fits all.
+The symbols of a term share the hyperparameters (`_1`, `_2`, ... for several terms of one grouping),
+which are estimated unless specified, as in `spikeSlab(tau = 0.5)`. Normal and sparse random effects of one
+grouping can be combined. `em(method = "focei")` supports all of these distributions, by the
+[Laplace approximation](methods-nlme.html#laplace-approximation) and the sum over subsets or partitions, or the
+[EC approximation](methods-sparsity-priors.html#expectation-consistent-approximation) where that sum has
+too many terms or the data couple the clusters to other random effects;
+`method = "quadrature"` integrates spike-and-slab models on a
+[sparse grid](methods-nlme.html#adaptive-sparse-grid-quadrature) to a tolerance; `method = "saem"`
+samples. Settings: `control$sparseFit` in `?em`.
+
+[Dirichlet-process](methods-sparsity-priors.html#dirichlet-process-random-effects) random effects
+determine which groups share the same value: groups and population value form clusters, and the concentration
+controls the propensity of a group to form a new cluster. `"focei"` sums exactly over the partitions of up to 14
+groups; `"saem"` samples partitions, also in combination with normal and default `spikeSlab()` random effects
+(`spike` and `mean` 0, no hyperprior). Where `"saem"` computes $-2 \log L$ by importance sampling, `valueSE` is
+the standard error.
+
+## Reported structure
+
+The fit reports the most probable subset (spike and slab) or partition (Dirichlet process).
+`fit$random` contains one row per group and random effect:
+
+| column | content |
+|---|---|
+| `mode` | exactly the spike, or the posterior mean given the structure |
+| `se` | posterior standard deviation over spike and slab |
+| `p0` | posterior probability of the spike or the population cluster |
+| `cluster` | 0 for the population value, 1, 2, ... for deviating groups or clusters |
+| `data` | whether the random effect affects data of the group; present only if some do not |
+
+`fit$slab` lists the hyperparameters. A random effect without data of the group remains at 0, with
+$p_0 = 1 - \rho$ for the spike and slab.
+
+Standard errors: with spike-and-slab random effects, `vcov()` inverts the empirical information of the
+group scores plus the terms of the priors and of the conditions without random effects. If the number of groups
+is too small for the number of parameters, `vcov()` results in an error and the standard errors are `NA`. Standard
+errors are not available for `dirichletProcess()` fits. `confint(method = "profile")` computes intervals for both
+([Methods > Standard errors](methods-sparsity-priors.html#standard-errors)).
 
 ## Switching parameters off
 
-With `spike = -Inf` on a parameter in an exponential, `insert(trafo, "k <- exp(k)")`, the spike
-is the rate 0: the reaction is absent. `gr(dist = )` without a grouping makes one group `all` of
-all conditions, so that with `0 +` the random effect is the parameter itself and the fit selects
-reactions. For a model `g * x` with data `data` and the rates `k0`, `k1` in the parameter
-transformation `trafo`:
-
-```{r, eval = FALSE}
-trafo <- insert(trafo, "k <- exp(k)", k = c("k0", "k1"))
-trafo <- insert(trafo, k ~ 0 + (1 | gr(dist = spikeSlab(prob = 0.5, tau = 1, mean = log(0.5), spike = -Inf))),
-                k = c("k0", "k1"))
-fit <- em(normL2(data, g * x * P(trafo)), randomEffects(P(trafo)), init = c(x = 1))
-fit$random[, c("eta", "mode", "p0")]
-```
-
-`p0` is the posterior probability that the reaction is absent. With a grouping,
+With `spike = -Inf` on a parameter in an exponential, `insert(trafo, "k <- exp(k)")`, the spike corresponds
+to a rate of 0: the reaction is absent, and `p0` is the posterior probability of the absence. `gr(dist = )` without a
+grouping combines all conditions in one group. With `0 +`, the random effect is then the parameter
+itself and the fit selects reactions. With a grouping,
 `k ~ 1 + (1 | gr(ID, dist = spikeSlab(spike = -Inf)))` switches the reaction off per group.
-`em(method = "focei")` and `em(method = "quadrature")` fit these random effects, also beside
-normal ones of the same grouping; `"quadrature"` integrates on a
-[sparse grid](methods-nlme.html#adaptive-sparse-grid-quadrature) to `tol` where `"focei"` takes the
-[Laplace approximation](methods-nlme.html#laplace-approximation). With few candidates, most of them clearly present, an estimated `prob`
-tends to 1; a fixed `prob` is the selection prior. Details: [Methods > Spike at a given value](methods-sparsity-priors.html#spike-at-a-given-value).
 
-## Starts far from the data
-
-With a given `mean` or `spike`, `em()` sums over the subsets of candidates per group. The sum runs
-in phases, each from the estimates and inner [modes](methods-sparsity-priors.html#def-mode) of the phase before; a burn-in may fit
-the [fixed effects](methods-nlme.html#def-fixed-effect) first ([Methods > Phases and burn-in](methods-sparsity-priors.html#phases-and-burn-in)):
-
-| entry of `control$sparseFit` | values | default |
-|---|---|---|
-| `phases` | `"meanfield"`, `"ec"`, `"exact"` in the order they run; a character vector, or a named list with `maxECM` and `epsECM` per phase | all three; `maxECM = 200`, `epsECM = 1e-2`, in the last phase `1e-6` |
-| `burnin` | `FALSE`, `TRUE` or `list(start = , iterlim = )`; `start` `"random"`, `"spike"`, `"slab"` or names of random effects | `FALSE`; `start = "random"`, `iterlim = 200` |
-| `termBudget` | the most subsets of the exact sum; beyond it `"exact"` is skipped after `"ec"`, an error without | `4096` |
-
-`"meanfield"` ([mean field](methods-sparsity-priors.html#mean-field)) takes the inclusion of each candidate from the
-Laplace integrals of a reference subset and of the subsets that differ from it in one candidate,
-$K + 1$ integrals for $K$ candidates instead of $2^K$. `"ec"`, the
-[expectation consistent approximation](methods-sparsity-priors.html#expectation-consistent-approximation-in-the-rate),
-expands the data term as a Gaussian, at the first step with every candidate in the slab; from a start far from the data that expansion does not hold, and EC does not
-converge. The burn-in fits the fixed effects in one [trust region](methods-trust.html#def-trust-region) with the
-candidates of the start
-subset in the slab, at the joint mode with the prior densities as penalty; the others stay at the
-spike. A small example: two species, four candidate rates, the start of the initial values 40 and
-10 times too high.
+The example has two species with four candidate rates. In the simulated data, `x` is produced and degraded,
+whereas `y` is only degraded:
 
 ```{r, include = FALSE}
 options(dMod2.outdir = file.path(tempdir(), "guide-switching"))
@@ -539,7 +470,6 @@ trafoSw <- define(NULL, "p <- p", p = c("x", "y", rates)) |>
   insert(k ~ 0 + (1 | gr(dist = spikeSlab(prob = 0.5, tau = 1, mean = log(0.5), spike = -Inf))), k = rates)
 pSw <- P(trafoSw, modelname = "switch_p", compile = FALSE)
 compile(gSw, xSw, pSw, output = "switch")
-# x is produced and degraded, y only degraded
 times <- seq(0, 10, by = 0.5)
 set.seed(2)
 noisy <- function(n, v) data.frame(name = n, time = times, value = v + rnorm(length(times), 0, 0.05),
@@ -549,112 +479,42 @@ objSw <- normL2(dataSw, gSw * xSw * pSw)
 far <- c(x = 20, y = 20)
 ```
 
-EC alone fails at this start:
-
-```{r}
-tryCatch(em(objSw, randomEffects(pSw), init = far, verbose = FALSE,
-            control = list(sparseFit = list(phases = "ec"))),
-         error = conditionMessage)
-```
-
-A burn-in from a random start subset, then the default phases:
+In the start `far`, the initial values are too high by factors of 40 and 10. A burn-in fits the
+[fixed effects](methods-nlme.html#def-fixed-effect) for a random subset of present reactions before the
+sum over subsets:
 
 ```{r}
 set.seed(1)
 fitSw <- em(objSw, randomEffects(pSw), init = far, verbose = FALSE,
             control = list(sparseFit = list(burnin = TRUE)))
-fitSw$burnin
 fitSw$phases
 fitSw$random[, c("eta", "mode", "p0")]
 ```
 
-`fit$burnin` is the start subset, `fit$phases` has a row per phase: `value` is -2 log L of the
-approximation of the phase (for the burn-in data plus prior at the mode), `failed` the subsets whose
-inner search failed. An error names the phase. `msem()` draws a start subset per attempt and
-repeats a failed start (`retry`); `multistart` lists the start subset in `subset`. Around a fitted
-model, as for DCF above, the spike is that model and the start is near the data: no burn-in is
-needed, and `spikeSlab()` with the default spike 0 takes the joint trust region of the next
-section, which has no phases.
+The sum is computed in phases, each starting from the estimates of the previous one: the approximations
+`"meanfield"` and `"ec"`, then `"exact"`, the sum over all subsets, which is skipped for more than
+`termBudget = 4096` subsets
+([Methods > Phases and burn-in](methods-sparsity-priors.html#phases-and-burn-in)). `value` is
+$-2 \log L$ in the approximation of the phase, and for the burn-in the data term plus prior at the mode. For
+models far from the data, `msem()` should be started with
+`sparseFit = list(burnin = TRUE)` in `control`, which draws a subset per start. For starts
+around a fitted model, as for DCF above, no burn-in is required.
 
 ## Hyperpriors
 
-With one group, as in the selection of reactions above, `prob` and `tau` rest on the few candidates of
-the block: an estimated `prob` ([empirical Bayes](methods-sparsity-priors.html#def-empirical-bayes)) tends to 0 or 1, and an estimated `tau`
-follows the modes. [Hyperpriors](methods-sparsity-priors.html#def-hyperprior) replace the estimates:
+With one group, as in the selection of reactions, `prob` and `tau` are determined by few
+candidates: an estimated `prob` ([empirical Bayes](methods-sparsity-priors.html#def-empirical-bayes)) tends to 0
+or 1, and an estimated `tau` follows the modes. Both can be fixed, as above, or assigned
+[hyperpriors](methods-sparsity-priors.html#def-hyperprior):
 
 ```{r, eval = FALSE}
 spikeSlab(prob = betaPrior(1, 1), tau = halfCauchyPrior(1), mean = log(0.5), spike = -Inf)
 ```
 
-`betaPrior(1, 1)` integrates `prob` out, every number of candidates in the slab equally likely;
-`fit$slab` reports the posterior mean of `prob` with a 95 % interval. A scale prior on `tau` takes the
-posterior mode, with `integrate = TRUE` the phase `"exact"` integrates over `log tau`. With many groups
-the estimates stay the default. Details: [Methods > Hyperpriors](methods-sparsity-priors.html#hyperpriors).
-
-## Fitting sparse random effects
-
-`em(method = "focei")` integrates sparse random effects by the Laplace approximation at the
-[joint mode](methods-sparsity-priors.html#joint-mode) of a group, exactly where possible, and by expectation consistent (EC) approximation where the
-data link a [Dirichlet-process](methods-sparsity-priors.html#dirichlet-process-random-effects) effect to another factor or the subset sum exceeds the budget. Fixed
-effects and hyperparameters move in one trust region. `fit$coupling` is `"expectationConsistent"`
-if a group needed EC, else `NULL`. Methods:
-[Methods > Approximate marginal](methods-sparsity-priors.html#approximate-marginal),
-[Methods > Expectation consistent
-approximation](methods-sparsity-priors.html#expectation-consistent-approximation) and
-[Methods > Joint trust region](methods-sparsity-priors.html#joint-trust-region).
-
-| entry of `control$sparseFit` | default | controls |
-|---|---|---|
-| `maxOuter` | `200` | joint trust-region iterations, all runs |
-| `trustControl` | `rinit = 1`, `rmax = 10`, `ftol = 1e-10`, `mtol = 1e-5` | joint trust region, as `trust()` |
-
-Other entries are an error. The DCF fit passes the `tolerances` of
-[Setting up models](guide-model.html) in `trustControl`. A run stopping short of `mtol` restarts
-while runs lower $-2 \log L$ by more than `mtol`. `msem()` perturbs concentrations and slab
-standard deviations on log scale, probabilities on logit scale.
-
-## Reported structure
-
-The fit reports the most probable subset (spike and slab) or partition (Dirichlet process): spike
-deviations exactly zero, slab deviations the posterior mean given the structure
-([Methods > Reported structure](methods-sparsity-priors.html#reported-structure)).
-`fit$random` has a row per group and random effect:
-
-- `mode`, this value;
-- `se`, posterior standard deviation over spike and slab;
-- spike-and-slab and Dirichlet process: `cluster`, 0 for the population value, 1, 2, ... for
-  deviating groups or clusters in group order, and `p0`, posterior probability of zero deviation;
-- `data`, whether the random effect reaches data of the group, where some do not.
-
-A sparse random effect reaching no data of the group rests at 0 with the prior standard deviation
-and, for spike and slab, $p_0 = 1 - \rho$. `fit$slab` lists probabilities, concentrations and slab
-standard deviations, each with term symbols, estimate and whether fixed.
-
-## Standard errors
-
-With spike-and-slab random effects `fit$hessian` is `NULL`; `vcov()` inverts `fit$information`,
-the empirical information of the group scores plus the expected information of the conditions
-without random effects and the priors (`hessian = "expected"`). It needs more groups than
-parameters, or those terms for the other directions; otherwise `vcov()` is an error and standard
-errors are `NA`. `fit$information` is not a Hessian of the marginal and does not detect saddle
-points. The DCF fit `r seText`. `dirichletProcess()` fits have neither;
-`confint(method = "profile")` gives intervals.
-Details: [Methods > Standard errors](methods-sparsity-priors.html#standard-errors).
-
-## Dirichlet-process random effects
-
-With `gr(group, dist = dirichletProcess())` groups and population value form clusters; the
-concentration $\alpha$ sets how readily a group opens a new one. The population cluster has
-deviation zero, every other cluster one common deviation from $\mathcal{N}(0, \tau^2)$. $\alpha$
-and $\tau$ are estimated by marginal maximum likelihood in one fit.
-
-`method = "focei"` sums exactly over partitions of up to 14 groups. `method = "saem"` draws
-partitions, allows normal but no other sparse random effects alongside, and reports the most
-frequent partition of the last `window` iterations after burn-in, with standard error `valueSE` of
-$-2 \log L$. `control$saem$particles` sets the importance-sampling particles, default 500;
-`converged` says whether burn-in ended by the drift test. An SAEM fit has no gradient, Hessian or
-empirical information. Details:
-[Methods > Sparsity priors](methods-sparsity-priors.html#dirichlet-process-random-effects).
+With `betaPrior(1, 1)`, `prob` is integrated out and every number of candidates in the slab is equally likely a
+priori. With a scale prior on `tau`, the posterior mode is used. With many groups, estimation without
+hyperpriors remains the default. Details:
+[Methods > Hyperpriors](methods-sparsity-priors.html#hyperpriors).
 
 Reference: `randomEffects()`, `spikeSlab()`, `dirichletProcess()`, `em()`, `msem()`,
 `plotValues()`, `plotTrace()`, `plotRandomEffects()`, `plotPars()`

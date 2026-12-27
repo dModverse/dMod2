@@ -33,7 +33,6 @@
 
 # Unrelated working directories and notes
 ^PEtabTests$
-^PEtab2dmod_example\.Rmd$
 ^README\.Rmd$
 ^README\.html$
 ^README_files$

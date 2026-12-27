@@ -19,4 +19,8 @@ Assigns unnamed entries of \code{arglist} to the entries of \code{choices} that 
 not named in it, in order. A named entry not in \code{choices}, more entries
 than \code{choices} and a choice left without an entry are errors.
 }
+\examples{
+## the unnamed entry takes the choice left free
+match.fnargs(list(1, x = 2), c("x", "y"))
+}
 \keyword{internal}

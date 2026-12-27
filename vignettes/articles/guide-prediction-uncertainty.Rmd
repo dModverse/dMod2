@@ -11,16 +11,17 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 8, fig.height
 project <- normalizePath("../../examples/oppeltNPJSystBiolAppl2018")
 knitr::opts_knit$set(root.dir = project)
 source("results/stored.R")
-knitr::read_chunk("../../examples/oppeltNPJSystBiolAppl2018/model.R")
-knitr::read_chunk("../../examples/oppeltNPJSystBiolAppl2018/reduced.R")
-knitr::read_chunk("../../examples/oppeltNPJSystBiolAppl2018/prediction.R")
+knitr::read_chunk("../../examples/oppeltNPJSystBiolAppl2018/Models/model.R")
+knitr::read_chunk("../../examples/oppeltNPJSystBiolAppl2018/Models/reduced.R")
+knitr::read_chunk("../../examples/oppeltNPJSystBiolAppl2018/Scripts/prediction.R")
 inWords <- function(n) if (n %in% 1:12) c("one", "two", "three", "four", "five", "six", "seven",
   "eight", "nine", "ten", "eleven", "twelve")[n] else format(n)
 ```
 
-The [prediction profile likelihood](methods-profiles.html#def-prediction-profile-likelihood) [@kreutz2012likelihood] gives the confidence band of a
-prediction, here of unmeasured nuclear IκBα after TNFα [@oppelt2018model, Fig. 5] in the reduced
-model of [Profile likelihood](guide-profiles.html). Code: `prediction.R`.
+The [prediction profile likelihood](methods-profiles.html#def-prediction-profile-likelihood) [@kreutz2012likelihood] yields the confidence band of a
+prediction. In this chapter, the band is computed for unmeasured nuclear IκBα after TNFα stimulation
+[@oppelt2018model, Fig. 5] in the reduced model of [Profile likelihood](guide-profiles.html). The code is contained
+in `prediction.R`.
 
 ```{r setup, echo = FALSE}
 ```
@@ -76,30 +77,30 @@ prdReduced <- gReduced * xReduced * pReduced
 
 ## Prediction profiles and validation data points
 
-`datapointL2()` ties a parameter `v` to the prediction by a [validation data point](methods-profiles.html#def-validation-data-point) of small
-standard deviation; the [profile](methods-profiles.html#def-profile) of `v` is the prediction profile, and the values within the
-$\chi^2_1$ threshold form the [confidence interval](methods-profiles.html#def-confidence-interval). `attrName = "data"` adds the validation term to
-the [data term](methods-profiles.html#def-data-term), so `stop = "data"` and `confint(val.column = "data")` leave the [prior](methods-objective.html#prior) out
+`datapointL2()` couples a parameter `v` to the prediction by a [validation data point](methods-profiles.html#def-validation-data-point) with small
+standard deviation. The [profile](methods-profiles.html#def-profile) of `v` is the prediction profile, and the values
+within the $\chi^2_1$ threshold constitute the [confidence interval](methods-profiles.html#def-confidence-interval). `attrName = "data"` adds the validation term to
+the [data term](methods-profiles.html#def-data-term), so that `stop = "data"` and `confint(val.column = "data")` exclude the [prior](methods-objective.html#prior)
 ([Methods > Prediction profiles](methods-profiles.html#prediction-profiles)).
 
 ## Prediction band
 
 ```{r, echo = FALSE}
-invisible(stored("results/reduced.rds", "refit.R"))
-invisible(stored("results/prediction.rds", "prediction.R"))
+invisible(stored("Results/reduced.rds", "Scripts/refit.R", root = "."))
+invisible(stored("Results/prediction.rds", "Scripts/prediction.R", root = "."))
 ```
 
 ```{r, include = FALSE}
 # the decades of the prediction at the times of the band
-band <- readRDS("results/prediction.rds")$band
+band <- readRDS("Results/prediction.rds")$band
 decades <- log10(range(band$value[band$value > 0]))
 ```
 
-`prediction.R` computes the profile at `r nrow(band)` times of the stimulated condition, from 2
-minutes on; the results are loaded from `results/prediction.rds`. The prediction spans
-`r inWords(floor(diff(decades)))` orders of magnitude, so the validation point has standard
-deviation $0.01\,\hat v(t)$. The profiles run on linear scale, since the [resting state](methods-steady-states.html#stability) holds no
-nuclear IκBα.
+`prediction.R` computes the profile at `r nrow(band)` time points of the stimulated condition, starting at 2
+minutes; the results are loaded from `Results/prediction.rds`. Since the prediction spans
+`r inWords(floor(diff(decades)))` orders of magnitude, the standard deviation of the validation point is set to
+$0.01\,\hat v(t)$. The profiles are computed on linear scale, since the
+[resting state](methods-steady-states.html#stability) contains no nuclear IκBα.
 
 ```{r predictionsetup, eval = FALSE}
 ```
@@ -111,41 +112,29 @@ nuclear IκBα.
 ```
 
 ```{r}
-saved <- readRDS("results/prediction.rds")
+saved <- readRDS("Results/prediction.rds")
 band <- saved$band
-band[band$time %in% c(0, 10, 30, 55, 60, 70, 85, 90, 120, 240, 360), ]
+band[band$time %in% c(10, 30, 60, 70, 90, 120, 240, 360), ]
 ```
 
-```{r, echo = FALSE, results = "asis"}
-# the times at which a side of the profile ends below the threshold
-short <- band$time[!vapply(saved$profiles, function(pr) {
-  d <- as.data.frame(pr)
-  min(d$data[c(1, nrow(d))]) - d$data[d$constraint == 0][1] > qchisq(0.95, 1)
-}, logical(1))]
-if (length(short))
-  cat(sprintf(paste("At %s minutes one side ends before the threshold, and `confint()`",
-                    "extrapolates the last part of the profile.\n"),
-              paste(short, collapse = ", ")))
+The profiles at three time points are plotted relative to the prediction $\hat v(t)$ of the best fit:
+
+```{r, fig.height = 3.4}
+shown <- match(c(10, 70, 240), band$time)
+relative <- Map(function(pr, v) { pr$v <- pr$v / v; pr }, saved$profiles[shown], band$value[shown])
+names(relative) <- paste(band$time[shown], "min")
+plotProfile(relative, mode == "data") +
+  ggplot2::facet_wrap(~factor(proflist, names(relative))) +
+  ggplot2::theme(aspect.ratio = 1) +
+  ggplot2::guides(color = "none") +
+  ggplot2::labs(x = "nuclear IκBα / prediction")
 ```
 
-Profiles at three times, all in [All prediction profiles](#all-prediction-profiles):
-
-```{r, fig.height = 3.5}
-times <- c(10, 70, 240)
-shown <- setNames(saved$profiles[match(times, band$time)], paste(times, "min"))
-plotProfile(shown, mode == "data") +
-  ggplot2::facet_wrap(~proflist, scales = "free_x") +
-  ggplot2::scale_x_continuous(breaks = scales::breaks_pretty(n = 3), labels = function(x) signif(x, 2)) +
-  ggplot2::guides(color = "none", x = ggplot2::guide_axis(check.overlap = TRUE)) +
-  ggplot2::theme(panel.spacing.x = grid::unit(1.5, "lines")) +
-  ggplot2::labs(x = "nuclear IκBα [total NFκB]")
-```
-
-Band and prediction of the best fit:
+The confidence band is plotted together with the prediction of the best fit:
 
 ```{r}
 controls(gReduced, name = "attachInput") <- TRUE
-bestReduced <- as.parvec(readRDS("results/reduced.rds")$fits)
+bestReduced <- as.parvec(readRDS("Results/reduced.rds")$fits)
 out <- prdReduced(1:360, c(bestReduced, gaugeReduced), deriv = FALSE)$TNF
 # the resting state holds no nuclear IκBα, which the log scale leaves out
 course <- subset(data.frame(time = out[, "time"], value = out[, "nIkb"]), value > 0)
@@ -161,22 +150,7 @@ ggplot2::ggplot(course, ggplot2::aes(time, value)) +
   theme_dMod2()
 ```
 
-Units of total NFκB follow from the [gauge](methods-symmetries.html#gauge-and-reduction) of [Symmetries](guide-symmetries.html).
-
-## All prediction profiles
-
-In units of the prediction $\hat v(t)$ of the best fit:
-
-```{r, fig.height = 16}
-relative <- Map(function(pr, v) { pr$v <- pr$v / v; pr }, saved$profiles, band$value)
-names(relative) <- paste(band$time, "min")
-plotProfile(relative, mode == "data") +
-  ggplot2::facet_wrap(~factor(proflist, levels = names(relative)), ncol = 5, scales = "free_x") +
-  ggplot2::scale_x_continuous(breaks = scales::breaks_pretty(n = 3)) +
-  ggplot2::scale_color_manual(values = rep("black", length(relative)), guide = "none") +
-  ggplot2::guides(x = ggplot2::guide_axis(check.overlap = TRUE)) +
-  ggplot2::labs(x = "nuclear IκBα / prediction")
-```
+The units of total NFκB result from the [gauge](methods-symmetries.html#gauge-and-reduction) of [Symmetries](guide-symmetries.html).
 
 Reference: `datapointL2()`, `profile()`, `confint()`, `plotProfile()`
 

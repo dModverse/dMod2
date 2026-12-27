@@ -19,28 +19,28 @@ odemodel(
 }
 \arguments{
 \item{f}{Named character vector, \link{eqnvec} or \link{eqnlist} with the right-hand
-sides; the names are the states. The functions and operators an equation
-may use are listed in \link[cppDE:expressions]{cppDE::expressions}.}
+sides; the names are the states. The supported functions and operators
+are listed in \link[cppDE:expressions]{cppDE::expressions}.}
 
 \item{derivMode}{character, the derivative directions to build, one or
 more of:
 \itemize{
 \item \code{"forward"} (default): first-order sensitivities.
-\item \code{"reverse"}: adjoint gradient, needed for \code{obj(..., sweep = "reverse")}.
+\item \code{"reverse"}: adjoint gradient, required for \code{obj(..., sweep = "reverse")}.
 Not available on \code{backend = "deSolve"}.
-\item \code{"forward-forward"}: second-order sensitivities, needed for
+\item \code{"forward-forward"}: second-order sensitivities, required for
 \code{deriv2 = TRUE} in a call. \code{backend = "cppDE"} only.
-\item \code{"forward-reverse"}: adjoint Hessian, needed for
+\item \code{"forward-reverse"}: adjoint Hessian, required for
 \code{obj(..., sweep = "reverse", deriv2 = TRUE)}. \code{backend = "cppDE"} only.
-\item \code{"none"}: the states alone, for \code{\link[=Xf]{Xf()}}.
+\item \code{"none"}: the states only, for \code{\link[=Xf]{Xf()}}.
 }
 
 Each direction is compiled separately. The two second-order directions
-build \code{"forward"} as well. A call that asks for a derivative not built is
-an error.}
+build \code{"forward"} as well. A call that requests a derivative not built
+is an error.}
 
 \item{forcings}{character, the names of the forcings in \code{f}. Default
-\code{NULL}. Their data are given to \code{\link[=Xs]{Xs()}} or \code{\link[=Xf]{Xf()}}.}
+\code{NULL}. The forcing data are passed to \code{\link[=Xs]{Xs()}} or \code{\link[=Xf]{Xf()}}.}
 
 \item{events}{an \link{eventlist}, or a \code{data.frame} accepted by
 \code{\link[=as.eventlist]{as.eventlist()}}. Default \code{NULL}. Events defined here also act on the
@@ -75,12 +75,12 @@ On \code{deSolve} it is \code{options$method} of \code{\link[=Xs]{Xs()}} instead
 integration (\code{cppDE}, \code{Sundials}).
 \item \code{includeTimeZero}: integrate from 0 rather than from the first
 requested time, default \code{TRUE}.
-\item \code{sparse}: sparse or dense linear algebra, \code{NULL} chooses from the
-Jacobian (\code{cppDE}, \code{Sundials}).
+\item \code{sparse}: sparse or dense linear algebra; with \code{NULL} the choice
+depends on the Jacobian (\code{cppDE}, \code{Sundials}).
 \item \code{stepTrace}: record per-step diagnostics, see \code{traceFile} in \code{\link[=Xs]{Xs()}}
 (\code{cppDE}, \code{Sundials}).
-\item \code{compile}: default \code{TRUE}. \code{FALSE} writes the sources only;
-\code{\link[=compile]{compile()}} builds them later.
+\item \code{compile}: default \code{TRUE}. \code{FALSE} writes the sources only,
+for a later \code{\link[=compile]{compile()}}.
 \item \code{estimate}, \code{outputs}, \code{gridpoints}: the parameters with
 sensitivities, additional outputs and spline nodes of the forcings
 (\code{deSolve}).
@@ -91,12 +91,12 @@ An object of class \code{odemodel}: a list with the compiled objects
 \code{func} (states), \code{extended} (first-order sensitivities), and on
 \code{cppDE} / \code{Sundials} \code{extended2} (second order) and \code{reversed},
 \code{reversed2} (adjoints), each \code{NULL} where not built. The attribute
-\code{"compileInfo"} holds the sources and compiler flags \code{\link[=compile]{compile()}} uses.
+\code{"compileInfo"} contains the sources and compiler flags for \code{\link[=compile]{compile()}}.
 }
 \description{
 Generates and compiles the code of an ODE system and, as requested, of the
-first- and second-order sensitivities and the adjoint. \code{\link[=Xs]{Xs()}} or \code{\link[=Xf]{Xf()}} turn
-the result into a prediction function.
+first- and second-order sensitivities and the adjoint. The corresponding
+prediction function is constructed by \code{\link[=Xs]{Xs()}} or \code{\link[=Xf]{Xf()}}.
 }
 \examples{
 \donttest{

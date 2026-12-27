@@ -2,57 +2,59 @@
 #'
 #' Computes symbolic steady-state expressions for use in a parameter
 #' transformation, following the AlyssaPetit method \[1\], \[2\]. States whose
-#' mass only leaks are set to zero first, with `zeroLoops = TRUE` also states
-#' that are only produced through one another. States whose own balance gives a
-#' ratio of positive sums are solved from it first. The
-#' cycles of the graph of states left are cut then: at a state of a conserved
+#' mass is only lost are set to zero first, with `zeroLoops = TRUE` also states
+#' that are only produced through one another. States whose own balance yields a
+#' ratio of positive sums are solved from this balance next. The cycles in the
+#' graph of the remaining states are then cut: at a state of a conserved
 #' quantity, or at a state whose balance is solved for a rate constant of one
-#' flux side instead. Each cut state stays a free parameter. A state of a
-#' conserved quantity whose balance is left without a positive unknown is solved
+#' flux side instead. Each cut state remains a free parameter. A state of a
+#' conserved quantity whose remaining balance contains no positive unknown is solved
 #' in a further round, with another state of the quantity free. The remaining
 #' states and the rate constants of the cuts are then solved, each from a
 #' balance or a combination of balances in amounts, such that the result is a
-#' ratio of sums of positive terms. Only if that fails, a flux side with
-#' separate rate constants is cut as well: the fluxes of the side keep free
-#' ratios, the new parameters `r_<state>_<j>`. Compartment volumes are fixed.
-#' The solver is a Python module called through \pkg{reticulate}; it needs
+#' ratio of sums of positive terms. Only if this fails, a flux side with
+#' separate rate constants is cut as well: the ratios of the fluxes of this side
+#' are free, the new parameters `r_<state>_<j>`. Compartment volumes are fixed.
+#' The solver is a Python module called through \pkg{reticulate}; it requires
 #' \pkg{numpy}, \pkg{sympy} and \pkg{scipy}.
 #'
 #' @param model An [eqnlist], or the path of a csv file describing the model.
 #' @param file Character, path of the RDS file the result is written to with
 #'   `saveRDS()`. For an `eqnlist` the model is also written to
-#'   `<file>_model.csv` for the solver. Default `NULL` writes nothing; the
-#'   solver then reads the model from a temporary file.
+#'   `<file>_model.csv` for the solver. With the default `NULL` no file is
+#'   written; the solver then reads the model from a temporary file.
 #' @param forcings Character vector, names of forcings. These states are held
 #'   at zero and treated as exogenous. Default `NULL`.
 #' @param givenCQs Unnamed character vector of conserved quantities, either as
 #'   `c("A + pA = totA", "B + pB = totB")` or as `c("A + pA", "B + pB")`.
-#'   Default `NULL`: a basis is derived, or taken from [customTotals()] when the
-#'   `eqnlist` has them. Each given quantity keeps one of the states in it free, the
+#'   Default `NULL`: a basis is derived, or taken from [customTotals()] if defined
+#'   in the `eqnlist`. For each given quantity one of the contained states remains free, the
 #'   first one on a cycle of the graph of states.
-#' @param neglect Character vector, states and rate parameters the solver must
-#'   not solve for. Default `NULL`.
+#' @param neglect Character vector, states and rate parameters that are not
+#'   solved for. Default `NULL`.
 #' @param testSteady How the solution is verified: `"fast"` (default), a
 #'   probabilistic check modulo a prime, or `"skip"`.
-#' @param walltime Integer, time budget of the solver in seconds, `0`
-#'   (default) for none.
+#' @param walltime Integer, time budget of the solve in seconds, `0`
+#'   (default) for none. On Unix the budget interrupts the solve at any step,
+#'   elsewhere it is checked between steps. A solve that exceeds the budget returns `0`;
+#'   if the budget is exceeded during simplification, the remaining expressions are not simplified.
 #' @param simplify `TRUE` (default) simplifies every expression once with
 #'   sympy, `FALSE` skips it, `"full"` simplifies further at a higher cost.
 #' @param solveQuadratic Logical, whether the balance of a state, when quadratic
 #'   in that state, may be solved for the positive root instead of for a rate constant, which
 #'   introduces `sqrt()` terms. Default `FALSE`.
 #' @param priority Character vector of state and rate-parameter names, most
-#'   preferred first: named states are solved rather than kept free and solved
-#'   earlier, named rate parameters are preferred as pivots. Default `NULL`.
-#' @param zeroLoops Logical. `FALSE` (default) looks for a steady state with
-#'   every state away from zero. `TRUE` sets to zero the largest set of states
+#'   preferred first: named states are solved rather than left free, and solved
+#'   earlier; named rate parameters are preferred as pivots. Default `NULL`.
+#' @param zeroLoops Logical. `FALSE` (default) determines a steady state in which
+#'   every state is nonzero. `TRUE` sets to zero the largest set of states
 #'   that are only produced through one another, such as a ligand that only
 #'   the receptor complexes it forms activate: all fluxes of these states vanish
 #'   where they are zero, and no conserved quantity lies on them. This is the
-#'   steady state of a feedback loop that is off, as under
+#'   steady state of an inactive feedback loop, as under
 #'   `symmetryDetection(equilibrate = TRUE)`.
 #' @param resolve Logical, whether the result is passed through
-#'   [resolveRecurrence()] so that no equation refers to another. Default
+#'   [resolveRecurrence()] so that no equation depends on another. Default
 #'   `TRUE`.
 #' @param verbose `TRUE` reports progress in a few lines and the result,
 #'   `FALSE` (default) only the result, `"full"` every step of the solver.
@@ -115,7 +117,7 @@ steadyStates <- function(model, file = NULL, forcings = NULL,
     # the solver would take a volume factor for a rate constant: volumes are not unknowns
     if (length(model$volumes))
       neglect <- union(neglect, getSymbols(unique(unlist(model$volumes))))
-    csvBase <- if (is.null(file)) tempfile("steadyStates") else file
+    csvBase <- if (is.null(file)) tempfile("steadyStates") else path.expand(file)
     # Not write.eqnlist(): the backend never sees the volumes, so the
     # V_ref / V_X factors getFluxes() applies have to be folded in first.
     tab <- .volumeScaledReactions(model)
@@ -150,7 +152,7 @@ steadyStates <- function(model, file = NULL, forcings = NULL,
   # simplify is TRUE, FALSE or "full", passed on as a Python bool or the string
   if (is.character(simplify)) simplify <- match.arg(tolower(simplify), choices = "full")
   else simplify <- as.logical(simplify)
-  m_ss <- ap$Alyssa(model,
+  m_ss <- ap$Alyssa(path.expand(model),
                     injections     = as.list(forcings),
                     givenCQs       = as.list(givenCQs),
                     neglect        = as.list(neglect),

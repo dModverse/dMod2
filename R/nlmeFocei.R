@@ -179,11 +179,12 @@
 ## Kernel description of the groups: per group the etas and condition blocks, the layout of
 ## the outer and full parameter vectors and the Cholesky layout. The etas are those of `stems`; with
 ## `reach` (groups x stems) a group has those it marks as coordinates, the others rest at 0.
-.foceiMeta <- function(design, start, fixed, stems = design$normal$stems, reach = NULL) {
+.foceiMeta <- function(design, start, fixed, stems = design$normal$stems,
+                       reach = if (!is.null(design$units)) !is.na(design$etaNames)) {
   lay <- design$normal
   E <- design$etaNames[, stems, drop = FALSE]
   outer <- names(start) %||% character(0)
-  full <- c(outer, as.vector(E))
+  full <- c(outer, E[!is.na(E)])
   probe <- setNames(numeric(length(full)), full)
   probe[outer] <- start
   groups <- design$groups
@@ -208,7 +209,7 @@
   list(subjects = groups, conditions = names(design$data), K = ncol(E),
        eta_idx_global = matrix(match(E, full), nrow(E)), eta_names = lapply(groups, function(g) unname(E[g, ])),
        outer_names = outer, outer_idx_in_full = match(outer, full),
-       other_etas_init = setNames(rep(0, length(E)), as.vector(E)), pars_full_names = full,
+       other_etas_init = setNames(rep(0, sum(!is.na(E))), E[!is.na(E)]), pars_full_names = full,
        fast_meta = meta,
        omega_meta = list(chol_pars = lay$cholPars, chol_loc = matrix(as.integer(lay$loc), ncol = 2),
                          is_diag = unname(lay$isDiag)))
@@ -602,7 +603,7 @@
 .fitFocei <- function(design, joint, start, fixed = NULL, control = list()) {
   if (.foceiSparseChoice(design, joint, start, fixed, control$sparse %||% "auto"))
     return(.fitFoceiSparse(design, joint, start, fixed, control))
-  ic <- modifyList(list(rinit = 1, rmax = 10, iterlim = 30, steptol = 1e-8, mtol = 1e-12,
+  ic <- modifyList(list(rinit = 1, rmax = 10, iterlim = 1000L, steptol = 1e-8, mtol = 1e-12,
                         eigenFloorRelative = 1e-10), control$innerControl %||% list())
   oc <- .foceiOuterControl(control$trustControl, oneGrouping = TRUE)
   cores <- getOption("dMod2.cores", 1L)
@@ -662,8 +663,8 @@
   }
   list(argument = fit$argument, value = fit$value, gradient = fit$gradient, hessian = hessian,
        etaModes = etaModes, etaCov = setNames(lapply(fit$H_inv, function(H) 2 * H), design$groups),
-       converged = isTRUE(fit$converged), iterations = fit$iterations, innerIterations = fit$innerIterations,
-       sqpIterations = fit$sqpIterations, trace = fit$trace, derivMode = mode, hessianExact = exact)
+       converged = isTRUE(fit$converged), iterations = fit$iterations, stopReason = fit$stopReason,
+       innerIterations = fit$innerIterations, sqpIterations = fit$sqpIterations, trace = fit$trace, derivMode = mode, hessianExact = exact)
 }
 
 ## The inner settings of the inexact phase of control$inner = "sqp", `ic` with iterlim
@@ -907,7 +908,7 @@
 ## the joint Gauss-Newton Hessian minus the Schur complements plus the volume Hessian, local to the
 ## groups or low-rank, with the SR1 correction.
 .fitFoceiSparse <- function(design, joint, start, fixed = NULL, control = list()) {
-  ic <- modifyList(list(rinit = 1, rmax = 10, iterlim = 30, steptol = 1e-8, mtol = 1e-12,
+  ic <- modifyList(list(rinit = 1, rmax = 10, iterlim = 1000L, steptol = 1e-8, mtol = 1e-12,
                         eigenFloorRelative = 1e-10), control$innerControl %||% list())
   oc <- .foceiOuterControl(control$trustControl, oneGrouping = TRUE)
   cores <- getOption("dMod2.cores", 1L)
@@ -1021,7 +1022,8 @@
   dimnames(etaModes) <- list(design$groups, lay$stems)
   list(argument = cur$theta, value = cur$value, gradient = setNames(cur$gradient, outer), hessian = final$hessian,
        lowrank = final$lowrank, etaModes = etaModes, etaCov = setNames(lapply(cur$inner$H_inv, function(H) 2 * H), design$groups),
-       converged = converged, iterations = it, innerIterations = res$innerIterations,
+       converged = converged, iterations = it, stopReason = res$stopReason,
+       innerIterations = res$innerIterations,
        sqpIterations = res$sqpIterations, trace = trace, derivMode = mode, hessianExact = exact)
 }
 
@@ -1040,7 +1042,7 @@
   learn <- .outerSecant(outer)
   # a component has the modes where the component Newton step is below `steptol`: the volume term is linear in
   # their error, so a small change of the value does not tell they are found
-  ic <- modifyList(list(rinit = 1, rmax = 10, iterlim = 100L, mtol = 1e-12, steptol = 1e-8),
+  ic <- modifyList(list(rinit = 1, rmax = 10, iterlim = 1000L, mtol = 1e-12, steptol = 1e-8),
                    control$innerControl %||% list())
   warm <- setNames(numeric(length(etas)), etas)
   # the inner settings and, on inexact modes (control$inner = "sqp"), the modes predicted along d eta*/d theta
@@ -1049,6 +1051,7 @@
   newton <- FALSE
   predict <- NULL
   innerIterations <- 0L
+  atLimit <- FALSE
   # the objectives per condition of the R evaluation, built where the chain does not cover the model
   delayedAssign("objs", .conditionObjectives(design))
   # The modes of all components in lock step (focei_units_lockstep()): per round one batched
@@ -1063,6 +1066,7 @@
     w <- focei_units_lockstep(.unitData(design, units, objs, held), lapply(units, function(u) unname(warm[u$eta])),
                               P, inner)
     innerIterations <<- innerIterations + sum(attr(w, "iterations"))
+    if (identical(inner, ic) && any(attr(w, "iterations") >= ic$iterlim)) atLimit <<- TRUE
     for (i in seq_along(units)) warm[units[[i]]$eta] <<- w[[i]]
     warm
   }
@@ -1142,6 +1146,9 @@
   }
   fit <- .sqpThenNested(run, .sqpInner(control, ic), ic, start, .foceiOuterControl(control$trustControl, oneGrouping = FALSE))
   final <- outerObjective(fit$argument, volumeHessian = TRUE)
+  if (atLimit)
+    warning("FOCEI: the inner search of a group stopped at `innerControl$iterlim` before the modes; ",
+            "the value then depends on where the search started.", call. = FALSE)
   cov <- unlist(lapply(seq_along(units), function(i) {
     V <- 2 * attr(final, "Hinv")[[i]]
     dimnames(V) <- list(units[[i]]$eta, units[[i]]$eta)
@@ -1161,7 +1168,13 @@
   dataUnits <- function(idx, etas) {
     cs <- unlist(lapply(units[idx], `[[`, "conditions"), use.names = FALSE)
     owner <- rep(seq_along(idx), vapply(units[idx], function(u) length(u$conditions), 0L))
-    parsL <- lapply(owner, function(j) setNames(etas[[j]], units[[idx[j]]]$eta))
+    # with `own` in the unit description a condition takes the etas it depends on, the directions of the solve
+    parsL <- if (is.null(units[[1L]]$own)) lapply(owner, function(j) setNames(etas[[j]], units[[idx[j]]]$eta))
+    else unlist(lapply(seq_along(idx), function(j) {
+      u <- units[[idx[j]]]
+      p <- setNames(etas[[j]], u$eta)
+      lapply(unname(u$own), function(nm) p[nm])
+    }), recursive = FALSE)
     loc <- tryCatch(.chainLocal(design$chain, cs, parsL, rep(list(held), length(cs)), TRUE, FALSE,
                                 getOption("dMod2.cores", 1L), design$bloq, design$df), error = function(e) NULL)
     d <- if (!is.null(loc)) chain_unit_sums(loc, owner - 1L, lapply(units[idx], `[[`, "eta"))

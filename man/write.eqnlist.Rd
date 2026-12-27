@@ -9,11 +9,11 @@ write.eqnlist(eqnlist, ...)
 \arguments{
 \item{eqnlist}{object of class \link{eqnlist}.}
 
-\item{...}{arguments going to \code{\link[utils:write.csv]{utils::write.csv()}}. \code{row.names} defaults to
+\item{...}{arguments passed to \code{\link[utils:write.csv]{utils::write.csv()}}. \code{row.names} defaults to
 \code{FALSE} and \code{na} to \code{""}.}
 }
 \value{
-\code{NULL}, invisibly. Called for the file it writes.
+\code{NULL}, invisibly. Called for the side effect of writing the file.
 }
 \description{
 Compartments and reaction frames are not written; a warning is issued if

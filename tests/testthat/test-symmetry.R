@@ -7,12 +7,13 @@ test_that("the specification holds reactions, totals, conditions and events", {
     addReaction("B", "A", "k2 * B") |>
     customTotals(list(totC = "A+B"))
   ev <- addEvent(eventlist(), var = "A", time = 0, value = "dose", method = "replace")
-  cd <- data.frame(dose = c(1, 2), row.names = c("lo", "hi"))
+  cd <- data.frame(dose = c(0.1, NA), row.names = c("lo", "hi"))
   s <- dMod2:::.symSpec(r, eqnvec(y = "s*A"), NULL, cd, ev)
   expect_identical(unlist(s$reactions$species), c("A", "B"))
   expect_identical(s$g, list(y = "s*A"))
   expect_identical(unlist(s$conditions$rows), c("lo", "hi"))
-  expect_identical(unlist(s$conditions$cols$dose), c(1, 2))
+  expect_identical(s$conditions$cols$dose, list("0.1", NA_real_))
+  expect_identical(unclass(s$reactions$smatrix[[1]]), c("-1", "1"))
   expect_identical(s$events[[1]][c("var", "time", "value", "method")],
                    list(var = "A", time = "0", value = "dose", method = "replace"))
 })
@@ -27,7 +28,8 @@ test_that("a scaling and a general direction, with the result object", {
   r <- symmetryDetection(f_ab, eqnvec(y = "s*A"), reconstruct = TRUE, verbose = FALSE)
   expect_false(r$identifiable)
   expect_identical(c(r$rank, r$dim), c(3L, 5L))
-  expect_identical(vapply(r$symmetries, `[[`, "", "type"), c("scaling", "general"))
+  expect_identical(vapply(r$symmetries, `[[`, "", "kind"), c("scaling", "curved"))
+  expect_identical(vapply(r$symmetries, function(s) is.null(s$weights), NA), c(FALSE, TRUE))
   expect_identical(unclass(r$symmetries[[1]]$generator), c(A = "A", B = "B", s = "-s"))
   expect_identical(vapply(r$symmetries, `[[`, "", "level"), c("exact", "exact"))
   expect_identical(r$info$rankStatus$status, "proven")
@@ -92,7 +94,7 @@ test_that("regimes name the regimes an experiment visits", {
 test_that("scalings only, the gauge and the control settings", {
   r <- symmetryDetection(f_ab, eqnvec(y = "s*A"), scalingsOnly = TRUE, verbose = FALSE)
   expect_identical(r$identifiable, NA)
-  expect_true(all(vapply(r$symmetries, `[[`, "", "type") == "scaling"))
+  expect_true(all(vapply(r$symmetries, `[[`, "", "kind") == "scaling"))
   r <- symmetryDetection(f_ab, eqnvec(y = "s*A"), gaugePreference = NULL,
                          control = reconstControl(degreeCap = 3L),
                          verbose = FALSE)
@@ -100,7 +102,7 @@ test_that("scalings only, the gauge and the control settings", {
                          control = reconstControl(degreeCapMax = 6L, seed = 2L), verbose = FALSE)
 })
 
-test_that("the reduction removes the directions and reports the chart", {
+test_that("the reduction removes the directions and reports the reparametrization", {
   r <- symmetryDetection(f_ab, eqnvec(y = "s*A"), reconstruct = TRUE, verbose = FALSE)
   red <- symmetryReduction(r, reportZeroCompatibility = TRUE)
   expect_identical(red$removed, vapply(red$blocks, function(b) b$labels, ""))
@@ -147,7 +149,7 @@ test_that("discrete symmetries with a known input, kept by the reduction, and of
   expect_setequal(s$changes, c("x1", "k01", "k12"))
   expect_identical(r$info$discrete$fundamentalDomain, "k01 < k12")
   expect_true(r$info$discrete$countFinal)
-  expect_true(r$info$discrete$certificate$complete %in% c("exact", "verified", "checked"))
+  expect_true(r$info$discrete$certificate$level %in% c("exact", "verified", "checked"))
   red <- symmetryReduction(r)
   expect_length(red$discrete$symmetries, 1L)
   expect_identical(red$discrete$fundamentalDomain, "k01 < k12")

@@ -16,7 +16,7 @@ A data frame with 541 rows and 11 columns:
 parameters.}
 \item{\code{epo_level}}{Epo dose.}
 \item{\code{ActD}}{1 where actinomycin D was added, else 0. The PEtab copy
-of the problem codes it the other way round.}
+of the problem uses the inverse coding.}
 \item{\code{CISoe}, \code{SOCS3oe}, \code{SHP1oe}}{1 where CIS, SOCS3 or SHP1 is
 overexpressed, else 0.}
 }
@@ -42,7 +42,7 @@ head(bachmann)
 }
 \seealso{
 The example project
-\href{https://dmodverse.github.io/dMod2/articles/bachmannMSB2011.html}{JAK2-STAT5 signaling (Bachmann 2011)}
+\href{https://github.com/dModverse/dMod2/tree/master/examples/bachmannMSB2011}{JAK2-STAT5 signaling (Bachmann 2011)}
 builds and fits the model.
 }
 \keyword{data}

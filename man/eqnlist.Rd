@@ -41,7 +41,7 @@ column per state.}
 \item{volumes}{named character of state volumes. Without \code{compartmentOf},
 each distinct expression becomes a compartment with ID \code{c1}, \code{c2}, ...,
 and \code{compartments} is ignored. With \code{compartmentOf}, the compartment layout
-wins, and a volume that differs from it gives a warning.}
+takes precedence, and a volume that differs from it causes a warning.}
 
 \item{...}{not used.}
 
@@ -51,7 +51,7 @@ volume expression (character) or a list with fields \code{volume} and \code{rule
 
 \item{compartmentOf}{named character vector mapping states to compartment IDs.
 States not listed default to compartment \code{"defaultComp"} with volume \code{"1"}.
-May also name states that do not exist yet; see \code{\link[=assignCompartment]{assignCompartment()}}.}
+States that do not exist yet are allowed; see \code{\link[=assignCompartment]{assignCompartment()}}.}
 
 \item{reactionCompartment}{character of length \code{nrow(smatrix)}, the
 compartment in whose frame each rate is given; \code{NA} infers it from the
@@ -65,7 +65,7 @@ divided by a compartment volume. Default \code{NULL}.}
 \item{x}{object to test.}
 
 \item{smatrix}{numeric stoichiometric matrix, one row per reaction and one
-column per state. Default \code{NULL} gives an empty equation list.}
+column per state. Default \code{NULL} yields an empty equation list.}
 
 \item{states}{character, the state names. Default \code{colnames(smatrix)}.}
 
@@ -78,7 +78,7 @@ column per state. Default \code{NULL} gives an empty equation list.}
 without the checks of \code{\link[=customTotals]{customTotals()}}. \code{\link[=conservedQuantities]{conservedQuantities()}} returns
 them; \code{\link[=steadyStates]{steadyStates()}} ignores them, and \code{\link[=addReaction]{addReaction()}},
 \code{\link[=assignCompartment]{assignCompartment()}}, \code{\link[=setCompartmentVolume]{setCompartmentVolume()}}, \code{subset()} and \code{c()} drop
-them, as they keep only totals set by \code{\link[=customTotals]{customTotals()}}. Default \code{NULL}
+them, since only totals set by \code{\link[=customTotals]{customTotals()}} are retained. Default \code{NULL}
 uses the detected basis.}
 }
 \value{
@@ -87,15 +87,15 @@ per-state \code{volumes}. \code{is.eqnlist()} returns a logical.
 }
 \description{
 An eqnlist stores an ODE as a stoichiometric matrix, rate
-expressions, state names and compartment information. \code{eqnlist()} builds
-one from these parts, \code{as.eqnlist()} from a data frame of reactions.
+expressions, state names and compartment information. \code{eqnlist()} constructs
+it from these components, \code{as.eqnlist()} from a data frame of reactions.
 }
 \details{
 The data frame for \code{as.eqnlist()} contains the columns
 "Description" (character), "Rate" (character) and one column per state,
 the columns of the stoichiometric matrix. Layout attributes of the data
-frame, as set by \code{\link[=as.data.frame.eqnlist]{as.data.frame.eqnlist()}}, fill in the layout arguments not
-given; with \code{volumes} given, the attributes \code{compartments} and
+frame, as set by \code{\link[=as.data.frame.eqnlist]{as.data.frame.eqnlist()}}, are used for omitted layout
+arguments; with \code{volumes} given, the attributes \code{compartments} and
 \code{compartmentOf} are not used.
 }
 \examples{

@@ -19,7 +19,7 @@ branch(
 }
 \arguments{
 \item{trafo}{Named character or \link{eqnvec}, or a list of those named by
-condition as \code{branch()} returns it. \code{NULL} starts a new one.}
+condition as returned by \code{branch()}. \code{NULL} creates a new transformation.}
 
 \item{expr}{\code{"lhs <- rhs"} string. The symbols in it are replaced by the
 arguments in \code{...} of the same name; inside a name, \verb{_} separates symbols,
@@ -39,22 +39,22 @@ the columns of \code{attr(trafo, "tree")}, \code{.currentTrafo} (the
 transformation of the condition) and \code{.currentSymbols} (the symbols of
 that transformation) in
 scope. An unnamed logical argument of \code{insert()} selects the conditions
-where it is \code{TRUE}. Next to effect formulas they are more formulas and
-placeholders, evaluated once in the calling environment.}
+where it is \code{TRUE}. In combination with effect formulas, the arguments are
+further formulas and placeholders, evaluated once in the calling environment.}
 
 \item{conditionMatch}{Regular expression; only the conditions whose names
-match are changed. Default \code{NULL}, all. Needs the tree of a
+match are changed. Default \code{NULL}, all. Requires the tree of a
 transformation built by \code{branch()}.}
 
 \item{table}{\code{data.frame} with one row per condition, row names the
-conditions. Kept as attribute \code{tree}; the columns can be read in \code{...}
+conditions. Stored as attribute \code{tree}; the columns are available in \code{...}
 by name.}
 
 \item{conditions}{Condition names; default \code{rownames(table)}.}
 
-\item{apply}{One of \code{"nothing"} (default), \code{"insert"} and \code{"define"}: what
-is done with every non-missing entry \code{table[condition, column]}, with
-the column name as left-hand side and the entry as right-hand side.
+\item{apply}{One of \code{"nothing"} (default), \code{"insert"} and \code{"define"}: the
+operation applied to every non-missing entry \code{table[condition, column]},
+with the column name as left-hand side and the entry as right-hand side.
 Columns named \code{condition} or \code{conditions} are skipped.}
 }
 \value{
@@ -62,14 +62,14 @@ Same shape as \code{trafo}, or a list named by condition for
 \code{branch()}.
 }
 \description{
-Build, change and branch the symbolic transformations that
-\code{\link[=P]{P()}} turns into a \link{parfn}.
+Build, modify and branch the symbolic transformations from
+which \code{\link[=P]{P()}} builds a \link{parfn}.
 \itemize{
 \item \code{define()} sets the entry named by the left-hand side of \code{expr} to the
 right-hand side, adding it if missing.
 \item \code{insert()} replaces the left-hand side by the right-hand side wherever it
 occurs in the expressions.
-\item \code{branch()} copies \code{trafo} once per condition and keeps \code{table} as
+\item \code{branch()} copies \code{trafo} once per condition and stores \code{table} as
 attribute \code{tree}.
 }
 }

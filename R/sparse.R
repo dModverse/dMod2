@@ -38,6 +38,8 @@
                                 dims = c(n, n), dimnames = list(pnames, pnames)))
   if (methods::is(H, "dgCMatrix") && identical(rownames(H), pnames) && identical(colnames(H), pnames))
     return(H)
+  # without names the rows and columns are those of `pnames` by position, as in a dense Hessian
+  if (is.null(rownames(H)) && is.null(colnames(H)) && all(dim(H) == n)) dimnames(H) <- list(pnames, pnames)
   # general storage: a symmetric one holds one triangle only
   T <- methods::as(methods::as(methods::as(H, "CsparseMatrix"), "generalMatrix"), "TsparseMatrix")
   i <- match(rownames(H), pnames)[T@i + 1L]

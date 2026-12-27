@@ -9,7 +9,7 @@ customTotals(eqnlist, totals)
 \arguments{
 \item{eqnlist}{object of class \link{eqnlist}.}
 
-\item{totals}{named list of expressions, or \code{NULL} or \code{list()} to return to
+\item{totals}{named list of expressions, or \code{NULL} or \code{list()} to restore
 the detected basis.}
 }
 \value{
@@ -19,7 +19,8 @@ The eqnlist with \verb{$totals} updated.
 Attaches a named list of conservation expressions to the eqnlist. They
 replace the detected basis, also as parameters of \code{\link[=Pimpl]{Pimpl()}}. Each
 expression must be linear in the states and conserved by the reactions, and
-together they must span as many quantities as \code{\link[=conservedQuantities]{conservedQuantities()}} finds.
+the rank of all expressions together must equal the number of quantities
+detected by \code{\link[=conservedQuantities]{conservedQuantities()}}.
 }
 \examples{
 ## A reversible conversion conserves A + B

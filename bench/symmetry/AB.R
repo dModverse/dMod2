@@ -194,7 +194,7 @@ sweep <- do.call(rbind, lapply(seq_len(nrow(runs)), function(r) {
   mv  <- names(res$symmetries[[i]]$generator)
   mvL <- paste0(mv, "_l10")
   z0  <- c(truthL[mvL], truth[setdiff(coords, mv)])
-  out <- data.frame(direction = i, type = res$symmetries[[i]]$type,
+  out <- data.frame(direction = i, kind = res$symmetries[[i]]$kind,
                     support = paste(res$symmetries[[i]]$support, collapse = ","),
                     eps = sgn * max(eps), moved = NA, deviates = NA)
   zi <- try(flow[[i]](eps, c(z0, sgn = sgn), deriv = FALSE)$flow, silent = TRUE)

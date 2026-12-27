@@ -23,8 +23,8 @@ A \code{ggplot} object, as returned by the method.
 A ggplot.
 }
 \description{
-Generic for plotting the quantities an iterative fitting method records,
-one panel each, with a method for \code{\link[=em]{em()}} fits.
+Generic for plotting the quantities recorded by an iterative fitting method,
+one panel each. A method for \code{\link[=em]{em()}} fits is provided.
 }
 \examples{
 \donttest{

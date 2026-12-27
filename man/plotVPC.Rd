@@ -28,14 +28,15 @@ plotVPC(x, ...)
 \item{bins}{Number of bins, at quantiles of the times of the readings, or
 the breaks of the bins. Default 8.}
 
-\item{pc}{\code{TRUE}: prediction corrected (Bergstrand et al. 2011), every
-reading and simulation times the median population prediction of the bin
-over the population prediction of that reading. Without \code{logScale}, readings whose
-population prediction is not positive are left out, with their simulations.}
+\item{pc}{\code{TRUE}: prediction corrected (Bergstrand et al. 2011); every reading
+and simulation is multiplied by the ratio of the median population prediction
+of the bin to the population prediction of that reading. Without \code{logScale},
+readings whose population prediction is not positive are excluded, together
+with their simulations.}
 
 \item{logScale}{With \code{pc}, \code{TRUE} for observables on a log scale: the
-correction adds the median population prediction of the bin minus the
-own one instead.}
+correction adds the median population prediction of the bin minus that of the
+reading instead.}
 
 \item{strata}{Optional column of the condition grid of the data of the fit
 (\link{datalist}), one panel per value.}
@@ -48,14 +49,13 @@ not available; attribute \code{vpc} holds the table of the percentiles and
 intervals per bin.
 }
 \description{
-Per observable and bin of time the 5th, 50th and 95th
-percentiles of the readings against the 95 percent prediction intervals of
-the same percentiles of \code{nsim} data sets simulated from the fit
-(\link[=simulate.em]{simulate()}). Censored readings and simulations enter at
-their limit, and a percentile at or below the limit of the bin is not
-drawn. Where the data have a limit of quantification a second panel shows
-the fraction of censored readings per bin against the prediction interval
-of that fraction.
+Compares, per observable and time bin, the 5th, 50th and 95th
+percentiles of the readings with the 95 percent prediction intervals of the
+same percentiles of \code{nsim} data sets simulated from the fit
+(\link[=simulate.em]{simulate()}). Censored readings and simulations enter at their
+limit, and a percentile at or below the limit of the bin is not drawn. Where
+the data have a limit of quantification a second panel shows the fraction of
+censored readings per bin against the prediction interval of that fraction.
 }
 \examples{
 \donttest{

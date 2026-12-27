@@ -27,9 +27,9 @@ Soft Exponential Constraint on Positive Parameters
 \details{
 Computes the exponential prior on the \verb{-2 log} scale,
 \deqn{2p/s + 2\log s.}
-It is the gamma prior at shape 1 and pulls a parameter toward 0 with a
-constant force, which makes it the smooth one-sided counterpart of an L1
-penalty at \code{mu = 0}. The value is \code{Inf} for a negative parameter.
+It is the gamma prior with shape 1. The gradient of the penalty is constant,
+which makes it the smooth one-sided counterpart of an L1 penalty at
+\code{mu = 0}. The value is \code{Inf} for a negative parameter.
 }
 \examples{
 prior <- constraintExponential(scale = c(k1 = 3))

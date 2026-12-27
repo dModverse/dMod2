@@ -264,6 +264,26 @@ test_that("an EM fit reports predictions, residuals and log-likelihood", {
   expect_equal(fit$omega$estimate[1:2], unname(sqrt(diag(fit$Omega))), tolerance = 1e-12)
 })
 
+test_that("CWRES leave out the readings at or below their limit", {
+  m <- .lin()
+  df <- as.data.frame(m$data)
+  df$lloq <- -Inf
+  low <- df$condition == "s1a" & df$time == 0
+  df$lloq[low] <- df$value[low]
+  data <- as.datalist(df[c("name", "time", "value", "sigma", "lloq", "condition")])
+  fit <- em(normL2(data, m$g * Xt() * m$p), randomEffects(m$p), c(a = 0.5, b = 0.2), verbose = FALSE)
+  pr <- predict(fit)
+  obs <- pr[pr$source == "obs", ]
+  cw <- residuals(fit, "CWRES")
+  cens <- obs$condition == "s1a" & obs$time == 0
+  expect_true(is.na(cw[cens]))
+  r <- obs$condition %in% c("s1a", "s1b") & !cens
+  Z <- cbind(1, m$tab[obs$condition[r], "dose"])
+  C <- Z %*% fit$Omega %*% t(Z) + diag(0.3^2, sum(r))
+  expect_equal(cw[r], drop(backsolve(chol(C), obs$observed[r] - obs$PRED[r], transpose = TRUE)),
+               tolerance = 1e-8)
+})
+
 test_that("profile intervals bracket the estimate where -2 log L rises by the quantile", {
   m <- .lin()
   fit <- em(m$obj, randomEffects(m$p), c(a = 0.5, b = 0.2), verbose = FALSE)
@@ -308,7 +328,8 @@ test_that("msem fits a part of the starts, and the parts join to the whole", {
   }
   whole <- run()
   joined <- dMod2:::.combineResults(list(run(3:2), run(1)))
-  expect_equal(joined$multistart, whole$multistart)
+  timed <- names(whole$multistart) == "seconds"
+  expect_equal(joined$multistart[!timed], whole$multistart[!timed])
   expect_equal(joined$value, whole$value)
   expect_equal(lapply(joined$fits, `[[`, "value"), lapply(whole$fits, `[[`, "value"))
   expect_error(run(4), "which")

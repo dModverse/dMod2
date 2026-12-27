@@ -25,7 +25,7 @@ language of \link[cppDE:expressions]{cppDE::expressions}.}
 
 \item{parameters}{Outer parameter names. For an \link{eqnlist} the totals
 \eqn{T} of the conserved quantities are added.
-States named here are held at their value instead of solved for, and a
+States named here are fixed at the given value and not solved for. A
 state whose right-hand side is \code{"0"} becomes a parameter.}
 
 \item{forcings}{Forcing names, set to 0. Default \code{NULL}.}
@@ -33,15 +33,15 @@ state whose right-hand side is \code{"0"} becomes a parameter.}
 \item{condition}{\code{NULL} (default) for a transformation valid in every
 condition, or the name of the condition it belongs to.}
 
-\item{keepRoot}{If \code{TRUE} (default), roots are kept and repeated calls with
-the same values are answered from memory.}
+\item{keepRoot}{If \code{TRUE} (default), roots are stored, and repeated calls
+with the same values return the stored root.}
 
 \item{flow}{If \code{TRUE}, \eqn{\dot{x} = f(x, p)}{dx/dt = f(x, p)} and a stable
 steady state is returned. If \code{FALSE}, any regular root. Default \code{TRUE}
 for an \link{eqnlist}, else \code{FALSE}.}
 
-\item{compile}{Logical. \code{TRUE} compiles now, \code{FALSE} (default) leaves it
-to \code{\link[=compile]{compile()}}.}
+\item{compile}{Logical. \code{TRUE} compiles immediately, \code{FALSE} (default)
+defers compilation to \code{\link[=compile]{compile()}}.}
 
 \item{modelname}{Base name of the generated files, default \code{NULL}, which
 is \code{"impl_parfn"}, followed by \verb{_<condition>}.}
@@ -50,13 +50,13 @@ is \code{"impl_parfn"}, followed by \verb{_<condition>}.}
 
 \item{derivMode}{The derivatives to build, one or more of \code{"forward"}
 (default), \code{"reverse"}, \code{"forward-forward"} and \code{"forward-reverse"}, or
-\code{"none"}, as in \code{\link[=odemodel]{odemodel()}}. The reverse directions come from the
+\code{"none"}, as in \code{\link[=odemodel]{odemodel()}}. The reverse directions are computed from the
 forward ones: \code{"reverse"} builds the Jacobian, \code{"forward-reverse"} the
-second derivatives, as \code{"forward-forward"} does. A call that asks for a
-derivative not built is an error.}
+second derivatives, as \code{"forward-forward"} does. Requesting a derivative
+that was not built is an error.}
 
-\item{controlsPTC}{Named list of solver controls; an entry not given keeps
-the default, an unknown entry is an error:
+\item{controlsPTC}{Named list of solver controls; missing entries are set
+to the default, unknown entries are an error:
 \describe{
 \item{\code{reltol}, \code{abstol}}{Convergence tolerances, default \code{1e-10}, \code{1e-14}.}
 \item{\code{flowTol}}{Relative local error per pseudo-time step, default \code{1}.}
@@ -66,18 +66,18 @@ the default, an unknown entry is an error:
 default \code{1e-2}.}
 \item{\code{positive}}{Keep states positive, default \code{TRUE}.}
 \item{\code{stability}}{Require a stable root if \code{flow = TRUE}, default
-\code{TRUE}; where no start reaches one, the evaluation fails. With
-\code{FALSE} an unstable root is returned, on which a
-\code{\link[=constraintStability]{constraintStability()}} term rises.}
-\item{\code{stabilityTol}}{With \code{stability}, a root counts as stable while
+\code{TRUE}; if no start converges to one, the evaluation fails. With
+\code{FALSE} an unstable root is returned, for which a
+\code{\link[=constraintStability]{constraintStability()}} term increases further.}
+\item{\code{stabilityTol}}{With \code{stability}, a root is classified as stable if
 the real part of the leading eigenvalue on the manifold of the conserved
 quantities is at most the larger of \code{1e-8} times the largest eigenvalue
 modulus there, the precision of the eigenvalues, and \code{stabilityTol}, an
 absolute value in the units of the rates; default \code{0}. A positive value
-admits a resting state that departs from rest more slowly than a time
-scale of interest, as near a Hopf bifurcation. \code{\link[=constraintStability]{constraintStability()}}
-reaches the weight at \code{stabilityTol}.}
-\item{\code{nStarts}}{Random starts after the deterministic ones, default
+accepts a steady state whose instability is slow compared to the time
+scale of interest, as near a Hopf bifurcation. The term of
+\code{\link[=constraintStability]{constraintStability()}} equals the weight at \code{stabilityTol}.}
+\item{\code{nStarts}}{Number of random starts after the deterministic ones, default
 \code{20}.}
 \item{\code{startRange}}{Range of a random start, drawn uniformly per
 state on \code{startScale}, default \code{c(-5, 5)}.}
@@ -85,6 +85,8 @@ state on \code{startScale}, default \code{c(-5, 5)}.}
 \code{positive} and \code{"linear"} otherwise.}
 \item{\code{seed}}{Seed of the random starts, default \code{1}. The starts
 depend on the seed and the values; the global RNG is not used.}
+\item{\code{warmStart}}{Use the last root of the same condition and the same
+start values as the first start, default \code{TRUE}.}
 }}
 
 \item{outdir}{Directory for the generated files, default
@@ -101,16 +103,21 @@ the implicit function theorem.
 }
 \details{
 Conserved quantities of an \link{eqnlist} enter as \eqn{C x = T}.
-States without influx are 0. A state whose reactions all vanish with them
-rests: it takes the value from \code{pars}, 0 where \code{pars} has none, and is not
-among the parameters. The root is solved from the states in \code{pars},
-missing ones at 1, then from all states at 1, then from \code{nStarts} random
-starts; with \code{flow = TRUE} the stable root the flow leads to. If all fail, it
-is an error. A root depends on the parameters, the states in \code{pars} and the
-controls only, not on the calls before it. Identical values are solved once,
-also across conditions, and conditions are solved in parallel with the
-cores of the evaluation. \code{keepRoot} and \code{controlsPTC} can be changed with
-\code{\link[=controls]{controls()}}.
+States without influx are 0. A state whose reactions all vanish with them is
+a resting state: the value is taken from \code{pars}, or 0 if \code{pars} has none, and
+the state is not among the parameters.
+
+The starts are, in this order, the last root of the same condition and the
+same states in \code{pars} (\code{warmStart}), the states in \code{pars} with missing ones
+at 1, all states at 1, and \code{nStarts} random starts. With \code{flow = TRUE} the
+result is the stable root to which the flow converges. If all starts fail, an
+error is raised. Every start converges to \code{reltol} and \code{abstol}. The root
+therefore depends on previous calls only within these tolerances, provided
+that the starts reach only one root for the given parameters.
+
+Identical values are solved once, also across conditions, and conditions are
+solved in parallel with the cores of the evaluation. \code{keepRoot} and
+\code{controlsPTC} can be changed with \code{\link[=controls]{controls()}}.
 }
 \section{Calling a dMod function}{
 
@@ -127,8 +134,8 @@ returning a \link{prdlist};
 
 \code{pars} is a named numeric vector. If it has a \code{deriv} attribute, as the
 output of a parameter transformation does, the derivatives are taken with
-respect to the parameters behind it. A composition is called according to
-the resulting class:
+respect to the parameters of that attribute. A composition is called
+according to the resulting class:
 \code{g * x * p} is a prediction function, \code{(g * x * p)(times, pars)}.
 
 The other arguments are named:
@@ -146,9 +153,9 @@ Every function of the chain has to be built with
 \item \code{sweep}: objective functions only. \code{"forward"} (default) propagates the
 sensitivities through the chain; \code{"reverse"} computes the gradient in one
 backward pass, whose cost does not grow with the number of parameters.
-\code{"reverse"} needs every function of the chain built with
+\code{"reverse"} requires every function of the chain to be built with
 \code{derivMode = "reverse"}, and with \code{"forward-reverse"} for \code{deriv2 = TRUE}.
-\item \code{conditions}: character vector, the conditions to evaluate. Default all
+\item \code{conditions}: character vector, the conditions to evaluate. Default: all
 conditions of the function.
 \item \code{env}: environment for intermediate results. Default \code{NULL}, a new one.
 An objective function stores the prediction there as \code{prediction} and
@@ -158,8 +165,8 @@ Default \code{getOption("dMod2.cores", 1L)}.
 }
 
 Prediction, observation and parameter functions accept \code{hessian} and
-\code{sweep} and ignore them. With \code{deriv = TRUE} an objective function returns
-this Hessian:
+\code{sweep} without effect. With \code{deriv = TRUE}, the Hessian returned by an
+objective function is:
 
 \tabular{llll}{
 \code{sweep} \tab \code{hessian} \tab \code{deriv2 = FALSE} \tab \code{deriv2 = TRUE} \cr
@@ -172,18 +179,18 @@ this Hessian:
 
 \code{hessian = "sparse"} returns the Gauss-Newton Hessian of the forward sweep
 as a sparse \code{Matrix}, assembled from the blocks of the conditions; \code{\link[=trust]{trust()}}
-factorizes it where the argument \code{sparse} takes the sparse path, and \code{\link[=vcov.objlist]{vcov()}}
+factorizes it where the argument \code{sparse} selects the sparse path, and \code{\link[=vcov.objlist]{vcov()}}
 solves it for the columns of \code{which}.
 
 \code{hessian = "expected"} returns, in place of the Gauss-Newton Hessian of the
 forward sweep, the expected (Fisher) information of the likelihood:
 \code{2 / sigma^2} in the prediction and \code{4 / sigma^2} in sigma per data point,
 positive semidefinite also where an error model depends on the parameters.
-The Gauss-Newton Hessian keeps the exact curvature of the loss in the
-prediction and sigma, which is indefinite there and shows the optimizer a
-saddle.
+The Gauss-Newton Hessian contains the exact curvature of the loss in the
+prediction and sigma, which is indefinite in this case and exposes saddle
+points to the optimizer.
 
-With \code{deriv = FALSE} it returns the value alone.
+With \code{deriv = FALSE}, an objective function returns the value only.
 }
 
 \examples{

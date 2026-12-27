@@ -112,6 +112,10 @@ pp_models <- function() {
   px_same <- P(list(C1 = c(k_in = "s", k_out = "1", A = "1"),
                     C2 = c(k_in = "s", k_out = "1", A = "1")),
                modelname = mn("px_same"), verbose = FALSE)
+  # the bistable system in two conditions from the same start, one on each branch
+  px_bi <- P(list(C1 = c(k0 = "k0", k1 = "k1", K = "K", d = "dd", X = "X"),
+                  C2 = c(k0 = "k0", k1 = "k1", K = "K", d = "0.2", X = "X")),
+             modelname = mn("px_bi"), verbose = FALSE)
 
   # a root whose first derivative vanishes at a = 1 while the second does not
   kink <- Pimpl(c(x = "(a-1)^2 + 1 - x"), parameters = "a", derivMode = "forward-forward",
@@ -161,21 +165,25 @@ pp_models <- function() {
   chain <- Pimpl(c(x = "k0 - k1 * x", y = "k1 * x - k2 * y + c * z", z = "kf0 - kf * z + d * y"),
                  parameters = c("k0", "k1", "k2", "kf0", "kf", "c", "d"), modelname = mn("chain"),
                  derivMode = "forward-forward", verbose = FALSE)
+  jordan <- Pimpl(c(y1 = "k * (y1 - 2*y2 + 2*y3 - y4) + b1", y2 = "k * (y1 - y2) + b2", y3 = "k * (y2 - y3) + b3",
+                    y4 = "k * (2*y1 - 2*y2 + 4*y3 - 3*y4) + b4"), parameters = c("k", "b1", "b2", "b3", "b4"),
+                  modelname = mn("jordan"), derivMode = "forward-forward", verbose = FALSE,
+                  controlsPTC = list(positive = FALSE))
 
   compile(lin, d2, d2_2, d2_cq, moiety2_im, dimer_im, recycle, sing, noroot,
-          noparam, erk_im, px, px_same, zero, pd, pd2, plasmid, bistable, unstable,
+          noparam, erk_im, px, px_same, px_bi, zero, pd, pd2, plasmid, bistable, unstable,
           kink, catalyst, vol, rest, rest_ode, rest_obs, rest_p0, rest_p1, bruss, bruss_p,
-          bruss_s, bruss_c, trans, chain, output = mn("impl"), cores = test_cores())
+          bruss_s, bruss_c, trans, chain, jordan, output = mn("impl"), cores = test_cores())
 
   .pp_env$models <- list(
     lin = lin, d2 = d2, d2_2 = d2_2, d2_cq = d2_cq, moiety2_im = moiety2_im,
     dimer_im = dimer_im, recycle = recycle, sing = sing,
-    noroot = noroot, noparam = noparam, erk_im = erk_im, px = px, px_same = px_same,
+    noroot = noroot, noparam = noparam, erk_im = erk_im, px = px, px_same = px_same, px_bi = px_bi,
     zero = zero, pd = pd, pd2 = pd2, plasmid = plasmid, bistable = bistable,
     unstable = unstable, kink = kink, catalyst = catalyst, vol = vol, rest = rest,
     rest_ode = rest_ode, rest_obs = rest_obs, rest_p0 = rest_p0, rest_p1 = rest_p1,
     bruss = bruss, bruss_p = bruss_p, bruss_s = bruss_s, bruss_c = bruss_c, trans = trans,
-    chain = chain)
+    chain = chain, jordan = jordan)
 }
 
 
@@ -405,7 +413,7 @@ test_that("keepRoot answers repeated values from memory with the same root", {
   expect_equal(c(E$stats$solves, E$stats$memo), c(1L, 1L))
   controls(pf, name = "keepRoot") <- FALSE
   E$statsReset()
-  expect_identical(pf(pars), first)
+  expect_equal(pf(pars), first, tolerance = 1e-10)
   expect_equal(c(E$stats$solves, E$stats$memo), c(1L, 0L))
 })
 
@@ -418,20 +426,44 @@ test_that("a condition-less Pimpl solves each condition from the condition value
   expect_equal(as.numeric(out$C2["A"]), 6, tolerance = 1e-10)
 })
 
-test_that("a root does not depend on the calls before it", {
+test_that("without warmStart a root does not depend on the calls before it", {
   skip_if_no_compile()
   pf <- pp_models()$bistable
   p0 <- c(k0 = 0.02, k1 = 1, K = 1, d = 0.4)
   f  <- function(x) p0[["k0"]] + p0[["k1"]] * x^2 / (p0[["K"]]^2 + x^2) - p0[["d"]] * x
   lo <- uniroot(f, c(0.01, 0.1), tol = 1e-14)$root
+  on.exit({controls(pf, name = "keepRoot") <- TRUE; controls(pf, name = "controlsPTC") <- list()}, add = TRUE)
+  controls(pf, name = "controlsPTC") <- list(warmStart = FALSE)
   # first a root on another branch, at other parameters
-  on.exit(controls(pf, name = "keepRoot") <- TRUE, add = TRUE)
   pf(c(replace(p0, "d", 0.2), X = 0.1), deriv = FALSE)
   after <- pf(c(p0, X = 0.1), deriv = FALSE)[[1]][["X"]]
   controls(pf, name = "keepRoot") <- FALSE
   fresh <- pf(c(p0, X = 0.1), deriv = FALSE)[[1]][["X"]]
   expect_identical(after, fresh)
   expect_equal(fresh, lo, tolerance = 1e-10)
+})
+
+test_that("a warm-started root depends on the calls before it within the tolerances", {
+  skip_if_no_compile()
+  pf <- pp_models()$bistable
+  on.exit(controls(pf, name = "controlsPTC") <- list(), add = TRUE)
+  root <- function(d) pf(c(k0 = 0.02, k1 = 1, K = 1, d = d, X = 0.1), deriv = FALSE)[[1]][["X"]]
+  root(0.2)
+  after <- root(0.15)
+  controls(pf, name = "controlsPTC") <- list(warmStart = FALSE)
+  expect_equal(after, root(0.15), tolerance = 1e-9)
+})
+
+test_that("each condition starts from the last root of that condition", {
+  skip_if_no_compile()
+  m <- pp_models()
+  p <- m$bistable * m$px_bi
+  branch <- function(d, interval) uniroot(function(x) 0.02 + x^2 / (1 + x^2) - d * x, interval, tol = 1e-14)$root
+  pars <- c(k0 = 0.02, k1 = 1, K = 1, X = 0.1, dd = 0.4)
+  p(pars, deriv = FALSE)
+  out <- p(replace(pars, "dd", 0.39), deriv = FALSE)
+  expect_equal(out$C1[["X"]], branch(0.39, c(0.01, 0.1)), tolerance = 1e-8)
+  expect_equal(out$C2[["X"]], branch(0.2, c(1, 10)), tolerance = 1e-8)
 })
 
 test_that("conditions with identical steady-state inputs are solved once", {
@@ -817,6 +849,17 @@ test_that("coinciding eigenvalues have the exact gradient of their sum", {
   }
 })
 
+test_that("a defective eigenvalue of multiplicity four has the value and gradient of the cluster mean", {
+  skip_if_no_compile()
+  spec <- attr(attr(pp_models()$jordan, "mappings")[[1]], "spectrum")
+  for (k in c(1, 1000)) {
+    sp <- spec(c(k = k, b1 = 1, b2 = 2, b3 = 3, b4 = 4), onset = -Inf)
+    expect_equal(sp$re, rep(-k, 4), tolerance = 1e-10)
+    expect_equal(unname(sp$grad), cbind(rep(-1, 4), matrix(0, 4, 4)), tolerance = 1e-8)
+    expect_equal(unname(sp$scaleGrad), c(1, 0, 0, 0, 0), tolerance = 1e-6)
+  }
+})
+
 test_that("the rate scale has the exact gradient, also where a volume moves the manifold", {
   skip_if_no_compile()
   pv <- pp_models()$vol
@@ -912,6 +955,10 @@ test_that("constraintStability follows a real eigenvalue through 0 smoothly", {
   skip_if_no_compile()
   m <- pp_models()
   w <- 10
+  # the start picks one of two roots that lie closer than the steps of re
+  old <- controls(m$trans, name = "controlsPTC")
+  on.exit(controls(m$trans, name = "controlsPTC") <- old, add = TRUE)
+  controls(m$trans, name = "controlsPTC") <- list(positive = FALSE, warmStart = FALSE)
   stab <- constraintStability(m$trans, weight = w, margin = 1e-6)
   # a start that leads to the root whose eigenvalue crosses 0
   pars <- function(re) c(q = -re, x = -sign(re), y = 1)
@@ -944,10 +991,8 @@ test_that("constraintStability follows a real eigenvalue through 0 smoothly", {
     expect_equal(o$gradient[["q"]], numDeriv::grad(function(z) wide(c(q = z, x = -sign(re), y = 1))$value, -re),
                  tolerance = 1e-6)
   }
-  old <- controls(m$trans, name = "controlsPTC")
-  on.exit(controls(m$trans, name = "controlsPTC") <- old, add = TRUE)
   # an absolute stabilityTol moves the ramp
-  controls(m$trans, name = "controlsPTC") <- list(stabilityTol = 0.5, positive = FALSE)
+  controls(m$trans, name = "controlsPTC") <- list(stabilityTol = 0.5, positive = FALSE, warmStart = FALSE)
   for (re in c(0.2, 0.5 - 5e-7, 0.7)) {
     o <- stab(pars(re))
     expect_equal(o$value, .stabilityExact(re, -1, 1, 0, w, tol = 0.5)$value, tolerance = 1e-3)
@@ -973,4 +1018,24 @@ test_that("Pimpl admits no unstable root beyond the precision of the eigenvalues
   root <- m$bruss_s(c(a = 1, b = 2 + 1e-9, s = 1))[[1]]
   expect_equal(as.numeric(root[c("x", "y")]), c(1, 2 + 1e-9), tolerance = 1e-8)
   expect_error(m$bruss_s(c(a = 1, b = 2 + 1e-6, s = 1)), "no stable root")
+})
+
+test_that("a binding partner of a drained species keeps the conserved total", {
+  g <- eqnlist() |> addReaction("X + Y", "XY", "kf*X*Y") |> addReaction("XY", "X + Y", "kr*XY") |>
+    addReaction("Y", "", "kd*Y")
+  expect_setequal(dMod2:::.zeroStatesFromSmatrix(g)$zero_states, c("Y", "XY"))
+  f <- eqnlist() |> addReaction("X + Y", "XY", "kf*X*Y") |> addReaction("XY", "X + Y", "kr*XY") |>
+    addReaction("Y", "Z", "kd*Y") |> addReaction("XY", "X + Z", "kc*XY")
+  n <- dMod2:::.normalize_ss_inputs(f, NULL, NULL)
+  expect_length(intersect(names(n$totals), f$states), 0)
+  full <- attr(n$totals, "full")
+  at <- function(e) eval(parse(text = e), list(X = 1, Y = 2, XY = 3, Z = 4))
+  expect_setequal(vapply(full, at, 0), c(4, 9))
+})
+
+test_that("a net rate runs in both directions in the zero-state analysis", {
+  net <- addReaction(eqnlist(), "A", "B", "k*A - r*B")
+  expect_length(dMod2:::.zeroStatesFromSmatrix(net)$zero_states, 0)
+  sw <- addReaction(eqnlist(), "", "X", "k*(1 - b)") |> addReaction("X", "", "d*X")
+  expect_length(dMod2:::.zeroStatesFromSmatrix(sw)$zero_states, 0)
 })

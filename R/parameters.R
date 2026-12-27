@@ -9,11 +9,11 @@
 #'   `NULL` (default) returns `NULL`. Expressions follow [cppDE::expressions].
 #' @param parameters Outer parameter names. Default `NULL`, the symbols of
 #'   `trafo`.
-#' @param condition Condition label of a single `trafo`, default `NULL`; a
-#'   list takes the list names instead.
+#' @param condition Condition label of a single `trafo`, default `NULL`; for a
+#'   list the list names are used instead.
 #' @param compile Logical. `TRUE` compiles all conditions into one shared
 #'   object named `modelname`, or with `modelname = NULL` into one shared
-#'   object per condition; `FALSE` (default) leaves it to [compile()].
+#'   object per condition; `FALSE` (default) defers compilation to [compile()].
 #' @param modelname Base name of the generated files, default `NULL`, which
 #'   is `"expl_parfn"` or `"impl_parfn"`, followed by `_<condition>`.
 #' @param verbose Logical. Print the compiler output, default `FALSE`.
@@ -30,8 +30,8 @@
 #'   `outdir`), as `method` selects.
 #'
 #' @return A [parfn], called as `p(pars, ...)`, see section Calling a dMod
-#'   function. The random effects of a transformation built by [insert()]
-#'   stay attached, so [randomEffects()] reads them from the result.
+#'   function. The random effects of a transformation built by [insert()] are
+#'   retained and can be extracted from the result with [randomEffects()].
 #' @inheritSection dModfn Calling a dMod function
 #' @seealso [Pexpl()], [Pimpl()], [define()]
 #' @example inst/examples/P.R
@@ -348,22 +348,22 @@ P <- function(trafo = NULL, parameters = NULL, condition = NULL,
 #' Explicit Parameter Transformation
 #'
 #' @description Builds a [parfn] that evaluates inner parameters as
-#' expressions in outer parameters, with their derivatives. It is evaluable
-#' only after compilation.
+#' expressions in outer parameters, with their derivatives. Evaluation
+#' requires prior compilation.
 #'
 #' @param trafo Named character or [eqnvec]; names are inner parameters,
 #'   values are expressions in the outer parameters, in the language of
 #'   [cppDE::expressions].
 #' @param parameters Outer parameters; default `NULL`, the symbols of
-#'   `trafo`. Names given here that `trafo` does not map pass through as
+#'   `trafo`. Names given here that `trafo` does not map are transformed by the
 #'   identity.
 #' @param attachInput Logical. Append the inputs that `trafo` does not map;
 #'   varying ones with identity derivatives, fixed ones as fixed. Default
 #'   `FALSE`. Can be changed with [controls()].
 #' @param condition `NULL` (default) for a transformation valid in every
 #'   condition, or the name of the condition it belongs to.
-#' @param compile Logical. `TRUE` compiles now, `FALSE` (default) leaves it
-#'   to [compile()].
+#' @param compile Logical. `TRUE` compiles immediately, `FALSE` (default)
+#'   defers compilation to [compile()].
 #' @param modelname Base name of the generated files, default `NULL`, which
 #'   is `"expl_parfn"`, followed by `_<condition>`.
 #' @param verbose Logical. Print the compiler output, default `FALSE`.
@@ -372,10 +372,10 @@ P <- function(trafo = NULL, parameters = NULL, condition = NULL,
 #'   `"none"`, as in [odemodel()]. `"forward"` builds the Jacobian,
 #'   `attr(, "deriv")`, `[inner, outer]`, `"forward-forward"` the second
 #'   derivatives, `attr(, "deriv2")`, `[inner, outer, outer]`; `"reverse"` is
-#'   needed for `sweep = "reverse"`, `"forward-reverse"` for
+#'   required for `sweep = "reverse"`, `"forward-reverse"` for
 #'   `sweep = "reverse"` with `deriv2 = TRUE`. The second-order directions
-#'   build `"forward"` as well. A call that asks for a derivative not built is
-#'   an error.
+#'   include `"forward"`. Requesting a derivative that was not built is an
+#'   error.
 #' @param outdir Directory for the generated source and shared object,
 #'   default `getOption("dMod2.outdir")`, else the working directory.
 #'
@@ -436,50 +436,68 @@ Pexpl <- function(trafo, parameters = NULL, attachInput = FALSE, condition = NUL
 }
 
 
-## The conserved totals of the network without the structurally zero states; one proportional to a
-## total of the full network with the zero states at 0 is written as that total, under the name of that total.
-## Totals of constant states (`held`) are left out.
+## Conserved totals of the network without the zero states, written as a total of the full network where
+## proportional to one, without totals of `held` states. Attribute "full": each total over the states of the
+## full network, so a total from start values counts the zero states too.
 .restingTotals <- function(full, reduced, zero, held) {
   red <- conservedQuantities(reduced)
   red <- Filter(function(e) !all(intersect(getSymbols(e), reduced$states) %in% held), red)
-  if (!length(red) || is.null(full$smatrix)) return(red)
-  ref <- conservedQuantities(full)
+  if (!length(red) || is.null(full$smatrix)) return(structure(red, full = red))
+  refFull <- conservedQuantities(full)
+  ref <- refFull
   if (length(zero)) ref <- lapply(ref, function(e) replaceSymbols(zero, rep("0", length(zero)), e))
   states <- reduced$states
   others <- setdiff(getSymbols(c(unlist(red), unlist(ref))), states)
   values <- setNames(as.list(1 + 0.37 * seq_along(others)), others)
   coef <- function(e) .linearCoefs(e, states, values)
   refCoef <- lapply(ref, coef)
-  out <- list()
+  usable <- which(!vapply(refCoef, is.null, TRUE))
+  W <- if (length(usable)) do.call(cbind, refCoef[usable])
+  taken <- c(names(ref), full$states)
+  out <- outFull <- list()
   for (k in seq_along(red)) {
     v <- coef(red[[k]])
     hit <- which(vapply(refCoef, function(w) !is.null(v) && !is.null(w) && any(w != 0) &&
                           qr(cbind(v, w))$rank == 1L, TRUE))
     hit <- setdiff(hit, match(names(out), names(ref)))
-    if (length(hit)) out[[names(ref)[hit[1]]]] <- ref[[hit[1]]]
-    else out[[.uniqueName(names(red)[k], c(names(out), names(ref)))]] <- red[[k]]
+    if (length(hit)) {
+      out[[names(ref)[hit[1]]]] <- ref[[hit[1]]]
+      outFull[[names(ref)[hit[1]]]] <- refFull[[hit[1]]]
+      next
+    }
+    base <- names(red)[k]
+    if (base %in% full$states) base <- paste0("total_", base)
+    name <- .uniqueName(base, c(names(out), taken))
+    out[[name]] <- outFull[[name]] <- red[[k]]
+    # a total in the span of the full totals with integer weights is that combination of them
+    if (is.null(v) || is.null(W)) next
+    cw <- tryCatch(qr.coef(qr(W), v), error = function(e) NULL)
+    if (is.null(cw) || anyNA(cw) || max(abs(W %*% cw - v)) > 1e-8 * max(abs(v)) ||
+        max(abs(cw - round(cw))) > 1e-8) next
+    cw <- round(cw); nz <- which(cw != 0)
+    outFull[[name]] <- paste(sprintf("(%d)*(%s)", cw[nz], unlist(refFull[usable][nz])), collapse = " + ")
   }
-  out
+  structure(out, full = outFull)
 }
 
 
 #' Detect states that are structurally zero in steady state
 #'
-#' Iterated three-layer test on the stoichiometric matrix of an `eqnlist`, the
-#' one the steady-state solver of [steadyStates()] applies:
+#' Iterated three-layer test on the stoichiometric matrix of an `eqnlist`,
+#' identical to the test in the steady-state solver of [steadyStates()]:
 #' \enumerate{
-#'   \item *Neg-only column*: only outflux, must be zero at SS.
+#'   \item *Neg-only column*: only outflux, the state is zero at steady state.
 #'   \item *Pos-only column with single-state feeder*: each feeding flux
-#'     vanishes at SS; if a feeder's rate involves exactly one state, that
-#'     state must be zero.
-#'   \item *Sink cluster (LP)*: subsets whose combined mass leaks
+#'     vanishes at steady state; if the rate of a feeder involves exactly one
+#'     state, that state is zero.
+#'   \item *Sink cluster (LP)*: subsets whose combined mass decreases
 #'     monotonically (mass-balance LP via `lpSolve::lp`).
 #' }
 #' For each zero-state the column is dropped, the state symbol is substituted
-#' by `"0"` in remaining rates, structurally-zero reactions are removed, and
-#' detection re-runs (removals can expose new zero-states). A state that some
-#' reaction changes but none is left to change, outside every conserved
-#' moiety, rests: the steady state leaves the value of such a state free.
+#' by `"0"` in the remaining rates and structurally zero reactions are removed.
+#' The detection is repeated, since removals can yield new zero-states. A state
+#' whose reactions have all been removed and that is not part of a conserved
+#' moiety is a resting state; the steady state does not determine the value.
 #'
 #' @param eqnlist_obj An [eqnlist].
 #' @return `list(zero_states, resting, eqnlist)` with the reduced system.
@@ -498,10 +516,10 @@ Pexpl <- function(trafo, parameters = NULL, attachInput = FALSE, condition = NUL
   moieties <- .conservedBasis(S)
   moiety <- if (is.null(moieties)) character(0) else rownames(moieties)[rowSums(moieties != 0) > 0]
   # whether a state is the last one of some moiety not yet at 0, which then holds the moiety total
-  .last_holder <- function(st) {
+  .last_holder <- function(st, also = character(0)) {
     if (is.null(moieties) || !(st %in% rownames(moieties))) return(FALSE)
     for (k in which(moieties[st, ] != 0)) {
-      others <- setdiff(rownames(moieties)[moieties[, k] != 0], c(st, zero_states))
+      others <- setdiff(rownames(moieties)[moieties[, k] != 0], c(st, zero_states, also))
       if (!length(others)) return(TRUE)
     }
     FALSE
@@ -509,6 +527,13 @@ Pexpl <- function(trafo, parameters = NULL, attachInput = FALSE, condition = NUL
   rates       <- eqnlist_obj$rates
   description <- eqnlist_obj$description
   reactionCompartment <- eqnlist_obj$reactionCompartment
+  # a rate with a backward part runs in both directions
+  sp <- .splitBackward(S, rates)
+  if (length(sp$split)) {
+    S <- sp$S; rates <- sp$rates
+    if (!is.null(description)) description <- c(description, description[sp$split])
+    if (!is.null(reactionCompartment)) reactionCompartment <- c(reactionCompartment, reactionCompartment[sp$split])
+  }
 
   zero_states <- character(0)
 
@@ -524,23 +549,24 @@ Pexpl <- function(trafo, parameters = NULL, attachInput = FALSE, condition = NUL
     if (n %% 2L == 1L) a[[n]] else 0
   }
 
+  # symbols at generic values, so that a factor such as (1 - b) does not vanish by the choice
+  .generic <- function(expr, syms, shift = 0) {
+    if (!length(syms)) return(expr)
+    replaceSymbols(syms, format(1.3 + shift + 0.37 * seq_along(syms), digits = 17), expr)
+  }
   .is_struct_zero <- function(expr) {
-    v <- tryCatch({
-      syms <- getSymbols(expr)
-      if (!length(syms)) eval(parse(text = expr), ss_env)
-      else eval(parse(text = replaceSymbols(syms, rep("1", length(syms)), expr)),
-                ss_env)
-    }, error = function(e) NA_real_)
-    isTRUE(v == 0)
+    syms <- getSymbols(expr)
+    v <- vapply(c(0, 1.1), function(shift) tryCatch(
+      as.numeric(eval(parse(text = .generic(expr, syms, shift)), ss_env))[1],
+      error = function(e) NA_real_), numeric(1))
+    isTRUE(all(v == 0))
   }
 
   # "Pure influx whose rate involves one state" implies that state is zero at
   # steady state only if the rate cannot vanish at a nonzero value. A
   # conditional rate can, so probe before concluding.
   .vanishes_only_at_zero <- function(expr, st) {
-    others <- setdiff(getSymbols(expr), st)
-    base <- if (length(others))
-              replaceSymbols(others, rep("1", length(others)), expr) else expr
+    base <- .generic(expr, setdiff(getSymbols(expr), st))
     vals <- vapply(c(1, 1e3, 1e6), function(v) {
       e <- replaceSymbols(st, format(v, scientific = FALSE), base)
       out <- tryCatch(eval(parse(text = e), ss_env), error = function(err) NA_real_)
@@ -601,18 +627,22 @@ Pexpl <- function(trafo, parameters = NULL, attachInput = FALSE, condition = NUL
                     c(rep(0,  nF), lb, ub)),
         error = function(e) NULL)
       if (is.null(res) || res$status != 0 || res$objval >= -eps) next
-      # Only species of the support reaching a leaking reaction along support
-      # reactions are 0: educts of the leaking reactions, then the educts of
-      # every reaction producing a species already found.
+      # Zero are the support species reaching a leaking reaction: educts of leaking reactions, then of reactions
+      # producing a species found; the last species of a moiety not yet at 0 holds the total and is not 0.
       w    <- res$solution
       sup  <- which(w > eps)
       leak <- which(drop(M %*% w) < -eps)
-      out  <- intersect(sup, which(colSums(M[leak, , drop = FALSE] < 0) > 0))
+      out  <- integer(0)
+      grow <- function(cand) {
+        for (j in setdiff(intersect(sup, cand), out))
+          if (!.last_holder(colnames(M)[j], colnames(M)[out])) out <<- c(out, j)
+      }
+      grow(which(colSums(M[leak, , drop = FALSE] < 0) > 0))
       repeat {
+        n0   <- length(out)
         feed <- which(rowSums(M[, out, drop = FALSE] > 0) > 0)
-        add  <- setdiff(intersect(sup, which(colSums(M[feed, , drop = FALSE] < 0) > 0)), out)
-        if (!length(add)) break
-        out <- c(out, add)
+        grow(which(colSums(M[feed, , drop = FALSE] < 0) > 0))
+        if (length(out) == n0) break
       }
       if (length(out)) return(sort(out))
     }
@@ -685,8 +715,8 @@ Pexpl <- function(trafo, parameters = NULL, attachInput = FALSE, condition = NUL
 #' Normalize steady-state inputs
 #'
 #' Coerces `trafo` to an `eqnvec`, zeroes and removes forcings, removes states
-#' that are structurally zero at steady state and promotes states with a zero
-#' right-hand side to parameters; the resting ones among them default to 0.
+#' that are structurally zero at steady state and converts states with a zero
+#' right-hand side to parameters; resting states among them default to 0.
 #'
 #' @param trafo An [eqnlist], [eqnvec] or named character vector.
 #' @param parameters Outer parameters (may be `NULL`).
@@ -755,7 +785,7 @@ Pexpl <- function(trafo, parameters = NULL, attachInput = FALSE, condition = NUL
 # Pimpl solver controls merged over their defaults. Unknown names are an error.
 .pimplPTC <- function(controlsPTC) {
   def <- list(reltol = 1e-10, abstol = 1e-14, flowTol = 1, maxit = NULL, dtInit = 1e-2,
-              positive = TRUE, stability = TRUE, stabilityTol = 0,
+              positive = TRUE, stability = TRUE, stabilityTol = 0, warmStart = TRUE,
               nStarts = 20L, startRange = c(-5, 5), startScale = NULL, seed = 1L)
   given <- as.list(controlsPTC)
   if (length(given) && (is.null(names(given)) || any(!nzchar(names(given)))))
@@ -787,29 +817,29 @@ Pexpl <- function(trafo, parameters = NULL, attachInput = FALSE, condition = NUL
 #'   language of [cppDE::expressions].
 #' @param parameters Outer parameter names. For an [eqnlist] the totals
 #'   \eqn{T} of the conserved quantities are added.
-#'   States named here are held at their value instead of solved for, and a
+#'   States named here are fixed at the given value and not solved for. A
 #'   state whose right-hand side is `"0"` becomes a parameter.
 #' @param forcings Forcing names, set to 0. Default `NULL`.
 #' @param condition `NULL` (default) for a transformation valid in every
 #'   condition, or the name of the condition it belongs to.
-#' @param keepRoot If `TRUE` (default), roots are kept and repeated calls with
-#'   the same values are answered from memory.
+#' @param keepRoot If `TRUE` (default), roots are stored, and repeated calls
+#'   with the same values return the stored root.
 #' @param flow If `TRUE`, \eqn{\dot{x} = f(x, p)}{dx/dt = f(x, p)} and a stable
 #'   steady state is returned. If `FALSE`, any regular root. Default `TRUE`
 #'   for an [eqnlist], else `FALSE`.
-#' @param compile Logical. `TRUE` compiles now, `FALSE` (default) leaves it
-#'   to [compile()].
+#' @param compile Logical. `TRUE` compiles immediately, `FALSE` (default)
+#'   defers compilation to [compile()].
 #' @param modelname Base name of the generated files, default `NULL`, which
 #'   is `"impl_parfn"`, followed by `_<condition>`.
 #' @param verbose Logical. Print the compiler output, default `FALSE`.
 #' @param derivMode The derivatives to build, one or more of `"forward"`
 #'   (default), `"reverse"`, `"forward-forward"` and `"forward-reverse"`, or
-#'   `"none"`, as in [odemodel()]. The reverse directions come from the
+#'   `"none"`, as in [odemodel()]. The reverse directions are computed from the
 #'   forward ones: `"reverse"` builds the Jacobian, `"forward-reverse"` the
-#'   second derivatives, as `"forward-forward"` does. A call that asks for a
-#'   derivative not built is an error.
-#' @param controlsPTC Named list of solver controls; an entry not given keeps
-#'   the default, an unknown entry is an error:
+#'   second derivatives, as `"forward-forward"` does. Requesting a derivative
+#'   that was not built is an error.
+#' @param controlsPTC Named list of solver controls; missing entries are set
+#'   to the default, unknown entries are an error:
 #'   \describe{
 #'     \item{`reltol`, `abstol`}{Convergence tolerances, default `1e-10`, `1e-14`.}
 #'     \item{`flowTol`}{Relative local error per pseudo-time step, default `1`.}
@@ -819,18 +849,18 @@ Pexpl <- function(trafo, parameters = NULL, attachInput = FALSE, condition = NUL
 #'       default `1e-2`.}
 #'     \item{`positive`}{Keep states positive, default `TRUE`.}
 #'     \item{`stability`}{Require a stable root if `flow = TRUE`, default
-#'       `TRUE`; where no start reaches one, the evaluation fails. With
-#'       `FALSE` an unstable root is returned, on which a
-#'       [constraintStability()] term rises.}
-#'     \item{`stabilityTol`}{With `stability`, a root counts as stable while
+#'       `TRUE`; if no start converges to one, the evaluation fails. With
+#'       `FALSE` an unstable root is returned, for which a
+#'       [constraintStability()] term increases further.}
+#'     \item{`stabilityTol`}{With `stability`, a root is classified as stable if
 #'       the real part of the leading eigenvalue on the manifold of the conserved
 #'       quantities is at most the larger of `1e-8` times the largest eigenvalue
 #'       modulus there, the precision of the eigenvalues, and `stabilityTol`, an
 #'       absolute value in the units of the rates; default `0`. A positive value
-#'       admits a resting state that departs from rest more slowly than a time
-#'       scale of interest, as near a Hopf bifurcation. [constraintStability()]
-#'       reaches the weight at `stabilityTol`.}
-#'     \item{`nStarts`}{Random starts after the deterministic ones, default
+#'       accepts a steady state whose instability is slow compared to the time
+#'       scale of interest, as near a Hopf bifurcation. The term of
+#'       [constraintStability()] equals the weight at `stabilityTol`.}
+#'     \item{`nStarts`}{Number of random starts after the deterministic ones, default
 #'       `20`.}
 #'     \item{`startRange`}{Range of a random start, drawn uniformly per
 #'       state on `startScale`, default `c(-5, 5)`.}
@@ -838,21 +868,28 @@ Pexpl <- function(trafo, parameters = NULL, attachInput = FALSE, condition = NUL
 #'       `positive` and `"linear"` otherwise.}
 #'     \item{`seed`}{Seed of the random starts, default `1`. The starts
 #'       depend on the seed and the values; the global RNG is not used.}
+#'     \item{`warmStart`}{Use the last root of the same condition and the same
+#'       start values as the first start, default `TRUE`.}
 #'   }
 #' @param outdir Directory for the generated files, default
 #'   `getOption("dMod2.outdir")`, else the working directory.
 #'
 #' @details Conserved quantities of an [eqnlist] enter as \eqn{C x = T}.
-#' States without influx are 0. A state whose reactions all vanish with them
-#' rests: it takes the value from `pars`, 0 where `pars` has none, and is not
-#' among the parameters. The root is solved from the states in `pars`,
-#' missing ones at 1, then from all states at 1, then from `nStarts` random
-#' starts; with `flow = TRUE` the stable root the flow leads to. If all fail, it
-#' is an error. A root depends on the parameters, the states in `pars` and the
-#' controls only, not on the calls before it. Identical values are solved once,
-#' also across conditions, and conditions are solved in parallel with the
-#' cores of the evaluation. `keepRoot` and `controlsPTC` can be changed with
-#' [controls()].
+#' States without influx are 0. A state whose reactions all vanish with them is
+#' a resting state: the value is taken from `pars`, or 0 if `pars` has none, and
+#' the state is not among the parameters.
+#'
+#' The starts are, in this order, the last root of the same condition and the
+#' same states in `pars` (`warmStart`), the states in `pars` with missing ones
+#' at 1, all states at 1, and `nStarts` random starts. With `flow = TRUE` the
+#' result is the stable root to which the flow converges. If all starts fail, an
+#' error is raised. Every start converges to `reltol` and `abstol`. The root
+#' therefore depends on previous calls only within these tolerances, provided
+#' that the starts reach only one root for the given parameters.
+#'
+#' Identical values are solved once, also across conditions, and conditions are
+#' solved in parallel with the cores of the evaluation. `keepRoot` and
+#' `controlsPTC` can be changed with [controls()].
 #'
 #' @return A [parfn], called as `p(pars, ...)`, see section Calling a dMod
 #'   function.
@@ -1014,7 +1051,8 @@ Pimpl <- function(trafo, parameters = NULL, forcings = NULL, condition = NULL,
     pv <- setNames(as.numeric(p[parms_all]), parms_all)
     if (anyNA(pv))
       stop("Pimpl: missing value(s) for ", paste(parms_all[is.na(pv)], collapse = ", "), call. = FALSE)
-    got <- pimpl_root(nativeState(), pv, as.numeric(p[dependent]), if (deriv2) 2L else if (deriv) 1L else 0L)
+    got <- pimpl_root(nativeState(), pv, as.numeric(p[dependent]), if (deriv2) 2L else if (deriv) 1L else 0L,
+                      if (length(condition)) as.character(condition[[1L]]) else "")
     for (w in got$warnings) warning(w, call. = FALSE)
     root <- setNames(got$x, dependent)
 
@@ -1055,6 +1093,7 @@ Pimpl <- function(trafo, parameters = NULL, forcings = NULL, condition = NULL,
   }
   attr(p2p, "stabilityTol") <- function() .pimplPTC(ctl$controlsPTC)$stabilityTol
   attr(p2p, "equations")   <- as.eqnvec(all_exprs)
+  attr(p2p, "implicit")    <- TRUE
   attr(p2p, "parameters")  <- parameters
   attr(p2p, "modelname")   <- modelname
   attr(p2p, "compileInfo") <- .collectCompileInfo(PEval$func, PEval$jac, PEval$hess,
@@ -1076,18 +1115,18 @@ Pimpl <- function(trafo, parameters = NULL, forcings = NULL, condition = NULL,
 
 #' Construct and Modify Parameter Transformations
 #'
-#' @description Build, change and branch the symbolic transformations that
-#' [P()] turns into a [parfn].
+#' @description Build, modify and branch the symbolic transformations from
+#' which [P()] builds a [parfn].
 #'
 #' - `define()` sets the entry named by the left-hand side of `expr` to the
 #'   right-hand side, adding it if missing.
 #' - `insert()` replaces the left-hand side by the right-hand side wherever it
 #'   occurs in the expressions.
-#' - `branch()` copies `trafo` once per condition and keeps `table` as
+#' - `branch()` copies `trafo` once per condition and stores `table` as
 #'   attribute `tree`.
 #'
 #' @param trafo Named character or [eqnvec], or a list of those named by
-#'   condition as `branch()` returns it. `NULL` starts a new one.
+#'   condition as returned by `branch()`. `NULL` creates a new transformation.
 #' @param expr `"lhs <- rhs"` string. The symbols in it are replaced by the
 #'   arguments in `...` of the same name; inside a name, `_` separates symbols,
 #'   so `"Delta_x"` with `x = "a"` becomes `"Delta_a"`. A `"lhs ~ rhs"` string
@@ -1100,15 +1139,15 @@ Pimpl <- function(trafo, parameters = NULL, forcings = NULL, condition = NULL,
 #'   substitution or a second effect formula for a symbol that has an effect
 #'   formula is an error: set the scale of a symbol before adding effects.
 #' @param table `data.frame` with one row per condition, row names the
-#'   conditions. Kept as attribute `tree`; the columns can be read in `...`
+#'   conditions. Stored as attribute `tree`; the columns are available in `...`
 #'   by name.
 #' @param conditions Condition names; default `rownames(table)`.
-#' @param apply One of `"nothing"` (default), `"insert"` and `"define"`: what
-#'   is done with every non-missing entry `table[condition, column]`, with
-#'   the column name as left-hand side and the entry as right-hand side.
+#' @param apply One of `"nothing"` (default), `"insert"` and `"define"`: the
+#'   operation applied to every non-missing entry `table[condition, column]`,
+#'   with the column name as left-hand side and the entry as right-hand side.
 #'   Columns named `condition` or `conditions` are skipped.
 #' @param conditionMatch Regular expression; only the conditions whose names
-#'   match are changed. Default `NULL`, all. Needs the tree of a
+#'   match are changed. Default `NULL`, all. Requires the tree of a
 #'   transformation built by `branch()`.
 #' @param ... Named vectors replacing the symbols of `expr` of the same name,
 #'   one substitution per element. They are evaluated per condition, with
@@ -1116,8 +1155,8 @@ Pimpl <- function(trafo, parameters = NULL, forcings = NULL, condition = NULL,
 #'   transformation of the condition) and `.currentSymbols` (the symbols of
 #'   that transformation) in
 #'   scope. An unnamed logical argument of `insert()` selects the conditions
-#'   where it is `TRUE`. Next to effect formulas they are more formulas and
-#'   placeholders, evaluated once in the calling environment.
+#'   where it is `TRUE`. In combination with effect formulas, the arguments are
+#'   further formulas and placeholders, evaluated once in the calling environment.
 #'
 #' @return Same shape as `trafo`, or a list named by condition for
 #'   `branch()`.

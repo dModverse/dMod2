@@ -20,7 +20,7 @@ arguments), \code{npar}, \code{value} (-2 log L), \code{AIC}, \code{BIC}, \code{
 }
 \description{
 Likelihood ratio tests of fits ordered by their number of
-parameters, each against the one before, with AIC and BIC.
+parameters, each against the preceding fit, with AIC and BIC.
 }
 \examples{
 \donttest{

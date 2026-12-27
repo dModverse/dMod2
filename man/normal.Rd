@@ -23,7 +23,7 @@ mode (spike-and-slab only).}
 \item{mean}{Mean of the slab, one finite number, not estimated.}
 
 \item{spike}{Value of the spike, one finite number or \code{-Inf}, not
-estimated. \code{-Inf} needs the random effect as a summand in the exponent
+estimated. \code{-Inf} requires the random effect to be a summand in the exponent
 of a numeric base greater than 1, as after \code{insert(trafo, "x <- exp(x)")}.}
 
 \item{concentration}{Concentration of the Ewens prior, positive; \code{NULL}

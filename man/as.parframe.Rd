@@ -23,11 +23,10 @@ is sorted. Default \code{"value"}.}
 \value{
 Object of class \link{parframe}. For a \code{parlist}, the meta-information
 columns are \code{index}, \code{value}, \code{converged} and \code{iterations}, plus the
-termination and evaluation counts and the wall time \code{elapsed} the fits
-report. Fits of \code{\link[=trust]{trust()}} with several \code{phases} add one column
+termination and evaluation counts and the wall time \code{elapsed} reported by
+the fits. Fits of \code{\link[=trust]{trust()}} with several \code{phases} add one column
 \verb{iterations.<phase>} per phase, the iterations summed over the runs of that
-phase. The
-attribute \code{"run"} of the parlist is kept.
+phase. The attribute \code{"run"} of the parlist is preserved.
 }
 \description{
 Coerce to a Parameter Frame

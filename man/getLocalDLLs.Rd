@@ -12,7 +12,7 @@ path lies in the working directory.
 }
 \description{
 Only the working directory is searched, not \code{getOption("dMod2.outdir")} or
-the directories the objects were generated in.
+the directories in which the objects were generated.
 }
 \examples{
 ## Names of the loaded shared objects below the working directory

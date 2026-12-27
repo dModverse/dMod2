@@ -10,8 +10,8 @@
 //     2l - 1; A(L, K) = sum_{|i| <= L} D^{i_1} (x) ... (x) D^{i_K} with the
 //     difference rules D^l = U^l - U^{l-1}, so the grids of successive levels
 //     are nested and A(L, K) is exact for polynomials of total degree 2(L-K)+1.
-//   - The R wrapper folds the z -> eta change of variable
-//     (eta = eta_hat + sqrt(2) * L^{-T} z, L = chol(H_i)) into log_weights.
+//   - The R wrapper includes the change of variable z -> eta
+//     (eta = eta_hat + sqrt(2) * L^{-T} z, L = chol(H_i)) in log_weights.
 
 #include <Rcpp.h>
 
@@ -80,8 +80,8 @@ static int gk_rule(int l) {
   return -1;
 }
 
-// Difference rule D^l = U^l - U^{l-1} of level l on the nodes z = x / sqrt(2) of U^l, weights
-// sqrt(pi) w; empty when both levels share their rule.
+// Difference rule D^l = U^l - U^{l-1} of level l on the nodes z = x / sqrt(2) of U^l, weights sqrt(pi) w;
+// empty if both levels use the same rule.
 static void gk_difference(int l, std::vector<double>& z, std::vector<double>& w) {
   z.clear(); w.clear();
   int r = gk_rule(l), rp = l > 1 ? gk_rule(l - 1) : -1;
@@ -161,4 +161,24 @@ List sparseGridGK(int K, int level) {
     weights[b] = kept[b]->second;
   }
   return List::create(_["nodes"] = nodes, _["weights"] = weights, _["K"] = K, _["level"] = level);
+}
+
+
+// The distinct rows of `x` over the columns `cols` (1-based): `first` the row index of each distinct row
+// in the order of first occurrence, `index` per row the number of the distinct row (both 1-based). Rows
+// are identical if all entries are equal.
+// [[Rcpp::export]]
+List unique_rows(NumericMatrix x, IntegerVector cols) {
+  const int n = x.nrow(), k = cols.size();
+  std::map<std::vector<double>, int> seen;
+  std::vector<int> first;
+  IntegerVector index(n);
+  std::vector<double> key(k);
+  for (int i = 0; i < n; ++i) {
+    for (int j = 0; j < k; ++j) key[j] = x(i, cols[j] - 1);
+    auto hit = seen.emplace(key, (int) first.size() + 1);
+    if (hit.second) first.push_back(i + 1);
+    index[i] = hit.first->second;
+  }
+  return List::create(_["first"] = IntegerVector(first.begin(), first.end()), _["index"] = index);
 }

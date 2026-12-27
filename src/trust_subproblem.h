@@ -1,33 +1,34 @@
 // Shared subproblem helpers for the trust-region optimizers in
 // trust_kernel.cpp and trustL1_kernel.cpp.
 //
-// `trust_sub` is a faithful port of the Moré-Sorensen subproblem solver in
-// the historical R `trust()` (R/trust.R). The algorithm parametrizes the
+// `trust_sub` implements the algorithm of the Moré-Sorensen subproblem solver in
+// the former R function `trust()` (R/trust.R). The algorithm parametrizes the
 // Lagrange multiplier as `beep = sigma + lam_min`, so the smallest shifted
 // eigenvalue `beta_j = vals_j - lam_min` is always non-negative and the
 // degenerate index set is `{j : beta_j <= eig_tol}`, eig_tol being the noise
-// floor of the eigen decomposition. `q` is zeroed on that set below the same
-// floor, so `C2 == 0` means "g orthogonal to the min-eigenspace" as decided in
-// double precision rather than as the LAPACK build happened to round it.
-// Branch selection then follows R's classical Moré-Sorensen formulation:
+// floor of the eigendecomposition. `q` is set to zero on that set below the same
+// floor, so `C2 == 0` means "g orthogonal to the min-eigenspace" within double
+// precision, independent of the rounding of the LAPACK build.
+// Branch selection follows the classical Moré-Sorensen formulation:
 //   Newton              all(vals > eig_tol) and ||H^{-1} g|| <= r
 //   easy (incl hard-easy)   C2 > 0  OR  C1 > r^2     (sigma found via root)
 //   hard-hard           C2 == 0 AND C1 <= r^2        (step lands on the
 //                                                     min-eigenspace boundary)
 // where C1 = sum_{j !in imin}(q_j / beta_j)^2, C2 = sum_{j in imin} q_j^2.
 //
-// BLAS: `q = vecs^T g` and the back-projection `p = +/- vecs * y` go through
-// dgemv. Eigen decomposition uses LAPACK dsyevr.
+// BLAS: `q = vecs^T g` and the back-projection `p = +/- vecs * y` use dgemv. The
+// eigendecomposition uses LAPACK dsyevr.
 //
-// The Coleman-Li (1994, 1996) layer below poses that same subproblem in a
-// scaled frame, so a box constraint acts as a change of metric rather than a
+// The Coleman-Li (1994, 1996) layer below formulates the same subproblem in a
+// scaled frame, so that a box constraint acts as a change of metric rather than a
 // projection and iterates stay strictly interior:
 //
 //     ghat = D g      Bhat = D H D + C      s = D shat
 //
 // with D = diag(|v|^{1/2}) and C = diag(|g| * jv) >= 0, so Bhat is positive
-// semi-definite whenever H is. Candidate steps are scored with `model_value`,
-// the model the subproblem itself minimizes, which keeps the predicted and the
+// semi-definite whenever H is. Candidate steps are scored with `model_value`, the
+// model minimized by the subproblem, so that the predicted and the achieved
+// reduction refer to the same step.
 // achieved reduction referring to one and the same step.
 
 #ifndef DMOD_TRUST_SUBPROBLEM_H
@@ -78,19 +79,24 @@ inline void eigen_sym_local(const double* A, int K, double* vals, double* vecs) 
   if (info != 0) throw std::runtime_error("dsyevr failed");
 }
 
-// 1/2 g' B^+ g over the eigenvalues of B above the noise floor of trust_sub (vecs column-major): the
-// decrease the full Newton step on the positive part of B predicts.
-inline double newton_decrease_eigen(int K, const double* g, const double* vals, const double* vecs) {
+// 1/2 g' B^+ g over the eigenvalues of B above the noise floor of trust_sub (vecs
+// column-major): the decrease predicted for the full Newton step on the positive
+// part of B. With `negative`, eigenvalues below minus the noise floor contribute
+// with their absolute value: a point with a gradient along negative curvature is
+// not stationary.
+inline double newton_decrease_eigen(int K, const double* g, const double* vals, const double* vecs,
+                                    bool negative = false) {
   double vmax = 0.0;
   for (int j = 0; j < K; ++j) vmax = std::max(vmax, std::fabs(vals[j]));
   const double cut = 8.0 * K * std::numeric_limits<double>::epsilon() * vmax;
   double d = 0.0;
   for (int j = 0; j < K; ++j) {
-    if (!(vals[j] > cut)) continue;
+    const double lam = negative ? std::fabs(vals[j]) : vals[j];
+    if (!(lam > cut)) continue;
     const double* q = vecs + (std::size_t) j * K;
     double t = 0.0;
     for (int i = 0; i < K; ++i) t += q[i] * g[i];
-    d += t * t / vals[j];
+    d += t * t / lam;
   }
   return 0.5 * d;
 }
@@ -116,9 +122,9 @@ inline void trust_sub(int K, const double* g,
   F77_CALL(dgemv)("T", &K, &K, &d_one, vecs, &K,
                   g, &i_one, &d_zero, q.data(), &i_one FCONE);
 
-  // Noise floor of the eigen decomposition: eigenvalues within it of each other
-  // are equal, and one inside it is a zero of unresolvable sign. Deciding on it
-  // keeps the branch selection independent of the LAPACK build.
+  // Noise floor of the eigendecomposition: eigenvalues that differ by less are
+  // treated as equal, and an eigenvalue below it as zero of undetermined sign.
+  // This makes the branch selection independent of the LAPACK build.
   double lam_absmax = 0.0;
   for (int j = 0; j < K; ++j)
     if (std::fabs(vals[j]) > lam_absmax) lam_absmax = std::fabs(vals[j]);
@@ -126,8 +132,8 @@ inline void trust_sub(int K, const double* g,
     8.0 * K * std::numeric_limits<double>::epsilon() * lam_absmax;
 
   // Newton if all eigenvalues exceed the noise floor and ||H^{-1} g|| <= r. A
-  // zero eigenvalue rounded just above zero must not pass, or q_j / vals_j turns
-  // roundoff into a full-size step along the null direction.
+  // zero eigenvalue rounded to a small positive value must be excluded, otherwise
+  // q_j / vals_j amplifies roundoff to a full-size step along the null direction.
   bool all_pos = true;
   for (int j = 0; j < K; ++j) {
     if (!(vals[j] > eig_tol)) { all_pos = false; break; }
@@ -155,8 +161,8 @@ inline void trust_sub(int K, const double* g,
   for (int j = 1; j < K; ++j) if (vals[j] < lam_min) lam_min = vals[j];
 
   // The min-eigenspace is a cluster, not one index: a repeated smallest
-  // eigenvalue comes back split by O(eps * ||H||), and dividing q_j by that
-  // split would turn roundoff into a large C1 term.
+  // eigenvalue is computed with a split of O(eps * ||H||), and a division of q_j
+  // by that split would amplify roundoff to a large C1 term.
   std::vector<double> beta(K);
   std::vector<unsigned char> imin(K);
   for (int j = 0; j < K; ++j) {
@@ -169,9 +175,10 @@ inline void trust_sub(int K, const double* g,
   double C3 = 0.0;
   for (int j = 0; j < K; ++j) C3 += q[j] * q[j];
 
-  // A gradient orthogonal to the min-eigenspace still projects onto it as
-  // O(eps * ||g||). Left in, that residue makes C2 > 0 and sends the hard case
-  // through the easy branch, chasing an arbitrary step along the null direction.
+  // The computed projection of a gradient orthogonal to the min-eigenspace is
+  // O(eps * ||g||). Without this threshold the residual yields C2 > 0 and assigns
+  // the hard case to the easy branch, with an arbitrary step along the null
+  // direction.
   const double q_tol =
     8.0 * K * std::numeric_limits<double>::epsilon() * std::sqrt(C3);
   for (int j = 0; j < K; ++j)
@@ -212,8 +219,8 @@ inline void trust_sub(int K, const double* g,
       return std::sqrt(1.0 / s) - 1.0 / r;
     };
 
-    // Bracket [beta_dn, beta_up] from R's trust(): conservative outer bounds
-    // derived from C2 and C3 = ||g||^2.
+    // Bracket [beta_dn, beta_up] as in the R function trust(): conservative outer
+    // bounds derived from C2 and C3 = ||g||^2.
     double beta_dn = std::sqrt(C2) / r;
     double beta_up = std::sqrt(C3) / r;
 
@@ -225,16 +232,16 @@ inline void trust_sub(int K, const double* g,
     } else if (f_dn >= 0.0) {
       root = beta_dn;
     } else {
-      // Bisection: fred is monotone increasing, so the bracket holds the root
-      // also when beta_dn and beta_up span many orders of magnitude.
+      // Bisection: fred is monotone increasing, so the bracket contains the root
+      // also if beta_dn and beta_up differ by many orders of magnitude.
       double a = beta_dn, b = beta_up;
       for (int it = 0; it < 100; ++it) {
         double mid = 0.5 * (a + b);
         if (!(mid > a && mid < b)) { a = mid; b = mid; break; }
         double fm = fred(mid);
         if (fm > 0.0) b = mid; else a = mid;
-        // Relative: the root can sit orders of magnitude below beta_up, and an
-        // absolute floor would stop the bisection far short of it.
+        // Relative: the root can be orders of magnitude below beta_up, and an
+        // absolute tolerance would terminate the bisection too early.
         if ((b - a) <= 1e-14 * std::fabs(b)) break;
       }
       root = 0.5 * (a + b);
@@ -256,8 +263,8 @@ inline void trust_sub(int K, const double* g,
   }
 
   // Hard-hard: gradient orthogonal to min-eigenspace AND the off-min
-  // pseudo-inverse step already fits inside the trust region. Take that
-  // step and extend along the min-eigenspace direction to the boundary.
+  // pseudo-inverse step is inside the trust region. This step is extended along
+  // the min-eigenspace direction to the boundary.
   *is_hard = true;
   *is_easy = false;
 
@@ -267,9 +274,9 @@ inline void trust_sub(int K, const double* g,
   F77_CALL(dgemv)("N", &K, &K, &d_mone, vecs, &K,
                   w.data(), &i_one, &d_zero, p_out, &i_one FCONE);
 
-  // Extending along the min-eigendirection only pays against negative
-  // curvature. For lam_min >= -eig_tol that direction holds no model information
-  // (q_jmin == 0 by C2 == 0), so the minimum-norm step is the answer.
+  // An extension along the min-eigendirection reduces the model only for negative
+  // curvature. For lam_min >= -eig_tol that direction contains no model
+  // information (q_jmin == 0 by C2 == 0), so the minimum-norm step is returned.
   double utry = 0.0;
   if (lam_min < -eig_tol) {
     double pn2 = 0.0;
@@ -291,16 +298,16 @@ inline void trust_sub(int K, const double* g,
     m_val += q[j] * y_j + 0.5 * vals[j] * y_j * y_j;
   }
   // Extension contribution: q_j == 0 on the min-eigenspace by construction, so
-  // only the curvature term survives.
+  // only the curvature term remains.
   m_val += 0.5 * lam_min * utry * utry;
   *predicted_red = -m_val;
 }
 
 // ---- Coleman-Li interior trust-region-reflective boundary layer -----------
 
-// |v_i|: distance to the bound the gradient pushes toward, 1 if unbounded; jv_i
-// = |d|v_i|/dtheta_i| is 1 exactly when that bound is finite, so C = diag(|g| *
-// jv) is positive semi-definite. Mirrors fides' get_affine_scaling.
+// `|v_i|`: distance to the bound in the direction of descent, 1 if unbounded;
+// jv_i = |d|v_i|/dtheta_i| is 1 exactly if that bound is finite, so C = diag(|g|
+// * jv) is positive semi-definite. Corresponds to fides' get_affine_scaling.
 inline void affine_scaling(int K, const double* theta, const double* g,
                            const double* lb, const double* ub,
                            double* absv, double* jv) {
@@ -316,7 +323,8 @@ inline void affine_scaling(int K, const double* theta, const double* g,
   }
 }
 
-// An operator type for the templates below; a pointer is a dense Bhat and takes the overloads.
+// An operator type for the templates below; a pointer is a dense Bhat and selects
+// the overloads.
 template <class Op>
 using if_op = typename std::enable_if<!std::is_pointer<Op>::value, int>::type;
 
@@ -348,9 +356,9 @@ inline double model_value(int K, const double* ghat, const double* Bhat, const d
   return model_value(K, ghat, DenseOp{K, Bhat}, shat);
 }
 
-// Largest alpha >= 0 with lb <= base + alpha * dir <= ub, +Inf if nothing
-// blocks. When `blocked` is non-null it is filled with the coordinates
-// attaining that alpha.
+// Largest alpha >= 0 with lb <= base + alpha * dir <= ub, +Inf without a blocking
+// bound. If `blocked` is non-null, it is filled with the coordinates attaining
+// that alpha.
 inline double max_feasible_fraction(int K, const double* base, const double* dir,
                                     const double* lb, const double* ub,
                                     unsigned char* blocked) {
@@ -409,9 +417,10 @@ inline double line_min(int K, const double* ghat, const Op& op,
   return (b < 0.0) ? tmax : 0.0;
 }
 
-// Best in-box step among the truncated trust-region step `shat`, the reflection of it
-// and the scaled steepest-descent step, scored by `model_value`; `sqrt_absv` is
-// diag(D). `theta_frac` in (0, 1] of the distance to a face keeps it interior.
+// Best in-box step among the truncated trust-region step `shat`, the reflection
+// of `shat` and the scaled steepest-descent step, scored by `model_value`;
+// `sqrt_absv` is diag(D). Steps are limited to the fraction `theta_frac` in (0,
+// 1] of the distance to a face, which keeps them interior.
 template <class Op, if_op<Op> = 0>
 inline void stepback(int K, const double* theta,
                      const double* lb, const double* ub,
@@ -445,10 +454,11 @@ inline void stepback(int K, const double* theta,
   *m_out = model_value(K, ghat, Bhat, shat_out);
   *label = (f < 1.0) ? "truncated" : "full";
 
-  // shat already minimizes m over the whole ball; no candidate can beat it.
+  // shat already minimizes m over the whole ball; no candidate has a smaller
+  // value.
   if (f >= 1.0) return;
 
-  // Single reflection: walk to the blocking face, flip the blocked components,
+  // Single reflection: step to the blocking face, reflect the blocked components,
   // then minimize along the reflected direction within box and trust region.
   if (std::isfinite(alpha)) {
     for (int i = 0; i < K; ++i) {
@@ -469,7 +479,7 @@ inline void stepback(int K, const double* theta,
     }
   }
 
-  // Cauchy point: the global-convergence guarantee when both steps above block
+  // Cauchy point: guarantees global convergence if both steps above are blocked
   // early.
   for (int i = 0; i < K; ++i) { cand_shat[i] = 0.0; dir[i] = -ghat[i]; }
   to_par(dir.data(), dir_par.data());

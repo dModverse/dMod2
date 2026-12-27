@@ -10,8 +10,11 @@ A character vector of hex color codes.
 dMod2_colors
 }
 \description{
-The ten qualitative house colors. They are not colorblind-safe, see
+The ten qualitative dMod2 colors. They are not colorblind-safe, see
 \code{\link[=dMod2_palettes]{dMod2_palettes()}} for alternatives.
+}
+\examples{
+barplot(rep(1, length(dMod2_colors)), col = dMod2_colors, border = NA, axes = FALSE)
 }
 \seealso{
 \link{dMod2_colors_cb}, \code{\link[=dMod2_palette]{dMod2_palette()}}

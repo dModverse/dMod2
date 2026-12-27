@@ -112,10 +112,9 @@
 .spikePriorNorm <- function(pr, on)
   sum(log(pr$tau[.intersect(on, names(pr$tau))]^2)) + if (length(pr$normal)) pr$logdetO else 0
 
-## The Laplace integral of group `g` over the etas `on` (the normal etas and the slab etas of the subset,
-## the other slab etas at the spike): -2 log Z with the normalizer of the prior, the mode and the
-## covariance 2 H^-1; NULL where the inner search fails. With `laplace = FALSE` the value of data plus prior
-## at the mode and the mode alone.
+## Laplace integral of group `g` over the etas `on` (normal and subset slab etas, the others at the spike):
+## -2 log Z with the prior normalizer, the mode and the covariance 2 H^-1; NULL where the inner search fails.
+## With `laplace = FALSE` the value of data plus prior at the mode and the mode alone.
 .spikeSubset <- function(design, objs, g, theta, fixed, etas, on, pr, start, laplace = TRUE) {
   conds <- design$conditions[[g]]
   off <- .setdiff(etas, on)
@@ -183,35 +182,73 @@
 }
 
 ## The subsets `rs` (from .spikeSubset()) of group `g` on adaptive sparse grids (.adaptiveGrids()), a subset of
-## relative weight `w` to the tolerance tol / w, from the index sets `starts`: -2 log Z, nodes, signed posterior
+## relative weight `w` to the tolerance tol / w, from the index sets `starts`, each grid moved from the mode to
+## the posterior moments as in the rebuild of .quadratureObjective(): -2 log Z, nodes, signed posterior
 ## weights, index set, level and whether `tol` was met.
 .spikeQuadrature <- function(design, g, theta, fixed, etas, rs, pr, alpha, w, starts, qc = list()) {
-  tol <- qc$tol
+  n <- length(rs)
   K <- vapply(rs, function(r) length(r$on), 0L)
   fx <- lapply(rs, function(r) c(theta, fixed, alpha[.setdiff(etas, r$on)]))
   names0 <- unique(c(names(theta), names(fixed), etas))
-  Rs <- lapply(rs, function(r) chol(r$prec))
-  etaOf <- function(i, z) {
-    eta <- t(sqrt(2) * backsolve(Rs[[i]], t(z))) + matrix(rs[[i]]$mode, nrow(z), K[i], byrow = TRUE)
-    `colnames<-`(eta, rs[[i]]$on)
+  tol <- qc$tol / pmax(w / sum(w), 1e-6)
+  maxLevel <- rep_len(qc$maxLevel %||% (K + 8L), n)
+  maxRecenter <- qc$maxRecenter %||% 5L
+  centers <- lapply(rs, `[[`, "mode")
+  precisions <- lapply(rs, `[[`, "prec")
+  grids <- vector("list", n)
+  open <- seq_len(n)
+  for (round in 0:maxRecenter) {
+    Rs <- lapply(precisions[open], chol)
+    etaOf <- function(j, z) {
+      eta <- t(sqrt(2) * backsolve(Rs[[j]], t(z))) + matrix(centers[[open[j]]], nrow(z), K[open[j]], byrow = TRUE)
+      `colnames<-`(eta, rs[[open[j]]]$on)
+    }
+    logf <- function(which, z) {
+      etaList <- Map(etaOf, which, z)
+      full <- unlist(Map(function(i, eta) lapply(seq_len(nrow(eta)), function(b) c(fx[[i]], eta[b, ])[names0]),
+                         open[which], etaList), recursive = FALSE)
+      data <- .spikeNodes(design, g, full)$value
+      owner <- rep(seq_along(which), vapply(etaList, nrow, 0L))
+      Map(function(k, eta) {
+        prior <- vapply(seq_len(nrow(eta)), function(b) .spikePriorTerm(pr, eta[b, ])$value, 0)
+        -(data[owner == k] + prior) / 2
+      }, seq_along(which), etaList)
+    }
+    grids[open] <- .adaptiveGrids(K[open], K[open] + 1L, starts[open], logf, tol[open], qc$maxNodes %||% 1000L,
+                                  maxLevel[open])
+    nds <- lapply(open, function(i) .gridNodes(grids[[i]], centers[[i]], precisions[[i]]))
+    # a moved grid without a positive sum, or with a level error above the tolerance and above the
+    # error before the move, gives way to the grid before the move
+    if (round > 0L) {
+      lost <- vapply(seq_along(open), function(j)
+        is.null(.nodeSum(nds[[j]]$logW + nds[[j]]$logValues, nds[[j]]$signs, nds[[j]]$eta, rs[[open[j]]]$on)) ||
+          grids[[open[j]]]$error > max(previous[[j]]$grid$error, tol[open[j]]), TRUE)
+      for (j in which(lost)) {
+        i <- open[j]
+        grids[[i]] <- previous[[j]]$grid
+        centers[[i]] <- previous[[j]]$center
+        precisions[[i]] <- previous[[j]]$precision
+      }
+      open <- open[!lost]
+      nds <- nds[!lost]
+      if (!length(open)) break
+    }
+    if (round == maxRecenter) break
+    refs <- lapply(seq_along(open), function(j)
+      .momentReference(nds[[j]], centers[[open[j]]], precisions[[open[j]]], rs[[open[j]]]$on))
+    moved <- !vapply(refs, is.null, TRUE)
+    previous <- lapply(open[moved], function(i) list(grid = grids[[i]], center = centers[[i]],
+                                                     precision = precisions[[i]]))
+    for (j in which(moved)) {
+      centers[[open[j]]] <- refs[[j]]$center
+      precisions[[open[j]]] <- refs[[j]]$precision
+    }
+    open <- open[moved]
+    if (!length(open)) break
   }
-  logf <- function(which, z) {
-    etaList <- Map(etaOf, which, z)
-    full <- unlist(Map(function(i, eta) lapply(seq_len(nrow(eta)), function(b) c(fx[[i]], eta[b, ])[names0]),
-                       which, etaList), recursive = FALSE)
-    data <- .spikeNodes(design, g, full)$value
-    owner <- rep(seq_along(which), vapply(etaList, nrow, 0L))
-    Map(function(k, eta) {
-      prior <- vapply(seq_len(nrow(eta)), function(b) .spikePriorTerm(pr, eta[b, ])$value, 0)
-      -(data[owner == k] + prior) / 2
-    }, seq_along(which), etaList)
-  }
-  wn <- w / sum(w)
-  grids <- .adaptiveGrids(K, K + 1L, starts, logf, tol / pmax(wn, 1e-6), qc$maxNodes %||% 1000L,
-                          qc$maxLevel %||% (K + 8L))
-  Map(function(r, gr) {
-    nd <- .gridNodes(gr, r$mode, r$prec)
-    lt <- nd$logW + gr$logValues[match(nd$key, gr$key)]
+  Map(function(r, gr, center, precision) {
+    nd <- .gridNodes(gr, center, precision)
+    lt <- nd$logW + nd$logValues
     top <- max(lt)
     sw <- nd$signs * exp(lt - top)
     if (!all(is.finite(sw)) || sum(sw) <= 0) return(r)
@@ -220,11 +257,13 @@
     r$logW <- nd$logW
     r$signs <- nd$signs
     r$omega <- sw / sum(sw)
+    r$mean <- setNames(drop(r$omega %*% nd$eta), r$on)
+    r$cov <- `dimnames<-`(crossprod(nd$eta, r$omega * nd$eta) - tcrossprod(r$mean), list(r$on, r$on))
     r$indices <- gr$indices
     r$level <- gr$level
     r$quadConverged <- !gr$capped
     r
-  }, rs, grids)
+  }, rs, grids, centers, precisions)
 }
 
 ## All subsets of `n` items as logical rows.
@@ -233,12 +272,9 @@
   as.matrix(expand.grid(rep(list(c(FALSE, TRUE)), n))) > 0
 }
 
-## The E-step of every group by the approximation `approx`: per subset of the slab etas that reach the group
-## data the weight, mode and covariance; -2 log I per group; the probability of the slab per eta; `ref`, the
-## candidates of inclusion above 1/2. "exact" sums exactly over the subsets of the groups within `termBudget`
-## subsets, the smallest first, and takes EC for the others; "burnin" takes the one subset `ref` at the joint
-## mode, without integral. EC and mean field take the subset of inclusion above 1/2 as their one part, and
-## expand around `ref` of the step before.
+## E-step of every group by `approx`: weight, mode and covariance per subset of the slab etas reaching data,
+## -2 log I, slab probability per eta, `ref` (inclusion above 1/2). "exact" sums groups within `termBudget`
+## subsets and takes EC for the rest; "burnin" takes `ref` at the joint mode; EC and mean field expand at `ref`.
 .spikeEStep <- function(design, objs, lay, theta, fixed, hyp, warm, bases, termBudget, control = list(),
                         quadrature = NULL, gridWarm = list(), omega = NULL, approx = "exact", ref = list()) {
   E <- design$etaNames
@@ -374,10 +410,9 @@
 
 .countsOf <- function(key) as.integer(strsplit(key, ",", fixed = TRUE)[[1]])
 
-## The exact sum over the subsets of the groups `exact` in `est` (from .spikeEStep()) with `prob` under a beta
-## prior integrated out: per beta block the weight B(a + n, b + K - n) / B(a, b) of the count n of slab etas over
-## all groups, K the etas of the block that reach data. The groups of a block are summed jointly by convolving
-## their sums by count; -2 log I of the joint sum is shared equally by the groups.
+## Exact subset sum of the groups `exact` in `est` with `prob` integrated out under a beta prior: weight
+## B(a + n, b + K - n) / B(a, b) per count n of slab etas, K the block etas reaching data, groups convolved by
+## count; -2 log I of the joint sum is shared equally by the groups.
 .spikeBetaSum <- function(est, lay, exact) {
   blocks <- unique(lay$block[!is.na(lay$betaA)])
   a <- lay$betaA[match(blocks, lay$block)]
@@ -410,11 +445,9 @@
   est
 }
 
-## Mean field over the inclusion of the candidates `cand` of group `g`: log Z of a subset linear in the
-## indicators around the reference subset `ref`, from the Laplace integrals of the reference and of every
-## subset that differs from it in one candidate, so that the sum over subsets factorizes per candidate. The
-## reference moves to the candidates of inclusion above 1/2 until it stays; a subset whose inner search fails
-## has weight 0 and is counted in `failed`.
+## Mean field over the candidates `cand` of group `g`: log Z linear in the indicators around `ref`, from
+## `ref` and the subsets one candidate away, so the sum factorizes per candidate; `ref` moves to inclusion
+## above 1/2 until it stays. A subset whose inner search fails has weight 0 and counts in `failed`.
 .spikeMeanField <- function(design, objs, g, theta, fixed, etas, cand, nrm, pr, prob, ref, startOf) {
   seen <- new.env()
   # the key of the empty subset is "s", not "", which an environment refuses
@@ -473,11 +506,9 @@
        perCandidate = list(inclusion = setNames(inclusion, cand), dev2 = dev2, normalMoment = normalMoment))
 }
 
-## Mean field or EC over the groups `groups` of `est` with `prob` under a beta prior integrated out. Both factorize
-## over the candidates: per group `factor` holds `base`, log I without the candidates, plus per candidate the log
-## masses `w0` of the spike and `w1` of the slab and `logZ` of their mixture under the prior, so that log I is
-## base + sum(logZ). The candidates under a beta prior take the weight of .spikeBetaSum() by convolving one
-## count table per candidate in place of their mixtures; -2 log I is shared equally by the groups.
+## Factorized mean field or EC of `groups` in `est`, `prob` integrated out under a beta prior: `factor` holds
+## `base` and per candidate `w0`, `w1`, `logZ` (log I = base + sum(logZ)); the candidates take the weight of
+## .spikeBetaSum() by convolving count tables; -2 log I is shared equally by the groups.
 .spikeBetaFactorized <- function(est, lay, groups) {
   blocks <- unique(lay$block[!is.na(lay$betaA)])
   a <- lay$betaA[match(blocks, lay$block)]
@@ -526,15 +557,15 @@
   ifelse(is.finite(top), top + log(exp(x - top) + exp(y - top)), top)
 }
 
-## E[eta eta'] of the normal etas of every group under the Laplace posteriors of the subsets with their
-## weights; EC and mean-field groups from their per-candidate moments.
+## E[eta eta'] of the normal etas of every group under the posteriors of the subsets, Laplace or by
+## quadrature, with the subset weights; EC and mean-field groups from their per-candidate moments.
 .spikeNormalMoments <- function(est) {
   lapply(est, function(e) {
     q <- e$normal
     if (!is.null(e$perCandidate)) return(e$perCandidate$normalMoment)
     Reduce(`+`, lapply(e$parts, function(p) {
       j <- match(q, p$on)
-      p$weight * (tcrossprod(p$mode[q]) + p$cov[j, j, drop = FALSE])
+      p$weight * (tcrossprod((p$mean %||% p$mode)[q]) + p$cov[j, j, drop = FALSE])
     }))
   })
 }
@@ -560,10 +591,8 @@
   c(a = lay$betaA[rows][1] + n, b = lay$betaB[rows][1] + K - n)
 }
 
-## The M-step of the hyperparameters: prob as the mean inclusion, under a beta prior the predictive
-## probability of the slab (a + n_-k) / (a + b + K - 1) that EC and the burn-in take, tau^2 as the mean of
-## (eta - mean)^2 under the slab, under a scale prior the posterior mode of .spikeTauMode(), per block;
-## `tauPriors` by block; fixed values stay.
+## M-step per block: prob as mean inclusion (beta prior: predictive (a + n_-k) / (a + b + K - 1)), tau^2 as
+## mean of (eta - mean)^2 under the slab (scale prior from `tauPriors`: mode of .spikeTauMode()); fixed values stay.
 .spikeHyperStep <- function(lay, est, hyp, hypers, tauPriors = list()) {
   stems <- lay$stem
   for (b in unique(lay$block)) {
@@ -589,7 +618,7 @@
         on <- .intersect(p$on, own)
         if (!length(on)) next
         j <- match(on, p$on)
-        num <- num + p$weight * sum((p$mode[on] - e$mu[on])^2 + diag(p$cov)[j])
+        num <- num + p$weight * sum(((p$mean %||% p$mode)[on] - e$mu[on])^2 + diag(p$cov)[j])
         den <- den + p$weight * length(on)
       }
       # an eta off the group data keeps the slab of the prior

@@ -1,7 +1,8 @@
-// The projection of positive states onto the conservation laws C x = T of a steady state (Pimpl):
-// x exp(C' lambda), which minimizes the relative entropy to x, with lambda by Newton and a halving
-// line search on the squared residual. It ends where the residual is within the rounding of the
-// sums, or where no step lowers it; a singular Newton matrix ends it as in solve() of R.
+// The projection of positive states onto the conservation laws C x = T of a steady state (Pimpl): x exp(C'
+// lambda), which minimizes the relative entropy to x, with lambda determined by Newton iterations and a
+// halving line search on the squared residual. The iteration terminates if the residual is within the
+// rounding error of the sums, if no step decreases it, or if the Newton matrix is singular as defined by
+// solve() of R.
 
 #define USE_FC_LEN_T
 #include <Rcpp.h>

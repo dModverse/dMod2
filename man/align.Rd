@@ -33,23 +33,23 @@ scale. Default 0.5.}
 Dirichlet-process terms the outer iterations of \code{\link[=em]{em()}}. Default 1000.}
 
 \item{init}{Optional named start of some parameters; the intercepts of the
-biological symbols start where the symbol is the median reading, the other
-intercepts where their symbol is 1, the other parameters at 0. The
-coefficients of the first scaling symbol then start where the predictor
-of that symbol
-is, per experiment, the median of the predictors at which the prediction
-meets the relative readings.}
+biological symbols start at the value for which the symbol equals the median
+reading, the other intercepts at the value for which their symbol equals 1,
+the other parameters at 0. The start values of the coefficients of the first
+scaling symbol are then chosen such that the predictor of that symbol is, per
+experiment, the median of the predictors at which the prediction equals the
+relative readings.}
 
 \item{reml}{\code{TRUE} (default): the error parameters, and the hyperparameters
 of normal random terms, by restricted likelihood, the parameters of the
 symbols of the prediction (\code{model} and \code{absolute} of the
 \code{\link[=alignmentModel]{alignmentModel()}}) integrated out under a flat prior (Lindstrom and
 Bates 1990), in at most 20 rounds from the best maximum likelihood fit
-until the error parameters and hyperparameters move by less than 1e-4.
-Without random terms or with normal ones and \code{method = "focei"}; else
-maximum likelihood. Where the information of the values and scales is
-singular, at the maximum likelihood fit or at a round, the restricted
-likelihood is not defined, and the fit is by maximum likelihood with a
+until the error parameters and hyperparameters change by less than 1e-4. This
+applies without random terms or with normal ones and \code{method = "focei"};
+otherwise maximum likelihood is used. Where the information of the values and
+scales is singular, at the maximum likelihood fit or at a round, the
+restricted likelihood is not defined, and maximum likelihood is used, with a
 warning. \code{FALSE}: maximum likelihood.}
 }
 \value{
@@ -72,26 +72,26 @@ of a fit with random terms is not positive definite: then the
 Gauss-Newton Schur complement of the expected information over the random effects;
 \code{"none"} where that fails too, without standard errors),
 \code{fit}, \code{objfn}, \code{omega}, \code{random} and \code{randomEffects} with random terms,
-and the \code{model}. \code{scaled} also has \code{scaled}, the value of the biological symbol at which the prediction meets
-the reading with the other symbols at the fit (\code{NaN} where none does), and
-\code{scaledSigma}, the error model over the slope of the prediction there;
-\code{aligned} has \code{lloq}, the smallest such value of the censored readings of
-a combination.
+and the \code{model}. \code{scaled} also has \code{scaled}, the value of the biological
+symbol at which the prediction equals the reading with the other symbols at
+the fit (\code{NaN} where none does), and \code{scaledSigma}, the error model over the
+slope of the prediction there; \code{aligned} has \code{lloq}, the smallest such value
+of the censored readings of a combination.
 }
 \description{
 Estimates the parameters of an \code{\link[=alignmentModel]{alignmentModel()}} by maximum
-likelihood, the marginal one with random terms (\code{\link[=em]{em()}}), with the
-normalization of the values per block of experiments (see
-\code{\link[=alignmentModel]{alignmentModel()}}) in the objective; the error parameters and the
-hyperparameters of normal random terms by default by restricted
+likelihood, with random terms by maximum marginal likelihood (\code{\link[=em]{em()}}). The
+objective includes the normalization of the values per block of experiments
+(see \code{\link[=alignmentModel]{alignmentModel()}}). By default, the error parameters and the
+hyperparameters of normal random terms are estimated by restricted
 likelihood. The Hessian is sparse over the experiments, with the
 normalization as a low-rank part (see \code{\link[=objlist]{objlist()}}); \code{\link[=trust]{trust()}} and \code{\link[=em]{em()}}
-take the sparse path as \code{sparse = "auto"} decides.
+select the sparse path according to \code{sparse = "auto"}.
 }
 \details{
 The objective of an alignment is exact to rounding, so the fits stop
 at changes of the objective, predicted decreases and gradients below
-\code{sqrt(.Machine$double.eps)}, the inner fits of the random effects too.
+\code{sqrt(.Machine$double.eps)}, as do the inner fits of the random effects.
 }
 \examples{
 ## Five time points on six gels, each gel with a separate scale and an additive background

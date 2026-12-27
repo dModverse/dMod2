@@ -13,27 +13,27 @@ slurmTemplate(
 }
 \arguments{
 \item{login}{The login node, as in \code{\link[=slurmCluster]{slurmCluster()}}. \code{NULL} (default) lists
-the templates set up.}
+the existing templates.}
 
-\item{from}{The template to start from: the name of one dMod2 ships, such
-as \code{"helix"}, or the path of a job script. Defaults to the shipped
+\item{from}{The initial template: the name of a template included in dMod2,
+such as \code{"helix"}, or the path of a job script. Defaults to the included
 template named \code{login}.}
 
 \item{edit}{Logical, opens the template in the editor. Default
 \code{interactive()}.}
 
-\item{overwrite}{Logical. \code{TRUE} replaces a template set up before; with
-\code{FALSE} (default) it is kept.}
+\item{overwrite}{Logical. \code{TRUE} replaces an existing template; with \code{FALSE}
+(default) it is preserved.}
 }
 \value{
 The path of the template, invisibly. Without \code{login} the paths of
-the templates set up, named by login node.
+the existing templates, named by login node.
 }
 \description{
 Sets up the job script template of a SLURM cluster, once per login node.
-The templates are kept in \code{tools::R_user_dir("dMod2", "config")} and stay
-across sessions; \code{\link[=distributedComputing]{distributedComputing()}} on a \code{\link[=slurmCluster]{slurmCluster()}} takes the one
-named like the login node of the cluster.
+The templates are stored in \code{tools::R_user_dir("dMod2", "config")} and persist
+across sessions; \code{\link[=distributedComputing]{distributedComputing()}} on a \code{\link[=slurmCluster]{slurmCluster()}} uses the
+template named like the login node of the cluster.
 }
 \details{
 A template is a job script with the placeholders \code{{{ jobname }}},
@@ -41,9 +41,9 @@ A template is a job script with the placeholders \code{{{ jobname }}},
 \code{{{ walltime }}} and one line \code{{{ run }}}, which runs the tasks of the array
 task \code{SLURM_ARRAY_TASK_ID}. The lines before \code{{{ run }}} that are not
 comments set up the environment, for example with \verb{module load}; the build on
-the login node runs in it as well. A job script of the cluster becomes a
-template by these placeholders. dMod2 ships one for the bwForCluster Helix,
-\code{"helix"}.
+the login node uses the same environment. A job script of the cluster is
+converted to a template by inserting these placeholders. A template for the
+bwForCluster Helix, \code{"helix"}, is included in dMod2.
 }
 \examples{
 \dontrun{

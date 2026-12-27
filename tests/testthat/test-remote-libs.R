@@ -1,8 +1,6 @@
-# ssh, sbatch, squeue and scancel stand-ins on PATH for which every host is the
-# directory `remote`, also as the home directory, so a job runs on the local machine as it would
-# on another. sbatch starts every array task at once and keeps the options in
-# sbatch.args; squeue lists the array tasks still running, scancel takes the job ID
-# and stops them. Jobs register in a temporary data directory.
+# Stand-ins for ssh, sbatch, squeue and scancel on PATH: every host is the directory `remote`, also as home;
+# sbatch starts all array tasks at once and keeps the options in sbatch.args, squeue lists running tasks,
+# scancel stops them. Jobs register in a temporary data directory.
 local_fake_hosts <- function(env = parent.frame()) {
   root <- normalizePath(withr::local_tempdir(.local_envir = env), "/")
   bin <- file.path(root, "bin"); remote <- file.path(root, "remote")

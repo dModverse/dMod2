@@ -4,7 +4,7 @@
 \alias{localNode}
 \alias{sshNodes}
 \alias{slurmCluster}
-\title{Where distributedComputing() Runs Tasks}
+\title{Compute Resources for distributedComputing()}
 \usage{
 localNode(cores = NULL)
 
@@ -24,10 +24,10 @@ slurmCluster(
 )
 }
 \arguments{
-\item{cores}{The cores of every task. For \code{sshNodes()} one number for all
+\item{cores}{The number of cores per task. For \code{sshNodes()} one number for all
 nodes or a vector named by node. \code{NULL} (default) uses the free cores of
-each node, see \code{\link[=detectFreeCores]{detectFreeCores()}}; a node gets at most the free cores it has. For
-\code{slurmCluster()} the cores of each array task.}
+each node, see \code{\link[=detectFreeCores]{detectFreeCores()}}; at most the free cores of a node are
+used. For \code{slurmCluster()} the cores of each array task.}
 
 \item{nodes}{Character, the nodes, each once: \code{ssh} destinations such as
 \code{"host"} or \code{"user@host"} with key authentication, or \code{"localhost"} for the
@@ -40,15 +40,15 @@ local machine. Defaults to the names of \code{cores}.}
 
 \item{walltime}{The maximum runtime of an array task, \code{"HH:MM:SS"}, filled
 into the job script. Default \code{NULL}, none: a directive or comment line of
-the template with a field that has no value is left out.}
+the template with a field that has no value is omitted.}
 
 \item{memPerCore}{Memory per core in GB, filled into the job script. Default 2.}
 
 \item{partition, account}{Character, the partition and the account of the
 job. Default \code{NULL}, those of the job script.}
 
-\item{maxRunning}{The most array tasks running at once. Default \code{NULL}, no
-limit.}
+\item{maxRunning}{The maximum number of array tasks running simultaneously.
+Default \code{NULL}, no limit.}
 
 \item{sbatch}{Character vector of further options of \code{sbatch}, such as
 \code{"--constraint=ib"}.}
@@ -62,17 +62,17 @@ An object of class \code{dMod2Nodes} or \code{dMod2Slurm}.
 \description{
 \code{localNode()} is the local machine, \code{sshNodes()} are machines reached by
 \code{ssh} and \code{slurmCluster()} is a SLURM cluster reached through a login
-node. \code{\link[=distributedComputing]{distributedComputing()}} takes one of them as \code{on}.
+node. The object is passed to \code{\link[=distributedComputing]{distributedComputing()}} as \code{on}.
 }
 \details{
 The tasks of a job run on workers: a node is one worker, and a SLURM job has
-\code{array} workers, the array tasks of the job. The tasks are dealt to the workers in turn,
-and a worker runs the tasks dealt to it one after the other, each with \code{cores} cores.
-Without SLURM the processes run detached and survive the R session. With
-SLURM the array job is submitted on the login node through the job script
-template \code{\link[=slurmTemplate]{slurmTemplate()}} set up for it; \code{partition}, \code{account},
-\code{maxRunning} and \code{sbatch} are options of \code{sbatch}, which take precedence over
-the \verb{#SBATCH} lines of the template.
+\code{array} workers, the array tasks of the job. The tasks are assigned to the
+workers in turn, and each worker runs the assigned tasks sequentially, each with
+\code{cores} cores. Without SLURM the processes run detached and continue after the
+end of the R session. With SLURM the array job is submitted on the login node
+with the job script template set up for that node by \code{\link[=slurmTemplate]{slurmTemplate()}};
+\code{partition}, \code{account}, \code{maxRunning} and \code{sbatch} are options of \code{sbatch}, which
+take precedence over the \verb{#SBATCH} lines of the template.
 }
 \examples{
 localNode(cores = 4)

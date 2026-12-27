@@ -27,8 +27,8 @@ alignmentModel(
 named in the formulas and expressions. An optional column \code{lloq} holds the
 lower limit of quantification of each reading (\code{NA} for none); a reading
 with a limit and \code{value <= lloq} or \code{value} \code{NA} is censored (M3). A
-reading without a limit whose value is not finite is dropped with a
-warning. An optional logical column \code{absolute} marks the absolute readings.}
+reading without a limit whose value is not finite is removed with a warning.
+An optional logical column \code{absolute} marks the absolute readings.}
 
 \item{model}{Expression of the prediction of a relative reading in the
 symbols of the formulas and data columns (covariates), e.g.
@@ -41,30 +41,29 @@ the prediction of the reading, e.g. \code{"sqrt(sigmaA^2 + (sigmaR * prediction)
 \item{biological, scaling, error}{Formulas, or lists of formulas, with one or
 more symbols on the left, \code{sj + bj ~ gel}, and their predictor on the
 right; all three are required, \code{error = NULL} for an error model without
-symbols, a known standard deviation. \code{biological} names the values that
-are reported. Random terms group by a column or a combination of
-columns, \code{(1 | gel:lane)}; terms of several groupings, nested or crossed,
-are normal and integrated per connected component, see \code{\link[=em]{em()}}.}
+symbols, a known standard deviation. \code{biological} defines the reported
+values. Random terms group by a column or a combination of columns,
+\code{(1 | gel:lane)}; terms of several groupings, nested or crossed, are normal
+and integrated per connected component, see \code{\link[=em]{em()}}.}
 
 \item{absolute}{Expression of the prediction of an absolute reading in the
-biological symbols, on the scale their \code{trafo} gives them, and data
-columns, e.g. \code{"yi + log2(1000)"} for readings in pM of values in nM.
-\code{NULL} (default) is the first biological symbol. A scaling symbol in it
-is an error.}
+biological symbols, on the scale defined by their \code{trafo}, and data columns,
+e.g. \code{"yi + log2(1000)"} for readings in pM of values in nM. \code{NULL} (default)
+is the first biological symbol. A scaling symbol in it is an error.}
 
 \item{trafo}{Character vector of \code{"symbol <- expression"}, the scale of a
-symbol in the predictor of that symbol, e.g. \code{c("yi <- 10^yi", "sj <- 10^sj")}. Symbols
-not named are their predictor.}
+symbol in the predictor of that symbol, e.g.
+\code{c("yi <- 10^yi", "sj <- 10^sj")}. Symbols not named are equal to their
+predictor.}
 
-\item{technical}{Names of the columns of \code{data} that tell technical
-replicates apart, such as the lanes of one sample on a gel. Readings that
-agree in all other columns but \code{value} and \code{lloq} are one sample and are
-replaced by their mean before the alignment. The mean is geometric,
-taken on the log scale, for an error model in \code{prediction} (relative
-errors), and arithmetic otherwise, as for readings already on a log
-scale. A sample with censored readings
-is censored at the mean of the sample readings with the limits in place of the
-censored ones. \code{NULL} (default): every reading is a sample.}
+\item{technical}{Names of the columns of \code{data} that distinguish technical
+replicates, such as the lanes of one sample on a gel. Readings that agree in
+all other columns but \code{value} and \code{lloq} are one sample and are replaced by
+their mean before the alignment. The mean is geometric, taken on the log
+scale, for an error model in \code{prediction} (relative errors), and arithmetic
+otherwise, as for readings already on a log scale. A sample with censored
+readings is censored at the mean of the sample readings with the limits in
+place of the censored ones. \code{NULL} (default): every reading is a sample.}
 
 \item{distribution}{\code{"normal"} (default) or \code{"t"} (Student-t, \code{\link[=normT]{normT()}}).}
 
@@ -86,38 +85,36 @@ the prior and the \code{normalization}: the block of every reading and per
 block the coefficients of the mean.
 }
 \description{
-Builds the model of an alignment: readings of several experiments (gels,
-plates, runs) that measure the same biological values up to experiment
-specific factors, written as a free expression per reading as in blotIt.
-\code{\link[=align]{align()}} fits it.
+Defines the model for the alignment of readings of several experiments (gels,
+plates, runs) that measure the same biological values up to experiment-specific
+factors. As in blotIt, the prediction of a reading is a user-defined
+expression. The model is fitted by \code{\link[=align]{align()}}.
 
 Every symbol of the expressions is a linear predictor over the columns of
 \code{data}, set by the formulas of the roles in the coding of
 \code{\link[stats:model.matrix]{stats::model.matrix()}} with treatment contrasts, as in \code{\link[=insert]{insert()}} with
-effect formulas: \code{yi ~ target * time} gives one value per combination of
-target and time, \code{sj ~ gel + target} additive effects. A column gives one
-level per value, numeric or not; \code{I(dose)} enters a numeric column as a
-covariate with one slope. Random terms, \code{(1 | gel)}, \code{(1 + dose | p | gel)}
-and \code{gr(gel, dist = spikeSlab())}, add random effects per group as in
-\code{\link[=randomEffects]{randomEffects()}}. \code{trafo} sets the scale of a symbol, \code{"sj <- 10^sj"}: the
-predictor is then on the log10 scale.
+effect formulas: \code{yi ~ target * time} yields one value per combination of
+target and time, \code{sj ~ gel + target} additive effects. Every distinct value of
+a column, numeric or not, defines one level; \code{I(dose)} enters a numeric column
+as a covariate with one slope. Random terms, \code{(1 | gel)},
+\code{(1 + dose | p | gel)} and \code{gr(gel, dist = spikeSlab())}, add random effects
+per group as in \code{\link[=randomEffects]{randomEffects()}}. \code{trafo} defines the scale of a symbol: with
+\code{"sj <- 10^sj"} the predictor is on the log10 scale.
 
-Values and scales share a common factor. As in blotIt, the experiments that
-share biological values form blocks, and in each block the mean of the
-predictors of the first biological symbol over the values of that symbol is
-held at 0, by a
-residual of weight 1000: the geometric mean of the values is 1 for
-\code{"yi <- exp(yi)"} or \code{"yi <- 2^yi"}, the mean of a symbol without \code{trafo},
-a log scale or an offset, is 0.
+Values and scales are determined only up to a common factor. As in blotIt, the
+experiments that share biological values form blocks, and in each block the
+mean of the predictors of the first biological symbol over the values of that
+symbol is constrained to 0 by a residual of weight 1000: the geometric mean of
+the values is 1 for \code{"yi <- exp(yi)"} or \code{"yi <- 2^yi"}, the mean of a symbol
+without \code{trafo}, a log scale or an offset, is 0.
 
-Absolute readings, on the scale the values are wanted on, such as
-concentrations in nM by targeted mass spectrometry, are marked in a logical
-column \code{absolute}. Their prediction is the expression \code{absolute} in the
-biological symbols and data columns, so they depend on no scaling
-parameter; the scaling formulas are coded over the other readings, and
-their columns may be \code{NA} in absolute rows. A block that holds absolute
-readings is not normalized: the values in it and the experiments connected to
-them come out in the units of \code{absolute}.
+Absolute readings, on the target scale of the values, such as concentrations in
+nM by targeted mass spectrometry, are marked in a logical column \code{absolute}.
+Their prediction is the expression \code{absolute} in the biological symbols and
+data columns, so it does not depend on scaling parameters; the scaling formulas
+are coded over the other readings, and their columns may be \code{NA} in absolute
+rows. A block that holds absolute readings is not normalized: the values in it
+and the experiments connected to them are obtained in the units of \code{absolute}.
 }
 \examples{
 ## Five time points on six gels, each gel with a separate scale and an additive background

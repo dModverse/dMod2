@@ -50,10 +50,10 @@ static std::vector<int> name_indices(const CharacterVector& haystack,
 }
 
 
-// Adds the volume derivatives of `correction_cb`, a list of the gradient named by
-// outer parameter and an optional Hessian with outer dimnames, to the outer model;
-// the callback gets the outer gradient without them as `data_gradient`. Returns the
-// `eta_shift`, d eta*/d theta per subject (K x n_outer), or an empty list.
+// Adds the volume derivatives of `correction_cb`, a list of the gradient named by outer parameter and an
+// optional Hessian with outer dimnames, to the outer model. The callback receives the outer gradient
+// without the volume derivatives as `data_gradient`. Returns the `eta_shift`, d eta*/d theta per subject
+// (K x n_outer), or an empty list.
 static List add_correction(Function& correction_cb, const CharacterVector& outer_names,
                            const NumericVector& pars_full, const NumericMatrix& H_full,
                            const List& H_inv_list, const List& weight_list, NumericVector& grad_outer,
@@ -78,9 +78,9 @@ static List add_correction(Function& correction_cb, const CharacterVector& outer
            as<List>(corr["eta_shift"]) : List();
 }
 
-// Moves the modes in `eta` (N x K) to first order along the step, eta += S_i step, the columns of
-// S_i at the outer positions in the attribute "idx" of S_i where present; a subject whose move
-// exceeds `radius`, the region the inner search starts with, keeps the current modes.
+// Updates the modes in `eta` (N x K) to first order along the step, eta += S_i step, with the columns of
+// S_i at the outer positions given by the attribute "idx" of S_i, if present. The modes of a subject whose
+// shift exceeds `radius`, the initial radius of the inner search, are left unchanged.
 static void shift_modes(NumericMatrix& eta, const List& shift, const std::vector<double>& step, double radius) {
   const int N = eta.nrow(), K = eta.ncol(), n = step.size();
   if (shift.size() != N) return;
@@ -101,9 +101,8 @@ static void shift_modes(NumericMatrix& eta, const List& shift, const std::vector
   }
 }
 
-// Outer FOCEI objective: OFV from the per-subject inner values, and one joint_cb
-// call at the modes for the outer gradient and the cross block H[outer, eta]
-// that the Schur complement needs.
+// Outer FOCEI objective: the OFV from the inner values per subject, and one joint_cb call at the modes for
+// the outer gradient and the cross block H[outer, eta] required by the Schur complement.
 List focei_outer_objfn(Function model_cb,
                             Function err_cb,
                             Function joint_cb,
@@ -143,7 +142,7 @@ List focei_outer_objfn(Function model_cb,
   for (int i = 0; i < n_outer; ++i)
     pars_full[outer_idx_full[i] - 1] = outer_pars[i];
 
-  // the group kernel with Laplace on the normal block; the modes go into pars_full
+  // the group kernel with Laplace on the normal block; the modes are written into pars_full
   dmod::nlme::GroupProblem prob;
   prob.model_cb = &model_cb;
   prob.err_cb = &err_cb;
@@ -161,8 +160,8 @@ List focei_outer_objfn(Function model_cb,
   double sum_terms = 0.0;
   for (int i = 0; i < N; ++i) sum_terms += groups.integrals[i].term;
 
-  // Gauss-Newton joint Hessian: the local models use the GN inner block,
-  // and the stage-2 implicit chain must differentiate the same matrix it inverts.
+  // Gauss-Newton joint Hessian: the local models use the GN inner block, and the implicit chain rule of
+  // stage 2 requires the derivatives of the matrix that is inverted.
   const bool want_deriv2 = false;
   List out_mode = as<List>(joint_cb(
       Rcpp::Named("pars")       = pars_full,
@@ -170,8 +169,8 @@ List focei_outer_objfn(Function model_cb,
       Rcpp::Named("deriv")      = true,
       Rcpp::Named("deriv2")     = want_deriv2,
       Rcpp::Named("conditions") = subject_meta["conditions"]));
-  // the joint objective at the modes: the inner values of the subjects plus the data of
-  // the conditions that belong to no subject
+  // the joint objective at the modes: the inner values of the subjects plus the data terms of the
+  // conditions not assigned to a subject
   const double OFV = as<double>(out_mode["value"]) + sum_terms + groups.constant;
   NumericVector grad_full = as<NumericVector>(out_mode["gradient"]);
   NumericMatrix H_full    = as<NumericMatrix>(out_mode["hessian"]);
@@ -187,15 +186,15 @@ List focei_outer_objfn(Function model_cb,
   for (int i = 0; i < n_outer; ++i) grad_outer[i] = grad_full[outer_idx_grad[i]];
   grad_outer.attr("names") = outer_names;
 
-  // the outer model: the normal block of every group eliminated from the joint Gauss-Newton Hessian,
-  // and the eta gradient g_i the inner search leaves taken through the coupling, grad -= H_oi H_i^-1 g_i,
-  // the gradient at the exact modes to first order
+  // the outer model: the normal block of every group is eliminated from the joint Gauss-Newton Hessian,
+  // and the remaining eta gradient g_i of the inner search is propagated through the coupling, grad -=
+  // H_oi H_i^-1 g_i, which yields the gradient at the exact modes to first order
   std::vector<double> Hess_col(n_outer * n_outer);
   for (int c = 0; c < n_outer; ++c)
     for (int r = 0; r < n_outer; ++r) Hess_col[r + c * n_outer] = H_full(outer_idx_hess[r], outer_idx_hess[c]);
   std::vector<double> H_oi, g_N;
   // with `newton_value` the value at the exact modes to second order in the eta gradient of the joint
-  // objective, OFV - g_N' H_NN^-1 g_N / 2; the volume term stays that at the modes found
+  // objective, OFV - g_N' H_NN^-1 g_N / 2; the volume term remains evaluated at the computed modes
   double decrement = 0.0;
   for (int i = 0; i < N; ++i) {
     const dmod::nlme::LocalModel& m = groups.models[i];
@@ -243,9 +242,9 @@ List focei_outer_objfn(Function model_cb,
 }
 
 
-// The two halves of an outer evaluation: `trial` the value at theta from the modes started at
-// `warm`, `complete` the gradient, the Hessian of the model and the mode shifts at an accepted
-// trial; a failure of either is a rejected trial.
+// The two parts of an outer evaluation: `trial` computes the value at theta with the inner search started
+// from the modes `warm`, `complete` the gradient, the Hessian of the model and the mode shifts at an
+// accepted trial. A failure of either part rejects the trial.
 template <class Model>
 struct OuterEval {
   std::function<double(NumericVector&, NumericMatrix&, RObject&)> trial;
@@ -253,9 +252,10 @@ struct OuterEval {
   std::function<NumericMatrix(const RObject&)> modes;
 };
 
-// The outer trust region of FOCEI on a curvature model of trust_model.h, one loop for dense and
-// sparse: Moré-Sorensen steps accepted by the ratio of actual to predicted reduction, until the model
-// gains less than mtol in the region rmax or five rejected trials leave the value flat within ftol.
+// The outer trust region of FOCEI on a curvature model of trust_model.h, identical for dense and sparse:
+// Moré-Sorensen steps accepted by the ratio of actual to predicted reduction, until the reduction
+// predicted by the model in the region rmax is below mtol or five rejected trials leave the value constant
+// within ftol.
 template <class Model>
 List focei_outer_loop(OuterEval<Model>& ev, NumericVector init, CharacterVector outer_names,
                       List outer_ctrl, double inner_rinit, int N, int K, NumericMatrix eta_init) {
@@ -286,12 +286,13 @@ List focei_outer_loop(OuterEval<Model>& ev, NumericVector init, CharacterVector 
   typename Model::Hess H_curr;
   List shift_curr;
   ev.complete(keep, g_curr, H_curr, shift_curr);
-  // a copy: shift_modes() moves the warm start in place, the modes of the evaluation stay
+  // a copy: shift_modes() modifies the warm start in place, the modes of the evaluation remain unchanged
   eta_warm = clone(ev.modes(keep));
   model.build(H_curr, ones.data(), 1.0, zeros.data());
 
   double r = rinit;
   bool   converged = false;
+  std::string stop_reason = "iterlim";
   int    iter = 0, n_stall = 0;
   NumericVector theta_try(n_outer);
   theta_try.attr("names") = outer_names;
@@ -308,8 +309,8 @@ List focei_outer_loop(OuterEval<Model>& ev, NumericVector init, CharacterVector 
     bool is_newton = false, is_hard = false, is_easy = false, newton_max = false;
     double predicted_red = 0.0;
     model.solve(g_curr.data(), r, p_step.data(), &is_newton, &is_hard, &is_easy, &predicted_red);
-    // what the model can gain at all, in the largest region the fit allows: a region that rejections
-    // shrank makes the step's own prediction small without the fit being near the optimum
+    // the reduction the model predicts in the largest region the fit allows: after rejections have reduced
+    // the radius, the predicted reduction of the step can be small far from the optimum
     double reachable = predicted_red;
     if (r < rmax) model.solve(g_curr.data(), rmax, p_max.data(), &newton_max, &is_hard, &is_easy, &reachable);
 
@@ -343,7 +344,7 @@ List focei_outer_loop(OuterEval<Model>& ev, NumericVector init, CharacterVector 
       if (rho > 0.75 && !is_newton) r = std::min(2.0 * r, rmax);
     }
 
-    // the derivatives of an accepted trial that the loop goes on from; a failure rejects it
+    // the derivatives of an accepted trial for the next iteration; a failure rejects the trial
     std::vector<double> g_try;
     typename Model::Hess H_try;
     List shift_try;
@@ -371,13 +372,22 @@ List focei_outer_loop(OuterEval<Model>& ev, NumericVector init, CharacterVector 
     trace_rho   .push_back(rho);
     trace_accept.push_back(accept ? 1 : 0);
 
-    if (is_terminate) { converged = true; break; }
-    // as trust(): consecutive rejected trials that leave the objective flat within ftol, the noise
-    // of the evaluation, end the fit with nothing left to resolve
+    if (is_terminate) {
+      converged = true;
+      stop_reason = std::fabs(actual_red) < ftol ? "fvalue" : "preddiff";
+      break;
+    }
+    // as in trust(): consecutive rejected trials that leave the objective constant within ftol, the noise
+    // of the evaluation, terminate the fit. It is converged only if the full Newton step, with negative
+    // curvature by absolute value, predicts at most sqrt(mtol), a decrease within that noise
     if (accept || !eval_ok || std::fabs(actual_red) >= ftol) n_stall = 0;
-    else if (++n_stall >= dmod::trust_driver::kStallLimit) { converged = true; break; }
+    else if (++n_stall >= dmod::trust_driver::kStallLimit) {
+      converged = model.newton_decrease(g_curr.data(), true) <= std::sqrt(mtol);
+      stop_reason = "stagnation";
+      break;
+    }
   }
-  // a loop that reaches iterlim leaves iter one past it
+  // after a loop that reaches iterlim, iter exceeds iterlim by one
   iter = std::min(iter, iterlim);
 
   List trace = List::create(
@@ -392,12 +402,13 @@ List focei_outer_loop(OuterEval<Model>& ev, NumericVector init, CharacterVector 
       Rcpp::Named("iterations") = iter,
       Rcpp::Named("innerIterations") = inner_iter,
       Rcpp::Named("converged")  = converged,
+      Rcpp::Named("stopReason") = stop_reason,
       Rcpp::Named("trace")      = trace);
 }
 
 
-// Outer trust over focei_outer_objfn. Omega_inv and log|Omega| are rebuilt each
-// outer iteration from the Cholesky parameters in the outer vector.
+// Outer trust-region fit over focei_outer_objfn. Omega_inv and log|Omega| are recomputed in each outer
+// iteration from the Cholesky parameters in the outer vector.
 // [[Rcpp::export]]
 List focei_run(Function model_cb,
                     Function err_cb,
@@ -424,8 +435,8 @@ List focei_run(Function model_cb,
   LogicalVector  is_diag    = as<LogicalVector>(om_meta["is_diag"]);
   const int n_chol = chol_pars.size();
 
-  // Build Omega from chol pars using exp-on-diag, value-on-off-diag, matching
-  // omegaSpec$buildL.
+  // Omega from the Cholesky parameters with exponentiated diagonal and untransformed off-diagonal entries,
+  // matching omegaSpec$buildL.
   auto build_Omega_inv_and_logdet = [&](const NumericVector& theta)
       -> std::pair<NumericMatrix, double> {
     // Map chol par values from theta (named NumericVector)
@@ -485,8 +496,8 @@ List focei_run(Function model_cb,
         correction_mode, correction_cb, predict_cb, correct, newton_value);
   };
   const bool corrected = correction_mode != "none" && correction_cb.isNotNull();
-  // the trial point by the inner search with the outer gradient and Schur Hessian; at an accepted
-  // one the volume correction
+  // the trial point: the inner search with the outer gradient and Schur Hessian; at an accepted trial also
+  // the volume correction
   OuterEval<dmod::trust_model::DenseModel> ev;
   ev.trial = [&](NumericVector& th, NumericMatrix& warm, RObject& T) {
     List out = eval_outer(th, warm, false);
@@ -527,12 +538,13 @@ List focei_run(Function model_cb,
       Rcpp::Named("iterations") = res["iterations"],
       Rcpp::Named("innerIterations") = res["innerIterations"],
       Rcpp::Named("converged")  = res["converged"],
+      Rcpp::Named("stopReason") = res["stopReason"],
       Rcpp::Named("trace")      = res["trace"]);
 }
 
-// FOCEI on the sparse model by focei_outer_loop(), trial and derivatives from R: `trial(theta, warm)`
-// a list of `value` and `eta_modes`, `complete(trial)` one of `gradient`, `kernel`, `hessian`,
-// `lowrank` and `shift`, the mode shifts with their outer columns in "idx".
+// FOCEI on the sparse model by focei_outer_loop(), with trial and derivatives computed in R: `trial(theta,
+// warm)` returns a list of `value` and `eta_modes`, `complete(trial)` a list of `gradient`, `kernel`,
+// `hessian`, `lowrank` and `shift`, the mode shifts with their outer columns in "idx".
 // [[Rcpp::export]]
 List focei_run_sparse(Function trial, Function complete, NumericVector init, int N, int K,
                       List outer_ctrl, double inner_rinit, Nullable<NumericMatrix> eta_init = R_NilValue) {

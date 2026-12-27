@@ -62,12 +62,12 @@ struct DenseModel {
     if (pred) *pred = pr;
   }
 
-  // the decrease the full Newton step on the positive part of Bhat predicts
-  double newton_decrease(const double* g) const {
-    return dmod::trust_internal::newton_decrease_eigen(K, g, vals.data(), vecs.data());
+  // the decrease predicted for the full Newton step on the positive part of Bhat
+  double newton_decrease(const double* g, bool negative = false) const {
+    return dmod::trust_internal::newton_decrease_eigen(K, g, vals.data(), vecs.data(), negative);
   }
 
-  static SEXP hessian(const Hess& h, int K, const CharacterVector& names) {
+  static RObject hessian(const Hess& h, int K, const CharacterVector& names) {
     NumericMatrix M(K, K);
     std::copy(h.H.begin(), h.H.end(), M.begin());
     M.attr("dimnames") = List::create(names, names);
@@ -79,8 +79,8 @@ struct DenseModel {
 // ---- sparse -------------------------------------------------------------------------------
 
 struct SparseModel {
-  // The Hessian of an iterate: the upper triangle of S in compressed columns, the low-rank part
-  // U (K x m, column-major) diag(d), and the R objects it came from, which the fit returns.
+  // The Hessian of an iterate: the upper triangle of S in compressed columns, the low-rank part U (K x m,
+  // column-major) diag(d), and the corresponding R objects, which are returned with the fit.
   struct Hess {
     std::vector<int> p, i;
     std::vector<double> x, U, d;
@@ -92,7 +92,7 @@ struct SparseModel {
   cholmod_common c;
   CHM_SP A = nullptr;          // Bhat_S, upper triangle with every diagonal entry
   CHM_FR L = nullptr;          // LL' of Bhat_S + lambda I
-  CHM_FR Q = nullptr;          // LDL' of an indefinite Bhat_S + lambda I, analyzed where needed
+  CHM_FR Q = nullptr;          // LDL' of an indefinite Bhat_S + lambda I, analyzed on demand
   CHM_FR F = nullptr;          // the factor of the last factorization
   std::vector<int> pat_p, pat_i, diag;   // pattern of the last analysis, diagonal positions
   std::vector<int> map;                  // entry k of S to the position in A
@@ -270,8 +270,8 @@ struct SparseModel {
     return neg;
   }
 
-  // Factors of Bhat + lambda I, false where it is not positive definite by the inertia neg(S) +
-  // pos(Kmat) - pos(E), Kmat = diag(1/E) + V'S^-1 V, S = Bhat_S + lambda I by Cholesky or, where S is
+  // Factors of Bhat + lambda I. Returns false if the matrix is not positive definite by the inertia neg(S)
+  // + pos(Kmat) - pos(E), Kmat = diag(1/E) + V'S^-1 V, S = Bhat_S + lambda I by Cholesky or, if S is
   // indefinite and E has a positive entry, by LDL'.
   bool factor(double lambda) {
     if (lambda == lam_f) return true;
@@ -345,18 +345,19 @@ struct SparseModel {
   }
   static double norm(const std::vector<double>& x) { return norm(x.data(), (int) x.size()); }
 
-  // Moré-Sorensen: the Newton step inside the region, else |s(lambda)| = r by safeguarded Newton on
-  // 1/|s|; a bracket that closes with |s| < r is the hard case, extended to the boundary along the
-  // eigenvector of lambda_min from inverse iteration unless lambda_min is zero to rounding.
+  // Moré-Sorensen: the Newton step inside the region, otherwise |s(lambda)| = r by safeguarded Newton on
+  // 1/|s|. A bracket that closes with |s| < r is the hard case, in which the step is extended to the
+  // boundary along the eigenvector of lambda_min from inverse iteration unless lambda_min is zero to
+  // rounding.
   void solve(const double* g, double r, double* s_out, bool* newton, bool* hard, bool* easy,
              double* pred = nullptr) {
     solveStep(g, r, s_out, newton, hard, easy);
     if (pred) *pred = -dmod::trust_internal::model_value(K, g, *this, s_out);
   }
 
-  // The decrease the full Newton step on the positive part of Bhat predicts: from the factorization
-  // where Bhat is positive definite, from the dense eigendecomposition of Bhat otherwise.
-  double newton_decrease(const double* g) {
+  // The decrease predicted for the full Newton step on the positive part of Bhat: from the factorization
+  // if Bhat is positive definite, from the dense eigendecomposition of Bhat otherwise.
+  double newton_decrease(const double* g, bool negative = false) {
     if (!factor(0.0)) {
       std::vector<double> B((std::size_t) K * K), e(K, 0.0), vals(K), vecs((std::size_t) K * K);
       for (int j = 0; j < K; ++j) {
@@ -365,7 +366,7 @@ struct SparseModel {
         e[j] = 0.0;
       }
       dmod::trust_internal::eigen_sym_local(B.data(), K, vals.data(), vecs.data());
-      return dmod::trust_internal::newton_decrease_eigen(K, g, vals.data(), vecs.data());
+      return dmod::trust_internal::newton_decrease_eigen(K, g, vals.data(), vecs.data(), negative);
     }
     std::vector<double> s(g, g + K);
     solveB(s.data());
@@ -394,7 +395,7 @@ struct SparseModel {
     double lo = 0.0, hi = gn / r + scale;
     double lam = std::max(eps, gn / r);
     bool done = false;
-    double lam_in = -1.0;   // the smallest lambda known with |s| < r
+    double lam_in = -1.0;   // the smallest lambda evaluated with |s| < r
     for (int it = 0; it < 300 && !done; ++it) {
       if (!(lam > lo && lam < hi)) lam = (lo > 0.0) ? std::sqrt(lo * hi) : 0.5 * hi;
       if (!(lam > lo) || hi - lo <= 1e-15 * hi) break;
@@ -409,8 +410,8 @@ struct SparseModel {
       for (int i = 0; i < K; ++i) q += s[i] * w[i];
       lam = lam + (ns - r) / r * ns * ns / q;
     }
-    // a bracket that closes before the root resolves is the hard case to rounding: the step at the
-    // upper end of the bracket lies inside the region
+    // a bracket that closes before the root is resolved is the hard case to rounding: the step at the
+    // upper end of the bracket is inside the region
     if (!done) step(lam_in > 0.0 ? lam_in : hi);
     std::copy(s.begin(), s.end(), s_out);
     const double ns = norm(s);
@@ -438,7 +439,7 @@ struct SparseModel {
     std::copy(best.begin(), best.end(), s_out);
   }
 
-  static SEXP hessian(const Hess& h, int, const CharacterVector&) { return h.hessian; }
+  static RObject hessian(const Hess& h, int, const CharacterVector&) { return h.hessian; }
   static SEXP lowrank(const Hess& h) { return h.lowrank; }
 };
 

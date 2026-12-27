@@ -34,6 +34,23 @@ cppDE is installed with it. Models are compiled at run time and need a
 C++17 compiler (Rtools on Windows) and Python with SymPy, which
 reticulate provides on first use.
 
+## Example projects
+
+Each folder in
+[`examples/`](https://github.com/dModverse/dMod2/tree/master/examples)
+is an RStudio project with data, scripts to step through, saved fits and
+a README with the results.
+
+| project                                                                                                          | model                                                               |
+|------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
+| [`oppeltNPJSystBiolAppl2018`](https://github.com/dModverse/dMod2/tree/master/examples/oppeltNPJSystBiolAppl2018) | NFκB signaling after TNFα and diclofenac (Oppelt et al. 2018)       |
+| [`bachmannMSB2011`](https://github.com/dModverse/dMod2/tree/master/examples/bachmannMSB2011)                     | JAK2-STAT5 signaling (Bachmann et al. 2011)                         |
+| [`boehmJProteomeRes2014`](https://github.com/dModverse/dMod2/tree/master/examples/boehmJProteomeRes2014)         | STAT5 dimerization (Boehm et al. 2014)                              |
+| [`kokMSB2020`](https://github.com/dModverse/dMod2/tree/master/examples/kokMSB2020)                               | IFN-α sensitization (Kok et al. 2020)                               |
+| [`bileAcidTransport`](https://github.com/dModverse/dMod2/tree/master/examples/bileAcidTransport)                 | Bile acid transport                                                 |
+| [`pharmacometrics`](https://github.com/dModverse/dMod2/tree/master/examples/pharmacometrics)                     | Theophylline, warfarin and mavoglurant: population pharmacokinetics |
+| [`TMDD`](https://github.com/dModverse/dMod2/tree/master/examples/TMDD)                                           | Target-mediated drug disposition                                    |
+
 ## Citation
 
 There is no publication for dMod2 yet. `citation("dMod2")` gives the

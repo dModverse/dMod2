@@ -10,9 +10,9 @@
 //   d2 f_o(r) / d theta_p d theta_q = sum_{a, b} h[r, o, a, b] D_a[r, p] D_b[r, q],
 //
 // and the vjp of a seed w[r, k] is J' w, at second order sum_r w[r] Hess(f_o(r)) v plus J' wdot
-// for a tangent v of the parameters. The model arrays cover all rows of all conditions; a condition
-// reads the condition rows from `start` on. R objects are allocated in the serial part, the OpenMP region
-// writes into their memory only.
+// for a tangent v of the parameters. The model arrays cover all rows of all conditions; the rows of a
+// condition begin at `start`. R objects are allocated in the serial part, the OpenMP region only writes
+// into their memory.
 
 #include <Rcpp.h>
 #include <vector>
@@ -62,9 +62,9 @@ int nThreads(int threads) {
   return n;
 }
 
-// The blocks of the conditions from the R description: per condition `start`, `n`, `P`, `cols`
-// (per symbol 1-based local indices), `dense` (per symbol a numeric matrix) and `keep` (1-based
-// local indices of the parameters in the output, in output order; none without it).
+// The blocks of the conditions from the R description: per condition `start`, `n`, `P`, `cols` (per symbol
+// 1-based local indices), `dense` (per symbol a numeric matrix) and `keep` (1-based local indices of the
+// parameters in the output, in output order; without it, no parameter is kept).
 std::vector<CondBlock> readBlocks(const List& conds, int S) {
   std::vector<CondBlock> out(conds.size());
   for (int c = 0; c < conds.size(); ++c) {

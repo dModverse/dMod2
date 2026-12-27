@@ -73,35 +73,35 @@ Default \code{1000}.}
 
 \item{hessianMethod}{Source of the model Hessian of a run without
 \code{phases}: \code{"gn"} the Gauss-Newton Hessian of the
-objective, \code{"bfgs"} or \code{"sr1"} a quasi-Newton update seeded as
-\code{qnControl$hessianInit} says, \code{"exact"} the true Hessian at
-every iterate, which needs an objective that takes \code{deriv2}.
-The structured methods take the Gauss-Newton Hessian at every iterate and
-add a correction learned from the steps, starting at zero:
+objective, \code{"bfgs"} or \code{"sr1"} a quasi-Newton update initialized
+according to \code{qnControl$hessianInit}, \code{"exact"} the exact Hessian
+at every iterate, which requires an objective with argument \code{deriv2}.
+The structured methods compute the Gauss-Newton Hessian at every iterate and
+add a correction estimated from the steps, initially zero:
 \code{"sbfgs"} by a BFGS update, \code{"ssr1"} by an SR1 update, which may
 be indefinite; \code{"gnsbfgs"} and \code{"gnssr1"} switch at every
 accepted step between the Gauss-Newton Hessian alone and the structured
-BFGS or SR1 model. They count as quasi-Newton phases for the stops and
-\code{qnEval}. The correction is learned from the secant of Dennis,
+BFGS or SR1 model. They are treated as quasi-Newton phases for the stops and
+\code{qnEval}. The correction is computed from the secant of Dennis,
 Martínez and Tapia on the data rows that an objective of class
 \code{objfn} returns with \code{hessian = "structured"}, see \code{\link[=objlist]{objlist()}};
 without them from the gradient and the Gauss-Newton Hessian. The formulas
-are in the methods article.
+are given in the methods article.
 All but \code{"gn"} require \code{boundary = "reflective"}.
 Also selects the control defaults below. With \code{phases}, each phase
-names a method, and this argument is an error. Not given: the hybrid of
-section Default method.}
+names a method, and this argument is an error. If missing, the hybrid of
+section Default method is used.}
 
-\item{phases}{List of phases, each a list of settings, run one after the
-other and from the first again after the last. The run hands over to the
-next phase at a value, model, step or stagnation stop, when a phase
-uses up the \code{iterlim} of that phase and when the radius stayed the same
+\item{phases}{List of phases, each a list of settings, run sequentially and
+repeated from the first after the last. The handover to the next phase
+occurs at a value, model, step or stagnation stop, when a phase
+reaches the \code{iterlim} of that phase and when the radius has been constant
 for \code{radiusStall} iterations. A handover restarts the trust region at
 \code{rinit}, unless \code{keepRadius}, and discards the quasi-Newton
 pairs. Default \code{NULL}: one phase from \code{hessianMethod} and
 \code{qnControl}, evaluated with the \code{sweep} in \code{...}, or the
 phases of section Default method. Names of the list label the phases in the
-result, the Hessian source does otherwise. Not available with multiple
+result, by default the Hessian source. Not available with multiple
 shooting and \code{boundary = "clip"}.
 \describe{
 \item{\code{hessianMethod}}{Hessian source of the phase, as
@@ -109,11 +109,11 @@ shooting and \code{boundary = "clip"}.
 \item{\code{iterlim}}{Maximum number of iterations of one run of the
 phase. Default \code{NULL}: only the total \code{iterlim}.}
 \item{\code{radiusStall}}{Number of consecutive iterations that leave
-the trust radius unchanged after which the phase hands over, the
+the trust radius unchanged after which the handover occurs, the
 switch of the hybrid method of Fides (Fröhlich and Sorger 2022), which
-takes 20 for a Gauss-Newton phase followed by BFGS. The count starts
-anew with every change of the radius and at a handover; without a
-handover left it ends nothing. Default \code{NULL}: no such handover.}
+uses 20 for a Gauss-Newton phase followed by BFGS. The count is reset
+at every change of the radius and at a handover; it has no effect if no
+handover remains. Default \code{NULL}: no such handover.}
 \item{\code{sweep}}{\code{"forward"} or \code{"reverse"}, the
 \code{sweep} the objective is evaluated with in the phase; a
 \code{sweep} in \code{...} is an error with \code{phases}. Default
@@ -122,31 +122,31 @@ objective can be evaluated backwards at \code{parinit}, as with
 \code{derivMode = c("forward", "reverse")} throughout the chain,
 forward otherwise. A Gauss-Newton Hessian is always computed forward,
 also in the structured methods.
-A handover between phases of different sweep evaluates the current
-iterate once more. The result reports the sweeps as
+A handover between phases of different sweep re-evaluates the current
+iterate. The result reports the sweeps as
 \code{phaseSweep}.}
 \item{\code{keepRadius}}{\code{TRUE} starts the phase at the trust
 radius of the handover instead of \code{rinit}. Default
 \code{FALSE}.}
-\item{\code{onStop}}{What a value, model, step or stagnation stop does
-in the phase: \code{"handover"} (default) hands over while
-\code{switches} remain, \code{"end"} ends the run. A phase that ends
-on stops hands over at \code{iterlim} and \code{radiusStall} only.}
+\item{\code{onStop}}{Effect of a value, model, step or stagnation stop
+in the phase: \code{"handover"} (default) initiates the next phase while
+\code{switches} remain, \code{"end"} ends the run. With \code{"end"} a
+handover occurs at \code{iterlim} and \code{radiusStall} only.}
 \item{\code{qnControl}}{Quasi-Newton settings of the phase, merged
 over \code{qnControl}; see there. \code{hessianInit} defaults to
 \code{"gn"} in every phase but the first: a quasi-Newton phase starts
 from the Gauss-Newton Hessian at the iterate of the handover.
 \code{"tracked"}, for a \code{"bfgs"} phase after the first with
-\code{qnMemory = 0}, starts it from a BFGS matrix kept over the whole
-run instead: the Hessian at \code{parinit} of the first phase, made
-positive definite as a BFGS seed is, updated with the accepted steps of
-the phases before, under the \code{qnCautious} test of the phase, and
-updated on in the phase itself. Not available on the sparse path.}
+\code{qnMemory = 0}, starts it instead from a BFGS matrix maintained over
+the whole run: the Hessian at \code{parinit} of the first phase, made
+positive definite like a BFGS seed and updated with the accepted steps of
+the preceding phases, under the \code{qnCautious} test of the phase, and
+of the phase itself. Not available on the sparse path.}
 }}
 
 \item{switches}{Number of handovers allowed. Default \code{NULL}: one
-fewer than there are phases, so each runs once. A higher value cycles
-through the phases again, \code{0} runs the first phase only. The result
+fewer than the number of phases, so each runs once. A higher value repeats
+the cycle of phases, \code{0} runs the first phase only. The result
 reports the count as \code{nSwitch}.}
 
 \item{parupper, parlower}{Upper and lower bounds. Unnamed: the first element
@@ -161,7 +161,7 @@ parameters are unbounded. Default \code{NULL}, unbounded.}
 \item{\code{ftol}}{Change in objective value. Default \code{1e-6}.}
 \item{\code{mtol}}{Predicted model decrease, of the step taken and,
 at a convergence stop, of the full Newton step (section Convergence).
-\code{0} switches off both the model test and the condition on the
+\code{0} disables both the model test and the condition on the
 full Newton step. Default \code{1e-6}.}
 \item{\code{gtol}}{First-order optimality measure. Default \code{1e-6}.}
 \item{\code{xtol}}{Step norm. Default \code{0}, disabled.}
@@ -169,41 +169,41 @@ full Newton step. Default \code{1e-6}.}
 stops the run with \code{converged = FALSE}. Default \code{0},
 disabled.}
 \item{\code{ctol}}{Multiple shooting only: scaled gap size below which
-the trajectory counts as continuous; no other test stops the run
+the trajectory is considered continuous; no other test stops the run
 before. Default \code{1e-6}.}
 }
-\code{trustL1} reads \code{ftol}, \code{mtol}, \code{gtol}, \code{xtol}
+\code{trustL1} uses \code{ftol}, \code{mtol}, \code{gtol}, \code{xtol}
 and \code{rmin}.}
 
 \item{qnControl}{List of quasi-Newton settings, merged into the defaults and
-read in a quasi-Newton or structured phase; \code{hessianInit} also in
-a first phase of source \code{"gn"}. A structured phase takes
+used in a quasi-Newton or structured phase; \code{hessianInit} also in
+a first phase of source \code{"gn"}. A structured phase supports
 \code{hessianInit = "gn"} and \code{qnMemory = 0} only.
 \describe{
 \item{\code{hessianInit}}{Seed of the approximation: \code{"gn"}
 (default) the Gauss-Newton Hessian at \code{parinit};
-\code{"identity"} the identity matrix, after which the objective is
-asked for gradients only until a reseed; \code{"exact"} the true
-Hessian at \code{parinit}, then gradients only. \code{"exact"} needs
+\code{"identity"} the identity matrix, after which only gradients of
+the objective are requested until a reseed; \code{"exact"} the exact
+Hessian at \code{parinit}, then gradients only. \code{"exact"} requires
 \code{deriv2 = TRUE} in a call, see \code{derivMode} in \code{\link[=odemodel]{odemodel()}}. In a first phase
-of source \code{"gn"}, \code{"exact"} makes the first step use the
-exact Hessian at \code{parinit}.}
+of source \code{"gn"}, the first step uses the exact Hessian at
+\code{parinit} with \code{"exact"}.}
 \item{\code{hessianReseed}}{\code{"never"} (default): a stalled
 quasi-Newton phase, or one whose trust radius collapses, stops.
 \code{"stall"}: it continues from a fresh Hessian at the current
 iterate, the exact one with \code{hessianInit = "exact"} and the
 Gauss-Newton one otherwise, provided the iterate moved since the last
 reseed. The result reports the count as \code{nReseed}.}
-\item{\code{qnMemory}}{Number of \code{(s, y)} pairs kept. Default
-\code{0}: every update accumulates onto the seed. A positive value
-rebuilds the approximation in each iteration from the last
+\item{\code{qnMemory}}{Number of stored \code{(s, y)} pairs. Default
+\code{0}: all updates accumulate on the seed. A positive value
+recomputes the approximation in each iteration from the last
 \code{qnMemory} pairs, without the seed. On the sparse path, see
-\code{sparse}, BFGS keeps the last \code{qnMemory} pairs, 10 where it
-is \code{0}, on top of the seed.}
+\code{sparse}, BFGS applies the last \code{qnMemory} pairs, 10 if it
+is \code{0}, to the seed.}
 \item{\code{qnCautious}}{A BFGS pair is used only when
 \eqn{s^\top y > c\,|s|\,|y|} with \eqn{c} = \code{qnCautious}. Default
-\code{1e-8}, \code{0} disables the test; also read by \code{"sbfgs"},
-the SR1 methods are exempt. The result reports the rejected pairs as
+\code{1e-8}, \code{0} disables the test; also applies to \code{"sbfgs"},
+not to the SR1 methods. The result reports the rejected pairs as
 \code{qnSkipped}.}
 \item{\code{qnRejected}}{Whether an SR1 method also updates from a
 rejected trial point. Default \code{TRUE} for a phase whose source is
@@ -214,13 +214,13 @@ otherwise.}
 residual norm, the norm of the derivatives of the value in the
 predictions and sigmas of the data, or the square root of the value
 for an objective without data rows, so it vanishes with the residuals
-(Huschens). Read by these two methods only.}
+(Huschens). Used by these two methods only.}
 \item{\code{qnHybridTol}}{Threshold of the switch of \code{"gnsbfgs"}
 and \code{"gnssr1"}: below it the model is the Gauss-Newton Hessian.
 Default \code{1e-6}.}
 \item{\code{qnHybridShift}}{\code{TRUE} adds the residual norm times
 the identity to the Gauss-Newton Hessian on the Gauss-Newton branch
-of \code{"gnsbfgs"} and \code{"gnssr1"}, as Zhou and Chen; default
+of \code{"gnsbfgs"} and \code{"gnssr1"} (Zhou and Chen). Default
 \code{FALSE}.}
 }}
 
@@ -232,18 +232,19 @@ step may use. The fraction is \code{max(thetaMax, 1 - m)}, below 1,
 with \code{m} the first-order optimality measure. Default
 \code{0.99995}. \code{boundary = "reflective"} only.}
 \item{\code{nonmonotone}}{Zhang-Hager relaxation in \code{[0, 1)}: a
-step is rated against a weighted average of past objective values and
+step is assessed against a weighted average of past objective values and
 may increase the objective. Default \code{0}, monotone.}
 \item{\code{acceptance}}{Multiple shooting only: \code{"filter"}
 (default), the filter of Fletcher and Leyffer on objective and gap
 size; \code{"merit"}, the l2 exact penalty; \code{"natural"}, Bock's
-natural level function, which needs \code{hessianMethod = "gn"}, a
+natural level function, which requires \code{hessianMethod = "gn"}, a
 fixed sigma and no error model.}
 \item{\code{twoPhase}}{Multiple shooting only: if \code{TRUE}, the
 parameters are first fitted with the node values held fixed, then
-the nodes are laid out afresh and released. Default \code{FALSE}.}
-\item{\code{restore}}{Multiple shooting only: if \code{TRUE}, a run whose
-steps keep being rejected with open gaps enters a restoration phase,
+the node layout is recomputed and the node values are released. Default
+\code{FALSE}.}
+\item{\code{restore}}{Multiple shooting only: if \code{TRUE}, a run with
+repeatedly rejected steps and open gaps enters a restoration phase,
 at most five times. Default \code{FALSE}.}
 \item{\code{regularize}}{Multiple shooting only: directions of the
 condensed problem with a singular value below \code{regularize} times
@@ -251,14 +252,14 @@ the largest are held fixed in a step. Default \code{0}, off. With
 \code{acceptance = "natural"} directions below \code{1e-7} are always
 held fixed.}
 \item{\code{soc}}{Multiple shooting only: if \code{TRUE}, a rejected
-step whose gaps did not close as predicted is retried once with a
+step whose gaps did not close as predicted is repeated once with a
 second-order correction. Default \code{TRUE}.}
 \item{\code{anneal}}{Multiple shooting only: if \code{TRUE}, the run
-first minimizes the objective plus a rising penalty on the gaps, then
-enforces continuity. Needs forward sensitivities and is skipped
+first minimizes the objective plus an increasing penalty on the gaps,
+then enforces continuity. Requires forward sensitivities and is skipped
 without them. Default \code{TRUE}.}
 }
-\code{trustL1} takes \code{thetaMax} only.}
+\code{trustL1} uses \code{thetaMax} only.}
 
 \item{minimize}{If \code{TRUE} (default) minimize, if \code{FALSE}
 maximize.}
@@ -277,17 +278,17 @@ and parameters. Default \code{NULL}, no file.}
 \code{TRUE} calls \code{objfun} with \code{hessian = "sparse"} and solves
 every subproblem on sparse Cholesky factors of the returned \code{Matrix},
 a low-rank part \code{lowrank} (see \code{\link[=objlist]{objlist()}}) included; on the Hessian
-of the objective the steps equal those of the dense path to rounding. It
-needs \code{hessianMethod}
+of the objective the steps equal those of the dense path up to rounding
+errors. It requires \code{hessianMethod}
 \code{"gn"} or \code{"exact"}, or \code{"bfgs"} with
 \code{qnControl$hessianInit = "gn"}, in every phase, and
 \code{boundary = "reflective"}. A BFGS phase there is limited-memory BFGS:
 the Hessian of the objective at the start of the phase plus the compact
 correction of the last \code{qnMemory} pairs (Byrd, Nocedal and Schnabel
 1994), a low-rank part of rank twice the number of pairs.
-\code{"auto"} takes the sparse path where every phase takes the Hessian of
+\code{"auto"} selects the sparse path if every phase uses the Hessian of
 the objective, outside multiple shooting, for at least \code{parameters} entries of \code{parinit} and a
-step cheaper than the dense one at \code{parinit}; the settings come from
+step cheaper than the dense one at \code{parinit}; the settings are read from
 \code{getOption("dMod2.sparseAuto")}, see \link{dMod2-package}.}
 
 \item{...}{Further named arguments passed to \code{objfun}.}
@@ -307,20 +308,20 @@ Otherwise it is the symmetric \code{lambda * |p - mu|}.}
 all entries of \code{mu}) or a named numeric aligned with \code{mu}.}
 
 \item{gate}{Character, names in \code{mu} whose penalty is the gate
-\code{lambda * (p - mu)} with \code{p >= mu}: the parameter can sit exactly
-on \code{mu} and leaves it only upward. Starts below \code{mu} are moved
-onto it. Needs \code{boundary = "reflective"}.}
+\code{lambda * (p - mu)} with \code{p >= mu}: the parameter can attain
+\code{mu} exactly and leaves it only upward. Starting values below \code{mu}
+are set to \code{mu}. Requires \code{boundary = "reflective"}.}
 
 \item{fuse}{List of fusion blocks. A block penalizes
 \code{lambda * sum_{i<j} w_ij |p_i - p_j|} over the parameters of the block, plus
 \code{lambda * w_ia |p_i - a|} toward an optional anchor \code{a}.
-Parameters with equal values move as one and split again when the data
-pull them apart. A block is a character vector of parameter names or a
+Parameters with equal values are updated jointly and separate again if the
+data support different values. A block is a character vector of parameter names or a
 list with \code{pars}, and optionally \code{lambda} (default: the scalar
 \code{lambda}), \code{anchor} (default none) and \code{weights}, an
 \code{(m+1) x (m+1)} matrix whose last row and column refer to the
 anchor (default all 1). Fused parameters must not appear in \code{mu}; if
-\code{fuse} is given and \code{mu} is not, \code{mu} is empty. Needs
+\code{fuse} is given and \code{mu} is not, \code{mu} is empty. Requires
 \code{boundary = "reflective"}.}
 }
 \value{
@@ -331,7 +332,7 @@ A list of class \code{trustfit} with components
 gradient and model Hessian at \code{argument}.}
 \item{\code{iterations}}{Number of iterations.}
 \item{\code{neval}}{Number of objective evaluations.}
-\item{\code{qnEval}}{Evaluations spent in a quasi-Newton phase.}
+\item{\code{qnEval}}{Number of evaluations in quasi-Newton phases.}
 \item{\code{qnSkipped}}{Pairs rejected by the cautious test, and in a
 structured phase pairs that left the correction unchanged.}
 \item{\code{nSwitch}}{Number of handovers between phases.}
@@ -371,15 +372,15 @@ Hessian.
 \code{atBound} and \code{stopReason}, plus the trace.
 
 On the sparse path, see \code{sparse}, \code{hessian} is a sparse
-\code{Matrix}, and \code{lowrank} where the objective returns one or a
-BFGS phase adds the correction: the Hessian is then \code{hessian} plus
-that part.
+\code{Matrix}, and \code{lowrank} is present if the objective returns one or
+a BFGS phase adds the correction: the Hessian is then \code{hessian} plus
+the low-rank part.
 
 \code{trustL1} returns a list without class with \code{argument},
 \code{value}, \code{gradient}, \code{hessian}, \code{iterations},
 \code{converged}, \code{atBound} and \code{stopReason}, plus the trace
 without \code{hessianSource}. \code{value} and \code{gradient} include the
-penalty, whose gradient counts zero on a kink; \code{hessian} is that of
+penalty, whose gradient is set to zero on a kink; \code{hessian} is that of
 \code{objfun}.
 
 A multiple-shooting run returns \code{argument}, \code{value},
@@ -404,12 +405,12 @@ Hessian.
 
 Without \code{hessianMethod}, \code{phases}, \code{switches} and a
 \code{sweep} in \code{...}, \code{trust} runs the hybrid method of Fides
-(Fröhlich and Sorger 2022): Gauss-Newton until the trust radius stayed the
-same for 20 consecutive iterations, then BFGS for the rest of the run. The
-BFGS approximation starts from the Gauss-Newton Hessian at \code{parinit},
-made positive definite, takes every accepted step of the Gauss-Newton phase
-as an update, and the trust radius stays at the switch. These are the
-phases
+(Fröhlich and Sorger 2022): Gauss-Newton until the trust radius has been
+constant for 20 consecutive iterations, then BFGS for the remainder of the
+run. The BFGS approximation is initialized with the Gauss-Newton Hessian at
+\code{parinit}, made positive definite, and updated with every accepted step
+of the Gauss-Newton phase. The trust radius is retained at the switch. The
+corresponding phases are
 \preformatted{list(gn = list(hessianMethod = "gn", radiusStall = 20, onStop = "end"),
      bfgs = list(hessianMethod = "bfgs", sweep = "forward", keepRadius = TRUE,
                  qnControl = list(hessianInit = "tracked")))}
@@ -422,8 +423,8 @@ on the sparse path, see \code{sparse}.
 
 \code{boundary = "reflective"} (default) uses the interior
 trust-region-reflective scheme of Coleman and Li. Iterates stay strictly
-inside the box and never land exactly on a bound; \code{atBound} in the
-result reports which parameters a bound holds.
+inside the box and never attain a bound exactly; \code{atBound} in the
+result indicates the parameters held by a bound.
 
 \code{boundary = "clip"}: active-set reduction with componentwise clipping,
 with a single \code{"gn"} phase. The run stops when a trial point, accepted
@@ -436,10 +437,9 @@ failed evaluations in a row end the run with \code{stopReason = "iterlim"}.
 \section{Convergence}{
 
 With \code{boundary = "reflective"} the run stops as soon as one of the
-following holds. The gradient test is
-evaluated at the current iterate; the value and step tests count only on an
-accepted step, the model test also on a rejected Newton step from inside the
-trust region.
+following criteria is satisfied. The gradient test is evaluated at the
+current iterate; the value and step tests apply only to an accepted step,
+the model test also to a rejected Newton step from inside the trust region.
 \itemize{
 \item \code{gtol}: the first-order optimality measure
 \eqn{\max_i |v_i g_i|} is at most \code{gtol}, with \eqn{v_i} the
@@ -449,47 +449,49 @@ bound is infinite. Without bounds it is \eqn{\max_i |g_i|}.
 \item \code{mtol}: the predicted reduction
 \eqn{|g^\top p + \frac{1}{2} p^\top H p| <} \code{mtol}.
 \item \code{xtol}: the step norm is below \code{xtol}.
-\item stagnation: five consecutive rejected steps left the objective
-flat within \code{ftol}.
+\item stagnation: the objective is constant within \code{ftol} over five
+consecutive rejected steps.
 \item \code{rmin}: the trust radius is below \code{rmin}, or a step
 no longer changes the parameters in floating point. Reports
 \code{converged = FALSE}.
 }
 A \code{"gradient"}, \code{"fvalue"} or \code{"preddiff"} stop that ends the run
-also needs the full Newton step of the model at the current iterate to
-predict a decrease of at most \code{mtol},
+additionally requires that the full Newton step of the model at the current
+iterate predicts a decrease of at most \code{mtol},
 \eqn{\frac{1}{2} g^\top H^{+} g \le} \code{mtol}, in the variables scaled
 for the bounds. \eqn{H^{+}} is the pseudoinverse of the positive part of
-\eqn{H} in the eigenbasis; with \code{sparse = TRUE} the decrease comes
+\eqn{H} in the eigenbasis; with \code{sparse = TRUE} the decrease is computed
 from the factorization of \eqn{H} where \eqn{H} is positive definite and
-from the dense eigendecomposition elsewhere. \code{trustL1} applies the
-same condition to the model of the coordinates not held at a kink. Without
-the condition the run goes on, within \code{iterlim}; \code{mtol = 0}
-drops the condition. A run that goes on this way and then ends on the
-radius without an accepted step that changes the value by \code{ftol} or
-more ends on the stop held back, with \code{converged = TRUE}: the decrease
-the model predicts is below the resolution of the objective.
+from the dense eigendecomposition otherwise. \code{trustL1} applies the
+same condition to the model of the coordinates not held at a kink. If the
+condition is violated, the stop is deferred and the run continues, within
+\code{iterlim}; \code{mtol = 0} disables the condition. If a continued run
+then terminates on the radius without an accepted step that changes the
+value by \code{ftol} or more, the deferred stop is reported, with
+\code{converged = TRUE}: the decrease predicted by the model is below the
+resolution of the objective.
 
-\code{stopReason} in the result names the test that fired:
+\code{stopReason} in the result names the test that ended the run:
 \code{"gradient"}, \code{"fvalue"}, \code{"preddiff"}, \code{"step"},
 \code{"stagnation"}, \code{"radius"}, \code{"objfun"} (three failed
 evaluations in a row, ten with multiple shooting) or \code{"iterlim"}.
-Stagnation reports \code{converged = TRUE} where the full Newton step
-predicts a decrease of at most \code{mtol} or a stop was held back as
+Stagnation reports \code{converged = TRUE} if the full Newton step
+predicts a decrease of at most \code{mtol}, here with the absolute values
+of negative eigenvalues of \eqn{H}, or if a stop was deferred as described
 above, and \code{converged = FALSE} otherwise.
 
 Only \code{gtol} tests first-order optimality. While \code{switches}
 remain, see \code{phases}, an \code{"fvalue"}, \code{"preddiff"},
-\code{"step"} or \code{"stagnation"} stop hands over to the next phase
+\code{"step"} or \code{"stagnation"} stop initiates the next phase
 instead of ending the run. In a quasi-Newton phase \code{"fvalue"},
 \code{"preddiff"} and \code{"step"} do not end the run. A phase that
-reaches the \code{iterlim} of that phase ends like a soft stop, with
-\code{stopReason = "iterlim"} and \code{converged = FALSE} when no
-handover is left. The total \code{iterlim} ends the run in any phase, with
+reaches the \code{iterlim} of that phase also initiates the next phase; if no
+handover remains, the run ends with \code{stopReason = "iterlim"} and
+\code{converged = FALSE}. The total \code{iterlim} ends the run in any phase, with
 \code{stopReason = "iterlim"} and \code{converged = FALSE}.
 
 \code{argument}, \code{value}, \code{gradient}, \code{hessian} and
-\code{atBound} in the result belong to the best iterate visited, which is
+\code{atBound} in the result refer to the best iterate visited, which is
 the last accepted one when \code{stepControl$nonmonotone = 0}.
 }
 
@@ -497,18 +499,17 @@ the last accepted one when \code{stepControl$nonmonotone = 0}.
 
 An objective built by \code{\link{normL2}(..., multipleShootingControl = )},
 alone or in a sum, is optimized by multiple shooting with the same controls.
-Not available then: \code{hessianMethod = "exact"} and the structured
+Not available in this case: \code{hessianMethod = "exact"} and the structured
 methods, more than one phase,
 \code{switches}, \code{qnControl$hessianInit = "exact"},
 \code{qnControl$hessianReseed}, \code{qnControl$qnMemory},
 \code{stepControl$nonmonotone},
 \code{boundary = "clip"}, \code{minimize = FALSE} and \code{traceFile}.
-The run reports \code{converged = TRUE} only when the scaled gaps between
-the segments are below \code{tolControl$ctol}. The stops follow section
-Convergence, with the full step of the condensed model as the Newton step;
-stagnation also needs the gaps flat within \code{ctol}. The method is
-described in
-the methods article
+The run reports \code{converged = TRUE} only if the scaled gaps between
+the segments are below \code{tolControl$ctol}. The stopping criteria are those
+of section Convergence, with the full step of the condensed model as the
+Newton step; stagnation additionally requires gaps constant within
+\code{ctol}. The method is described in the methods article
 \href{https://dmodverse.github.io/dMod2/articles/methods-multiple-shooting.html}{Multiple shooting}.
 }
 

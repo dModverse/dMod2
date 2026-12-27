@@ -232,7 +232,7 @@ orbitPred <- lapply(orbits, function(o)
 
 verdict <- data.frame(
   direction  = paste0("X", seq_along(orbits)),
-  type       = sapply(res$symmetries, `[[`, "type"),
+  kind       = sapply(res$symmetries, `[[`, "kind"),
   moves      = sapply(orbits, function(o) paste(o$moved, collapse = ",")),
   epsMin     = sapply(orbits, function(o) min(o$eps)),
   epsMax     = sapply(orbits, function(o) max(o$eps)),
@@ -254,7 +254,7 @@ ggplot(orbitPred[[1]], aes(time, value, group = eps, color = eps)) +
   geom_line(linewidth = 0.3) +
   facet_wrap(~ name, scales = "free_y", ncol = 2) +
   scale_color_dMod2_div(name = expression(epsilon)) +
-  labs(title = sprintf("pre-Boetzinger, X1 (%s)", res$symmetries[[1]]$type),
+  labs(title = sprintf("pre-Boetzinger, X1 (%s)", res$symmetries[[1]]$kind),
        x = "time [ms]", y = NULL) +
   theme_dMod2(base_size = 9)
 
@@ -262,7 +262,7 @@ ggplot(orbitPred[[2]], aes(time, value, group = eps, color = eps)) +
   geom_line(linewidth = 0.3) +
   facet_wrap(~ name, scales = "free_y", ncol = 2) +
   scale_color_dMod2_div(name = expression(epsilon)) +
-  labs(title = sprintf("pre-Boetzinger, X2 (%s)", res$symmetries[[2]]$type),
+  labs(title = sprintf("pre-Boetzinger, X2 (%s)", res$symmetries[[2]]$kind),
        x = "time [ms]", y = NULL) +
   theme_dMod2(base_size = 9)
 
@@ -270,7 +270,7 @@ ggplot(orbitPred[[3]], aes(time, value, group = eps, color = eps)) +
   geom_line(linewidth = 0.3) +
   facet_wrap(~ name, scales = "free_y", ncol = 2) +
   scale_color_dMod2_div(name = expression(epsilon)) +
-  labs(title = sprintf("pre-Boetzinger, X3 (%s)", res$symmetries[[3]]$type),
+  labs(title = sprintf("pre-Boetzinger, X3 (%s)", res$symmetries[[3]]$kind),
        x = "time [ms]", y = NULL) +
   theme_dMod2(base_size = 9)
 

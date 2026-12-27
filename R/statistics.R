@@ -13,7 +13,7 @@
 #' Profile Likelihood
 #'
 #' Computes the profile likelihood of one or more parameters around an
-#' optimum. `method = "integrate"` follows the profile path by Euler steps of
+#' optimum. `method = "integrate"` computes the profile path by Euler steps of
 #' the path equation of the Lagrangian; `method = "optimize"` re-optimizes the
 #' other parameters at every step. A method of [stats::profile()] for dMod
 #' objective functions and plain R functions.
@@ -21,15 +21,15 @@
 #' @param fitted Objective function \code{fitted(pars, fixed, ...)} returning a
 #'   list with \code{value}, \code{gradient} and \code{hessian}. Numeric
 #'   attributes of the result, such as \code{"data"} and \code{"prior"}, are
-#'   kept as columns of the profile, except \code{chi2} and \code{chi2_*}.
+#'   returned as columns of the profile, except \code{chi2} and \code{chi2_*}.
 #' @param pars Named numeric parameter vector at the optimum.
 #' @param whichPar Numeric or character vector, the parameters to profile.
 #' @param alpha Significance level; the profile stops where the objective has
-#'   risen by \code{qchisq(1 - alpha, 1)}. Default \code{0.05}.
-#' @param delta Rise in the objective at which a profile stops. Default
-#'   \code{NULL}, which uses \code{qchisq(1 - alpha, 1)}. Pass
-#'   [profileThreshold()] with the arguments later given to
-#'   [confint.parframe()], so the profile reaches that threshold.
+#'   increased by \code{qchisq(1 - alpha, 1)}. Default \code{0.05}.
+#' @param delta Increase of the objective at which a profile stops. Default
+#'   \code{NULL}, which uses \code{qchisq(1 - alpha, 1)}. With
+#'   [profileThreshold()], called with the arguments later passed to
+#'   [confint.parframe()], the profile extends to that threshold.
 #' @param limits Numeric of length 2, the lower and upper deviation from
 #'   \code{pars[whichPar]} at which a profile stops. Default
 #'   \code{c(lower = -Inf, upper = Inf)}.
@@ -42,15 +42,15 @@
 #'       \code{1e-4} / \code{1e-2}.}
 #'     \item{\code{min}, \code{max}}{Bounds on the step size. \code{1e-4} and
 #'       \code{Inf} for both methods.}
-#'     \item{\code{atol}}{The step shrinks by a factor 1.5 when actual and
-#'       predicted change of the objective differ by more than \code{atol}.
+#'     \item{\code{atol}}{The step is reduced by a factor 1.5 if the actual and
+#'       predicted changes of the objective differ by more than \code{atol}.
 #'       \code{1e-2} / \code{1e-1}.}
-#'     \item{\code{rtol}}{The step doubles when the difference is below
+#'     \item{\code{rtol}}{The step is doubled if the difference is below
 #'       \code{0.3 * atol}, or below \code{0.3 * rtol} relative to the actual
 #'       change. \code{1e-2} / \code{1e-1}.}
 #'     \item{\code{limit}}{Maximum number of steps per side. \code{500} /
 #'       \code{100}.}
-#'     \item{\code{stop}}{Component of the objective whose rise is compared
+#'     \item{\code{stop}}{Component of the objective whose increase is compared
 #'       with \code{delta}: \code{"value"} or the name of a numeric attribute
 #'       such as \code{"data"}. \code{"value"} for both methods.}
 #'   }
@@ -60,17 +60,17 @@
 #'     \item{\code{gamma}}{Initial factor of the correction toward the
 #'       optimum of the other parameters. \code{1} / \code{0}.}
 #'     \item{\code{W}}{Matrix in the path equation, \code{"hessian"} or
-#'       \code{"identity"}. \code{"hessian"} is the exact Hessian where
-#'       \code{fitted} returns one with \code{deriv2 = TRUE}, as a model built
-#'       with second derivatives does, otherwise the one \code{fitted} returns,
+#'       \code{"identity"}. \code{"hessian"} is the exact Hessian if
+#'       \code{fitted} returns one with \code{deriv2 = TRUE}, as for a model built
+#'       with second derivatives, otherwise the default Hessian of \code{fitted},
 #'       for [normL2()] the Gauss-Newton matrix; \code{deriv2 = FALSE} in
-#'       \code{...} keeps that one. With \code{"identity"} a step moves the
+#'       \code{...} selects the latter. With \code{"identity"} a step changes the
 #'       profiled parameter alone and the others are reoptimized at every step.
 #'       \code{"hessian"} / \code{"identity"}.}
 #'     \item{\code{reoptimize}}{Whether every step is followed by a fit of the
 #'       other parameters with [trust()]. \code{TRUE} for both methods.}
 #'     \item{\code{correction}}{Relative correction above which \code{gamma}
-#'       is halved; below half of it \code{gamma} doubles up to the initial
+#'       is halved; below half of it \code{gamma} is doubled up to the initial
 #'       value. \code{1} for both methods.}
 #'     \item{\code{reg}}{Where the Hessian bordered by the constraint is
 #'       numerically singular, the path equation is solved by a pseudoinverse
@@ -83,12 +83,12 @@
 #'   for \code{"optimize"}. Any other argument of [trust()] can be added.
 #' @param verbose Logical, print progress. Default \code{FALSE}.
 #' @param cores Number of parallel workers over parameters, or
-#'   `c(pars = , conditions = )` to also give each worker a condition axis,
-#'   which selects a PSOCK backend. Keep the product with the threads of each
-#'   objective evaluation below the number of cores. Default \code{1}.
+#'   `c(pars = , conditions = )` to parallelize each worker over the conditions
+#'   as well, which selects a PSOCK backend. The product with the threads of each
+#'   objective evaluation should stay below the number of cores. Default \code{1}.
 #' @param cautiousMode Logical. If \code{TRUE}, every step is written to
 #'   \code{profiles-interRes/<parameter>-<side>.R} in the working directory,
-#'   and the files are kept. Default \code{FALSE}.
+#'   and the files are retained. Default \code{FALSE}.
 #' @param side \code{"both"} (default), \code{"left"} or \code{"right"}, the
 #'   side of the optimum to profile.
 #' @param sparse \code{"auto"} (default), \code{TRUE} or \code{FALSE}: the
@@ -464,18 +464,18 @@ profile.function <- function(fitted, ...) profile.objfn(fitted, ...)
 #' Threshold for a Profile Likelihood
 #'
 #' @description
-#' How far a profile has to rise for a parameter value to leave the confidence
-#' region. `"chisq"` is the asymptotic \eqn{\chi^2_1} quantile. `"F"` is the
+#' Computes the increase of a profile that delimits the confidence region of a
+#' parameter. `"chisq"` is the asymptotic \eqn{\chi^2_1} quantile. `"F"` is the
 #' finite-sample threshold \eqn{n\log(1 + F_{1,\nu,1-\alpha}/\nu)},
 #' \eqn{\nu = n - p}, exact for Gaussian errors with a single sigma profiled
 #' out and the generalization of the classical t interval.
 #'
-#' @param level the confidence level required.
+#' @param level the confidence level.
 #' @param method `"chisq"` (default) or `"F"`.
 #' @param n number of data points. Only for `method = "F"`.
 #' @param p number of estimated mean parameters, that is without the
-#' error-model parameters. Only for `method = "F"`. [remlLeverage] reports the
-#' effective count, which is what to pass when directions are non-identifiable.
+#' error-model parameters. Only for `method = "F"`. With non-identifiable
+#' directions, the effective number returned by [remlLeverage] is to be used.
 #'
 #' @return A single number.
 #' @seealso [profile()][profile.objfn], [confint.parframe()]
@@ -501,12 +501,12 @@ profileThreshold <- function(level = 0.95, method = c("chisq", "F"),
 
 #' Confidence Intervals from Profiles
 #'
-#' @description Reads confidence intervals off profile likelihoods. Where a
-#'   profile does not reach the threshold, the last part of it is extrapolated
+#' @description Computes confidence intervals from profile likelihoods. If a
+#'   profile does not reach the threshold, the last part is extrapolated
 #'   linearly.
 #' @param object A `parframe` returned by [profile()][profile.objfn].
-#' @param parm Names of the parameters to give intervals for. Default `NULL`,
-#'   all profiled parameters.
+#' @param parm Names of the parameters for which intervals are computed. Default
+#'   `NULL`, all profiled parameters.
 #' @param level The confidence level. Default `0.95`.
 #' @param ... Not used.
 #' @param val.column Column of the profile the threshold applies to, for
@@ -517,7 +517,7 @@ profileThreshold <- function(level = 0.95, method = c("chisq", "F"),
 #' @inheritParams profileThreshold
 #' @return A data frame with one row per parameter and columns `name`,
 #'   `value` (the value at the optimum), `lower` and `upper`. A bound is `NA`
-#'   or infinite when the profile on that side is too short or does not rise
+#'   or infinite if the profile on that side is too short or does not increase
 #'   toward the threshold.
 #' @seealso [profile()][profile.objfn], [profileThreshold()]
 #' @importFrom stats qf
@@ -634,17 +634,17 @@ confint.parframe <- function(object, parm = NULL, level = 0.95, ...,
 #'   returned. Default `NULL`, all of them. With a sparse Hessian (a `Matrix`,
 #'   from `hessian = "sparse"`) only these columns are solved for.
 #' @param parupper,parlower Named upper and lower bounds. Parameters at or
-#'   beyond a bound count as fixed, as do those that `object$atBound` marks.
+#'   beyond a bound are treated as fixed, as are those marked by `object$atBound`.
 #'   Default `NULL`.
 #' @param ... Not used.
 #'
 #' @return Square matrix with the parameter names as dimnames: the inverse of
 #'   half the Hessian of `object` (pseudo-inverse when singular), with rows
 #'   and columns of fixed parameters set to zero. A sparse Hessian is factorized
-#'   by sparse Cholesky; when singular, a pseudo-inverse is taken up to 5000
-#'   free parameters and an error raised beyond. For a `trustfit`, `NULL`
-#'   when it has no `argument`, and an error when it has no Hessian; the fits
-#'   of [mstrust()] have none, use `vcov(obj(fit$argument))` for them.
+#'   by sparse Cholesky; if singular, a pseudo-inverse is computed for up to 5000
+#'   free parameters and an error is raised beyond. For a `trustfit`, `NULL`
+#'   without `argument`, and an error without a Hessian; the fits of [mstrust()]
+#'   contain no Hessian and require `vcov(obj(fit$argument))`.
 #' @seealso [trust()], [mstrust()]
 #' @examples
 #' obj <- function(x, ...) {
@@ -759,14 +759,14 @@ vcov.trustfit <- function(object, parupper = NULL, parlower = NULL, which = NULL
 #' @param objfun Objective function, see [trust()].
 #' @param center Named numeric parameter center, or a parframe whose rows are
 #'   used as starting points; `fits` is then the number of rows. The random
-#'   starts, those of retries included, are drawn before the fits are spread
-#'   over `cores`, so [set.seed()] reproduces a run.
+#'   starts, including those of retries, are drawn before the fits are
+#'   distributed over `cores`, so a run is reproducible with [set.seed()].
 #' @param rinit,rmax Initial and maximum trust-region radius, see [trust()].
 #'   Default `0.1` and `10`.
 #' @param fits Number of fits. Default `20`.
 #' @param cores Number of parallel fits, or `c(fits = , conditions = )` to
-#'   also give each fit a condition axis, which selects a PSOCK backend. Keep
-#'   the product below the number of cores. Default `1`.
+#'   parallelize each fit over the conditions as well, which selects a PSOCK
+#'   backend. The product should stay below the number of cores. Default `1`.
 #' @param optmethod Optimizer, a function or a function name, called via
 #'   `do.call(optmethod, ...)`. Default `"trust"`. Arguments in `...` are
 #'   routed by the formals of this optimizer.
@@ -779,8 +779,8 @@ vcov.trustfit <- function(object, parupper = NULL, parlower = NULL, which = NULL
 #' @param output Logical, write every fit and the final parlist to disk.
 #'   Default `FALSE`.
 #' @param cautiousMode Logical. With `output = TRUE`, also write every fit
-#'   deparsed to an `.R` file in `interRes/`, which is kept after the run while
-#'   the `.Rda` files in it are removed. Default `FALSE`.
+#'   deparsed to an `.R` file in `interRes/`, which is retained after the run
+#'   while the `.Rda` files in it are removed. Default `FALSE`.
 #' @param startFromCenter Logical. If `TRUE`, the first fit starts at
 #'   `center` without offset. Default `FALSE`.
 #' @param retry Logical. If `TRUE` (default), a fit that fails with an error
@@ -789,16 +789,16 @@ vcov.trustfit <- function(object, parupper = NULL, parlower = NULL, which = NULL
 #' @param nTries Maximum number of attempts per fit, including the first.
 #'   Default `10`.
 #' @param ... Arguments passed by name to `optmethod`, `samplefun` or
-#'   `objfun`. Names matching neither the optimizer nor the sampler go to
-#'   `objfun`.
+#'   `objfun`. Names matching neither the optimizer nor the sampler are passed
+#'   to `objfun`.
 #'
-#' @details Nothing is written to disk unless `output`, `cautiousMode` or a
-#'   `traceFile` argument for [trust()] asks for it. Files then go to
+#' @details Files are written only with `output`, `cautiousMode` or a
+#'   `traceFile` argument for [trust()]. The output directory is
 #'   `<resultPath>/<name>/trial-<k>-<date>/`: the per-fit files in the
 #'   subfolder `interRes/`, which is removed on completion unless
 #'   `cautiousMode = TRUE`, the final `parameterList.Rda` (with `output`) and
 #'   the log `mstrust.log`. [load.parlist()] reads the fits from `interRes/`
-#'   of a run that is still going or was aborted.
+#'   of a run that is still in progress or was aborted.
 #'
 #' @return A parlist with one entry per fit, failed fits included. Each entry
 #'   is the result of the optimizer without `hessian`, plus `parinit`, the
@@ -807,7 +807,7 @@ vcov.trustfit <- function(object, parupper = NULL, parlower = NULL, which = NULL
 #'   covariance at a fit, use `vcov(objfun(fit$argument))`. The attribute
 #'   `"run"` holds the start time, total wall time, number of fits, cores,
 #'   optimizer and sampler with their arguments, and the versions of R, dMod2
-#'   and cppDE. [as.parframe()] turns the parlist into a table.
+#'   and cppDE. [as.parframe()] converts the parlist to a table.
 #'
 #' @seealso [trust()], [msParframe()], [as.parframe()], [load.parlist()]; the guide
 #'   chapters [Optimization](https://dmodverse.github.io/dMod2/articles/guide-optimization.html) and
@@ -1128,13 +1128,13 @@ load.parlist <- function(folder) {
 #'   `time` and `condition`, define a condition. Default `"condition"`.
 #' @param datatrans Character, an expression in `x` applied to `value` before
 #'   the reduction, for example `"log(x)"`. Default `NULL`.
-#' @param keep Names of columns that are kept although their values differ
+#' @param keep Names of columns that are retained although their values differ
 #'   within a condition; the first value is used. Default `NULL`.
 #' @param weighted Logical. If `TRUE`, mean and standard error are weighted by
 #'   `1 / sigma^2` from the column `sigma` of `data`. Default `FALSE`.
 #'
 #' @details
-#' A column not in `select` is kept when it has the same value for all
+#' A column not in `select` is retained if the value is identical for all
 #' replicates of every condition, otherwise it is dropped with a message.
 #'
 #' @return
@@ -1148,7 +1148,7 @@ load.parlist <- function(folder) {
 #'  \item{condition}{The values of the `select` columns other than `name` and
 #'    `time`, joined by `"_"`.}
 #' }
-#' followed by the kept columns.
+#' followed by the retained columns.
 #'
 #' @seealso [fitErrorModel()]
 #'
@@ -1242,8 +1242,8 @@ reduceReplicates.data.frame <- function(data, select = "condition", datatrans = 
 #' @param factors Character vector, the columns of `data` whose value
 #'   combinations define groups. The model is fitted separately per group.
 #' @param errorModel Character, the variance of a single measurement as an
-#'   expression in the mean `x` and the parameters, built from the functions
-#'   [stats::deriv()] differentiates. Default `"exp(s0)+exp(srel)*x^2"`.
+#'   expression in the mean `x` and the parameters, composed of functions
+#'   supported by [stats::deriv()]. Default `"exp(s0)+exp(srel)*x^2"`.
 #' @param par Named numeric vector of starting values for the parameters of
 #'   `errorModel`. Default `c(s0 = 1, srel = 0.1)`.
 #' @param lower,upper Bounds on the parameters, named or in the order of
@@ -1255,8 +1255,8 @@ reduceReplicates.data.frame <- function(data, select = "condition", datatrans = 
 #' @param ... Further arguments passed to `optimx::optimr()`, which runs
 #'   `"L-BFGS-B"`.
 #'
-#' @return `data` with `sigma` replaced by the standard error of the mean that
-#'   the fitted model gives.
+#' @return `data` with `sigma` replaced by the standard error of the mean
+#'   according to the fitted model.
 #'
 #'   With `blather = TRUE`, a data frame with the columns of `data`, `sigma`
 #'   replaced as above, one column per parameter of `errorModel` with the

@@ -26,16 +26,16 @@ parframe(
 \arguments{
 \item{x}{data frame. Default \code{NULL} gives an empty parameter frame.}
 
-\item{i}{row index in any format; missing keeps all rows. Used alone, as in
-\code{x[j]}, it selects columns, as for a data frame.}
+\item{i}{row index in any format; if missing, all rows are selected. As the
+only index, as in \code{x[j]}, it selects columns, as for a data frame.}
 
-\item{j}{column index in any format; missing keeps all columns.}
+\item{j}{column index in any format; if missing, all columns are selected.}
 
 \item{drop}{logical. Default \code{FALSE}. \code{TRUE} returns a plain data frame or
 vector instead of a \code{parframe}.}
 
-\item{...}{for \code{subset()}, logical expressions in the columns of \code{x}; a row
-is kept where all of them are \code{TRUE}. For \code{rbind()}, parameter frames with
+\item{...}{for \code{subset()}, logical expressions in the columns of \code{x}; the rows
+for which all of them are \code{TRUE} are selected. For \code{rbind()}, parameter frames with
 the same columns.}
 
 \item{deparse.level}{not used.}
@@ -61,14 +61,14 @@ value, converged), attributes of an objective function (e.g. data and prior
 contribution) and the parameters.
 }
 \details{
-\code{rbind()} keeps the attributes of the first frame. Profiles of one
-parameter computed in parts, such as the left and right side, are joined
-into one: the repeated optimum is dropped and the points are sorted by
+\code{rbind()} preserves the attributes of the first frame. Profiles of one
+parameter computed in parts, such as the left and right side, are merged
+into one: the repeated optimum is removed and the points are sorted by
 \code{constraint}.
 
-Parameter frames can be subsetted either by \verb{[ , ]} or by \code{subset}. If
-\verb{[ , index]} is used, the names of the removed columns will also be removed from
-the corresponding attributes, i.e. metanames, obj.attributes and parameters.
+Parameter frames can be subsetted either by \verb{[ , ]} or by \code{subset}. With
+\verb{[ , index]}, the names of the removed columns are also removed from the
+corresponding attributes, i.e. metanames, obj.attributes and parameters.
 }
 \examples{
 pf <- parframe(data.frame(value = c(3, 1, 2), a = c(1, 2, 3), b = c(0, 1, 0)),

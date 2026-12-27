@@ -27,8 +27,9 @@ Soft Rayleigh Constraint on Positive Parameters
 \details{
 Computes the Rayleigh prior on the \verb{-2 log} scale,
 \deqn{-2\log p + 4\log\sigma + p^2/\sigma^2.}
-Unlike the exponential it vanishes at 0, so it keeps a parameter away from
-both 0 and large values. The value is \code{Inf} for a non-positive parameter.
+Unlike the exponential density, the Rayleigh density vanishes at 0, so both
+values near 0 and large values are penalized. The value is \code{Inf} for a
+non-positive parameter.
 }
 \examples{
 prior <- constraintRayleigh(sigma = c(k1 = 3))

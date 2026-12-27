@@ -21,7 +21,10 @@ conditions. Default \code{NULL}.}
 \value{
 A list of \code{eqnvec} objects, one per condition. If \code{conditions} has
 length one, the \code{eqnvec} itself. For an \code{odemodel}, the \code{eqnvec} of the
-model.
+model. For a product \code{p1 * p2} of two \code{parfn}, the equations of \code{p1} with
+those of \code{p2} inserted, \code{NULL} if an operand has no explicit equations
+(an implicit steady state); for a product with a \code{prdfn}, the equations of
+the \code{prdfn}, otherwise those of \code{p2}.
 }
 \description{
 Extract the Equations of an Object

@@ -12,8 +12,9 @@
 \item{method}{\code{"fit"} (default) the marginal log-likelihood of the fit;
 \code{"importance"} the marginal log-likelihood at the estimates by importance
 sampling on the model, for spike-and-slab random effects of one grouping
-(normal ones beside). The proposal is the mixture of the approximation of
-the fit with widened spreads; the fit must contain the design.}
+(also in combination with normal ones). The proposal is the mixture of the
+approximation of the fit with widened spreads; the fit must contain the
+design.}
 
 \item{draws}{Draws per group for \code{method = "importance"}, default 1000.}
 

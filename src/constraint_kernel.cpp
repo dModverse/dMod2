@@ -1,13 +1,13 @@
 // dMod constraintL2 + datapointL2 C++ kernels.
 //
 // constraintL2_scalar_kernel: prior penalty (p - mu)^2 / sigma^2 + (est?
-//   2 log sigma : 0). Supports the dP chain rule and the dP2 exact-second-order
+//   2 log sigma : 0). Supports the dP chain rule and the exact second-order dP2
 //   term. With deriv = false only the value is returned.
 //
-// datapointL2_kernel: single-data-point L2 penalty (pred - target)^2 / sigma^2
-//   for a single (condition, time, observable) cell against a target value
-//   which is itself a parameter. With deriv = false only value and prediction
-//   are returned.
+// datapointL2_kernel: L2 penalty (pred - target)^2 / sigma^2 of a single data
+//   point, given by condition, time and observable, against a target value that
+//   is itself a parameter. With deriv = false only value and prediction are
+//   returned.
 //
 
 #include "residual_kernel.h"
@@ -88,8 +88,8 @@ void sandwich_hess(const double* dP, int n_inner, int n_theta,
                   &beta2, hess_theta_colmajor, &n_theta FCONE FCONE);
 }
 
-// dP on the rows of `inner`, matched by name. A parameter without a row
-// depends on no free parameter (it is fixed) and gets a zero row.
+// dP on the rows of `inner`, matched by name. An inner parameter without a row is fixed,
+// i.e. independent of all free parameters, and yields a zero row.
 NumericMatrix align_dP_rows(NumericMatrix dP, const CharacterVector& inner) {
   const int n_inner = inner.size();
   const int n_theta = dP.ncol();
@@ -135,13 +135,13 @@ List constraintL2_scalar_kernel(
     bool deriv = true,
     bool build_hessian = true) {
 
-  // allp: name -> value over pars and fixed. pars are outer (theta) values when
-  // dP is given, inner values otherwise; under `est` sigma comes from allp too.
+  // allp: name -> value over pars and fixed. pars contains outer (theta) values if dP is
+  // given and inner values otherwise; under `est`, sigma is also read from allp.
   const int n_inner_full = inner_par_names.size();
   std::vector<std::string> allp_names;
   std::vector<double>      allp_vals;
   if (dP_opt.isNotNull()) {
-    // pars are named by theta; the inner parameter values come from the allp lookup
+    // pars are named by theta; the inner parameter values are read from allp
     NumericVector p = pars;
     CharacterVector pn = p.names();
     for (int i = 0; i < p.size(); ++i) {
@@ -240,9 +240,9 @@ List constraintL2_scalar_kernel(
     }
   }
 
-  // Chain rule via dP / exact dP2 contribution. The Hessian sandwich (and the
-  // dP2 term) is skipped entirely under build_hessian = false; only the
-  // gradient chain rule runs and the result has a NULL hessian.
+  // Chain rule via dP and exact dP2 contribution. With build_hessian = false the Hessian
+  // sandwich and the dP2 term are skipped: only the gradient is computed, and the result
+  // has a NULL hessian.
   NumericVector grad_out;
   RObject hess_out = R_NilValue;
   CharacterVector theta_names;
@@ -404,8 +404,8 @@ List datapointL2_kernel(
   const int idx_value = find_name(pouter_names, value_par);
   if (idx_value >= 0) dres_dp[idx_value] = -1.0;
 
-  // 5. Gradient + Hessian. The Hessian (and the exact d2pred term) is skipped
-  // entirely under build_hessian = false; the result then has a NULL hessian.
+  // 5. Gradient + Hessian. With build_hessian = false the Hessian and the exact d2pred
+  // term are skipped, and the result has a NULL hessian.
   std::vector<double> gr(n_p, 0.0);
   std::vector<double> hs;
   if (build_hessian) hs.assign((std::size_t) n_p * n_p, 0.0);

@@ -1,6 +1,6 @@
-// Reachability in the dependency graph of a model, for the random effects that reach the data of
-// their group (.etaReach()): edges from -> to between named nodes, and per source whether a
-// breadth-first search from it meets a sink.
+// Reachability in the dependency graph of a model, used to determine the random effects that affect the
+// data of their group (.etaReach()): edges from -> to between named nodes, and per source whether a
+// breadth-first search from it reaches a sink.
 
 #include <Rcpp.h>
 

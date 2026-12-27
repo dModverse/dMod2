@@ -1,8 +1,8 @@
-// The modes of the components of a joint FOCEI fit (.fitFoceiJoint()) in lock step: per round one
-// evaluation of the data terms of the components still moving, then per component a trust step on
-// the component data and the normal prior e' P e / 2, accepted by a separate ratio; a component whose step finds
-// the modes takes the last Newton step without a trial and drops out. The rules are those of the
-// inner search of the FOCEI kernel.
+// The modes of the components of a joint FOCEI fit (.fitFoceiJoint()) in lock step. Each round consists of
+// one evaluation of the data terms of all active components, followed by a trust-region step per component
+// on the component data and the normal prior e' P e / 2, accepted by a separate ratio per component. A
+// component whose step satisfies the convergence criterion takes the last Newton step without a trial and
+// becomes inactive. The rules are those of the inner search of the FOCEI kernel.
 
 #define USE_FC_LEN_T
 #include <Rcpp.h>
@@ -19,8 +19,8 @@ List trust_step_impl(NumericVector x, NumericVector g, NumericMatrix H, double r
 
 namespace {
 
-// A component at the etas: the value, gradient and Hessian of the component data and prior; `ok` false where
-// the prediction failed or the value is not finite.
+// A component at the etas: the value, gradient and Hessian of the component data and prior; `ok` is false
+// if the prediction failed or the value is not finite.
 struct Unit {
   std::vector<double> eta, grad, hess;
   double value = 0.0;
@@ -53,7 +53,7 @@ Unit withPrior(SEXP d, const std::vector<double>& eta, const NumericMatrix& P) {
   return u;
 }
 
-// The Newton step H^-1 g by an LU factor, as solve() in R; false where H is singular.
+// The Newton step H^-1 g by an LU factorization, as in solve() of R; false if H is singular.
 bool newtonStep(const Unit& u, std::vector<double>& s) {
   const int K = u.eta.size(), one = 1;
   std::vector<double> A(u.hess);
@@ -68,11 +68,11 @@ bool newtonStep(const Unit& u, std::vector<double>& s) {
 
 }  // namespace
 
-// `data_cb(idx, etas)`: per component idx (1-based) at the component etas, list(value, gradient, hessian) of the
-// data terms in the order of the etas, NULL where the prediction fails. `warm` holds the etas the
-// search starts from, `P` the prior precisions, `control` rinit, rmax, iterlim, steptol and mtol.
-// Returns the etas at the modes per component, with the evaluated steps per component in attribute
-// "iterations".
+// `data_cb(idx, etas)` returns, for the components idx (1-based) at the component etas, list(value,
+// gradient, hessian) of the data terms in the order of the etas, or NULL if the prediction fails. `warm`
+// contains the start values of the etas, `P` the prior precisions, `control` rinit, rmax, iterlim, steptol
+// and mtol. Returns the etas at the modes per component, with the number of evaluated steps per component
+// in attribute "iterations".
 // [[Rcpp::export]]
 List focei_units_lockstep(Function data_cb, List warm, List P, List control) {
   const int U = warm.size();
@@ -124,8 +124,8 @@ List focei_units_lockstep(Function data_cb, List warm, List P, List control) {
                                 NumericVector(K, R_NegInf), NumericVector(K, R_PosInf), NumericVector(K, 1.0), 0.95);
       const double p = -as<double>(st["quad"]), sn = as<double>(st["stepnorm"]);
       const bool nw = as<bool>(st["newton"]);
-      // found where the Newton step is below steptol, or a step on the boundary gains less than
-      // mtol of the value: rejections shrank the region below the distance to the modes
+      // converged if the Newton step is below steptol, or if a step on the boundary predicts less than
+      // mtol of the value: rejections have reduced the radius below the distance to the modes
       if ((nw && sn <= steptol) || (!nw && p <= mtol * std::max(1.0, std::fabs(u.value)))) {
         std::vector<double> s;
         double ns = 0.0;
@@ -154,8 +154,8 @@ List focei_units_lockstep(Function data_cb, List warm, List P, List control) {
       const int i = active[j];
       const Unit& t = trial[j];
       const double rho = t.ok ? (cur[i].value - t.value) / pred[j] : R_NegInf;
-      // near the modes, where a Newton step predicts less than 1e-6 of the value, also a smaller
-      // gradient accepts it: the solver's error in the value there exceeds what the step gains
+      // near the modes, where a Newton step predicts less than 1e-6 of the value, a trial is also accepted
+      // by a smaller gradient: the solver error of the value there exceeds the predicted decrease
       bool byGradient = false;
       if (rho <= 0 && t.ok && newton[j] && pred[j] <= 1e-6 * std::max(1.0, std::fabs(cur[i].value))) {
         double g0 = 0.0, g1 = 0.0;

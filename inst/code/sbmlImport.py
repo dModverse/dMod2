@@ -175,11 +175,15 @@ def parse_sbml(sbml_file):
     amount_species = []
     x0 = []
     species_idx = {}
+    # Reactions do not change a boundary or constant species; rate rules and events still do.
+    fixed_species = set()
     for i in range(model.getNumSpecies()):
         sp = model.getSpecies(i)
         sid = sp.getId()
         state_names.append(sid)
         species_idx[sid] = i
+        if sp.getBoundaryCondition() or sp.getConstant():
+            fixed_species.add(sid)
         species_compartments[sid] = sp.getCompartment()
         if sp.getHasOnlySubstanceUnits():
             amount_species.append(sid)
@@ -232,14 +236,14 @@ def parse_sbml(sbml_file):
         for k in range(rxn.getNumReactants()):
             sr = rxn.getReactant(k)
             sid = sr.getSpecies()
-            if sid in species_idx:
+            if sid in species_idx and sid not in fixed_species:
                 stoich = sr.getStoichiometry() if sr.isSetStoichiometry() else 1.0
                 S[species_idx[sid]][j] -= float(stoich)
 
         for k in range(rxn.getNumProducts()):
             sr = rxn.getProduct(k)
             sid = sr.getSpecies()
-            if sid in species_idx:
+            if sid in species_idx and sid not in fixed_species:
                 stoich = sr.getStoichiometry() if sr.isSetStoichiometry() else 1.0
                 S[species_idx[sid]][j] += float(stoich)
 

@@ -12,7 +12,7 @@ addEvent(event, var, time = 0, value = 0, root = NA, method = "replace", ...)
 \arguments{
 \item{var}{character, the state to which the event is applied.}
 
-\item{time}{character or numeric, the time at which the event happens, or
+\item{time}{character or numeric, the time at which the event occurs, or
 \code{NA} for an event triggered by \code{root}. Default \code{NULL} in \code{eventlist()} and
 \code{0} in \code{addEvent()}.}
 
@@ -38,10 +38,10 @@ arguments returns an empty eventlist.
 \description{
 An eventlist is a data frame with one event per row and the columns \code{var},
 \code{time}, \code{value}, \code{root} and \code{method}. Event time and value can be
-parameters, which can be estimated. Each event gives either a \code{time} or a
-\code{root} and has \code{NA} in the other column, so an event triggered by a root
-needs \code{time = NA} in \code{addEvent()}. \code{addEvent()} appends an event and is
-pipe-friendly.
+parameters, which can be estimated. Each event is defined by either a \code{time}
+or a \code{root} and has \code{NA} in the other column, so an event triggered by a root
+requires \code{time = NA} in \code{addEvent()}. \code{addEvent()} appends an event and can
+be used in a pipe.
 }
 \examples{
 # Add 1 to A at t = 5

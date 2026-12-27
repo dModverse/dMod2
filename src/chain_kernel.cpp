@@ -1,9 +1,8 @@
-// The native chain of normL2(data, g * x * p, errmodel = e) by the plan of .chainPlan(): per
-// condition the stages of the transformation through their own compiled functions, the
-// observables and the error model through theirs, and the data term; the solve in between is the
-// batch entry of the model, which R calls between chain_params() and chain_data(). Indices are
-// 0-based. A function that throws or a value that is not finite returns NULL, and the caller
-// takes the R path, which reports it.
+// The native chain of normL2(data, g * x * p, errmodel = e) following the plan of .chainPlan(): per
+// condition the stages of the transformation, the observables and the error model through their compiled
+// functions, and the data term. The solve is performed by the batch entry of the model, called from R
+// between chain_params() and chain_data(). Indices are 0-based. If a function throws or a value is not
+// finite, NULL is returned, and the caller evaluates the R path, which reports the error.
 
 #include <Rcpp.h>
 
@@ -43,8 +42,9 @@ struct ChainForkGuard {
 } chainForkGuard;
 #endif
 
-// The requested team, at most the processors, also for fewer conditions, so that libgomp keeps the
-// threads and cppDE their scratch; one thread inside a parallel region or in a forked child.
+// The requested team size, at most the number of processors, also for fewer conditions, so that libgomp
+// retains the threads and cppDE the thread-local scratch; one thread inside a parallel region or in a
+// forked child.
 int chainThreads(int requested, int n) {
   int nt = n > 1 ? std::max(1, requested) : 1;
 #ifndef _OPENMP
@@ -95,8 +95,8 @@ bool evalAd(DL_FUNC f, bool d2, std::vector<double>& x, std::vector<double>& p, 
   return true;
 }
 
-// The columns `idx` of an array [T, n, nd^k] as an array [T, idx, nd^k], k = 0, 1, 2. An index
-// -1 is the time: `time` in the value column, 0 in the derivative columns.
+// The columns `idx` of an array [T, n, nd^k] as an array [T, idx, nd^k], k = 0, 1, 2. The index -1 denotes
+// the time: `time` in the value column, 0 in the derivative columns.
 std::vector<double> columns(const double* a, int T, int n, const std::vector<int>& idx, std::size_t blocks,
                             const double* time = nullptr) {
   const int m = idx.size();
@@ -117,15 +117,16 @@ int position(const List& l, const char* name) {
   return -1;
 }
 
-// A stage of the transformation: a compiled function (kind 0) of the entries `in` of the vector
-// before it, or a steady state (kind 1) of them, solved by `pimpl` with derivatives of order
-// `order`; the stage has `nfo` outputs, then the entries `pass` of the vector before it. `guess` are the
-// entries a steady state starts from, -1 where it has none.
+// A stage of the transformation: a compiled function (kind 0) of the entries `in` of the preceding vector,
+// or a steady state (kind 1) of them, solved by `pimpl` with derivatives of order `order`. The result
+// consists of the `nfo` outputs of the stage, followed by the entries `pass` of the preceding vector.
+// `guess` contains the entries used as start values of a steady state, -1 for a missing start value.
 struct PStage {
   int kind = 0, nfo = 0, order = 0;
   DL_FUNC fn = nullptr, vjp = nullptr;
   dmod::pimpl::State* pimpl = nullptr;
   std::vector<int> in, pass, guess;
+  std::string key;
 };
 
 // The root of a steady-state stage at the stage inputs: x [ndep], D [ndep, n_in], D2 [ndep, n_in, n_in].
@@ -140,8 +141,8 @@ struct Vec {
   std::vector<double> v, J, H;
 };
 
-// A condition's stages, the outer entries `p_oidx` and per entry the direction `p_odir` and the
-// tangent row `p_ovrow`, -1 where it has none.
+// The stages of a condition, the outer entries `p_oidx` and per entry the direction `p_odir` and the
+// tangent row `p_ovrow`, -1 if absent.
 struct PPlan {
   std::vector<PStage> st;
   std::vector<int> oidx, odir, ovrow;
@@ -167,6 +168,7 @@ bool readPlan(const List& pc, PPlan& P) {
     } else {
       S.pimpl = dmod::pimpl::stateOf(l["state"]);
       S.order = as<int>(l["order"]);
+      S.key = as<std::string>(l["key"]);
       if (S.pimpl == nullptr) return false;
     }
     if (!Rf_isNull(l["vjp"])) S.vjp = address(l["vjp"]);
@@ -174,8 +176,8 @@ bool readPlan(const List& pc, PPlan& P) {
   return true;
 }
 
-// The roots of the steady-state stages of a condition, from the condition entry of `roots` (a list per stage,
-// NULL or list(x, D, D2)); the index of the first such stage without one, or -1.
+// Reads the roots of the steady-state stages of a condition from the condition entry of `roots` (a list
+// per stage, NULL or list(x, D, D2)). Returns the index of the first such stage without a root, or -1.
 int readRoots(SEXP roots, const PPlan& P, std::vector<Root>& R) {
   R.assign(P.st.size(), Root());
   for (std::size_t s = 0; s < P.st.size(); ++s) {
@@ -191,6 +193,16 @@ int readRoots(SEXP roots, const PPlan& P, std::vector<Root>& R) {
     if (!Rf_isNull(D2)) R[s].D2 = REAL(D2);
   }
   return -1;
+}
+
+// The directions of a condition integrated by the solve, as positions among the `nd` directions of the
+// condition: the entry `x_dirs` of the plan, or all directions if it is absent.
+std::vector<int> solveDirections(const List& pc, int nd) {
+  const int at = position(pc, "x_dirs");
+  if (at >= 0) return as<std::vector<int>>(pc[at]);
+  std::vector<int> all(nd);
+  for (int d = 0; d < nd; ++d) all[d] = d;
+  return all;
 }
 
 // The outer entries of a condition with their derivatives: unit directions, or with `V` the rows
@@ -212,8 +224,8 @@ Vec outerVec(const PPlan& P, const NumericVector& v, int nd, bool deriv2, const 
   return u;
 }
 
-// The stages [0, upto) of a condition on `u`, which becomes their result; with `keep` the input
-// of every stage. False where a function fails or a root is missing.
+// Applies the stages [0, upto) of a condition to `u`, which is overwritten by the result; `keep` stores
+// the input of every stage. Returns false if a function fails or a root is missing.
 bool runStages(const PPlan& P, const std::vector<Root>& R, Vec& u, int upto, int nd, bool deriv2,
                std::vector<Vec>* keep) {
   for (int s = 0; s < upto; ++s) {
@@ -256,7 +268,7 @@ bool runStages(const PPlan& P, const std::vector<Root>& R, Vec& u, int upto, int
       if (Q.x == nullptr || (nd > 0 && Q.D == nullptr) || (deriv2 && nd > 0 && Q.D2 == nullptr)) return false;
       const int nq = Q.ndep;
       for (int i = 0; i < nq; ++i) o.v[i] = Q.x[i];
-      // an input at -1 is a resting state absent from the vector: 0, without derivatives
+      // an input at -1 is a resting state absent from the vector: value 0, no derivatives
       for (int d = 0; d < nd; ++d)
         for (int j = 0; j < nin; ++j) {
           if (S.in[j] < 0) continue;
@@ -299,14 +311,13 @@ bool runStages(const PPlan& P, const std::vector<Root>& R, Vec& u, int upto, int
 }  // namespace
 
 
-// The transformations of all conditions and the argument lists of the batch solve. `values` holds
-// the outer values per condition, or one vector for all; `tangents`, a matrix over the free names
-// of a sweep plan, the directions instead of the free names themselves. The steady-state stages
-// are solved on the way, all conditions at a stage at once. Returns list(pv, pj, ph, args, roots,
-// warnings): per condition the inner values, their first [n_out, nd] and second derivatives
-// [n_out, nd, nd], the solve arguments and per stage the root (list(x, D, D2), NULL for a
-// compiled stage). NULL where a function fails or a root has no derivatives; an error where no
-// root is found.
+// The transformations of all conditions and the argument lists of the batch solve. `values` contains the
+// outer values per condition, or one vector for all; `tangents`, a matrix over the free names of a sweep
+// plan, the directions replacing the free names. Each steady-state stage is solved for all conditions at
+// once. Returns list(pv, pj, ph, args, roots, warnings): per condition the inner values, their first
+// [n_out, nd] and second derivatives [n_out, nd, nd], the solve arguments and per stage the root (list(x,
+// D, D2), NULL for a compiled stage). Returns NULL if a function fails or a root has no derivatives;
+// throws an error if no root is found.
 // [[Rcpp::export]]
 SEXP chain_params(List plan, List values, bool deriv, bool deriv2, int threads, SEXP tangents) {
   List conds = plan["cond"];
@@ -356,6 +367,7 @@ SEXP chain_params(List plan, List values, bool deriv, bool deriv2, int threads, 
       dmod::pimpl::Request q;
       q.st = S.pimpl;
       q.order = S.order;
+      q.key = S.key;
       for (int j : S.in) q.pv.push_back(j >= 0 ? res[c].v[j] : 0.0);
       for (int j : S.guess) q.guess.push_back(j >= 0 ? res[c].v[j] : 1.0);
       req.push_back(std::move(q));
@@ -398,29 +410,35 @@ SEXP chain_params(List plan, List values, bool deriv, bool deriv2, int threads, 
     outV[c] = NumericVector(u.v.begin(), u.v.end());
     outJ[c] = NumericVector(u.J.begin(), u.J.end());
     if (deriv2) outH[c] = NumericVector(u.H.begin(), u.H.end());
-    // the prepared arguments of the solve with the numbers of this evaluation
+    // the prepared arguments of the solve with the values of this evaluation
     SEXP prepared = pc["x_args"];
     List a = Rf_shallow_duplicate(prepared);
     IntegerVector xp = pc["x_parm"];
     const int atParms = position(a, "parms"), atTangent = position(a, "tangent"), atHessian = position(a, "hessian");
-    if (atParms < 0 || (deriv && atTangent < 0) || (deriv2 && atHessian < 0)) return R_NilValue;
+    // the directions integrated by the solve
+    std::vector<int> xd;
+    if (deriv) xd = solveDirections(pc, n);
+    const std::size_t m = xd.size();
+    if (atParms < 0 || (m > 0 && (atTangent < 0 || (deriv2 && atHessian < 0)))) return R_NilValue;
     const int nreq = xp.size();
     NumericVector parms(nreq);
     for (int q = 0; q < nreq; ++q) parms[q] = u.v[xp[q]];
     a[atParms] = parms;
-    if (deriv) {
-      NumericMatrix tg(nreq, (int) n);
-      for (std::size_t d = 0; d < n; ++d)
-        for (int q = 0; q < nreq; ++q) tg[q + nreq * d] = u.J[xp[q] + no * d];
+    if (deriv && atTangent >= 0) {
+      NumericMatrix tg(nreq, (int) m);
+      for (std::size_t d = 0; d < m; ++d)
+        for (int q = 0; q < nreq; ++q) tg[q + nreq * d] = u.J[xp[q] + no * xd[d]];
       RObject old = a[atTangent];
       tg.attr("dimnames") = old.attr("dimnames");
       a[atTangent] = tg;
     }
-    if (deriv2) {
+    if (deriv2 && atHessian >= 0) {
       RObject old = a[atHessian];
-      NumericVector hs((std::size_t) nreq * n * n);
-      for (std::size_t b = 0; b < n * n; ++b)
-        for (int q = 0; q < nreq; ++q) hs[q + nreq * b] = u.H[xp[q] + no * b];
+      NumericVector hs((std::size_t) nreq * m * m);
+      for (std::size_t b = 0; b < m; ++b)
+        for (std::size_t d = 0; d < m; ++d)
+          for (int q = 0; q < nreq; ++q)
+            hs[q + nreq * (d + m * b)] = u.H[xp[q] + no * (xd[d] + n * xd[b])];
       hs.attr("dim") = old.attr("dim");
       hs.attr("dimnames") = old.attr("dimnames");
       a[atHessian] = hs;
@@ -434,7 +452,8 @@ SEXP chain_params(List plan, List values, bool deriv, bool deriv2, int threads, 
 
 namespace {
 
-// What the parallel region reads of a condition, gathered where the R API is allowed.
+// The inputs of a condition for the parallel region, collected in the serial part, where the R API is
+// allowed.
 struct In {
   DL_FUNC yf = nullptr, ef = nullptr;
   const double *tsol = nullptr, *xv = nullptr, *xs = nullptr, *xh = nullptr, *pv = nullptr, *pj = nullptr,
@@ -443,10 +462,11 @@ struct In {
   std::vector<int> yvar, ypar, evar, epar, t, o, e, sna;
   std::vector<double> sfix, ydat, lloq;
   std::vector<char> bloq;
+  std::vector<double> wideS, wideH;  // the sensitivities of a solve along fewer directions, 0 along the others
 };
 
-// The inputs of every condition from the plan, chain_params() and the batch solve; with `data`
-// the data rows. False where a solve failed or the plan does not fit the results.
+// Collects the inputs of every condition from the plan, chain_params() and the batch solve; with `data`
+// also the data rows. Returns false if a solve failed or the plan does not match the results.
 bool gather(const List& conds, const List& pre, const List& raw, bool deriv, bool deriv2, bool data,
             std::vector<In>& in) {
   const int K = conds.size();
@@ -473,7 +493,25 @@ bool gather(const List& conds, const List& pre, const List& raw, bool deriv, boo
     I.nstate = xv.ncol();
     if (tsol.size() != I.ntime) return false;
     I.nd = deriv ? as<int>(pc["nd"]) : 0;
-    if (I.nd > 0) {
+    const std::vector<int> xd = solveDirections(pc, I.nd);
+    const std::size_t nx = (std::size_t) I.ntime * I.nstate, m = I.nd > 0 ? xd.size() : 0;
+    if (I.nd > 0 && position(pc, "x_dirs") >= 0) {
+      if (m > 0 && (atTan < 0 || (deriv2 && atHes < 0))) return false;
+      I.wideS.assign(nx * I.nd, 0.0);
+      if (deriv2) I.wideH.assign(nx * I.nd * I.nd, 0.0);
+      if (m > 0) {
+        NumericVector xs = r[atTan];
+        for (std::size_t d = 0; d < m; ++d) std::copy_n(REAL(xs) + nx * d, nx, I.wideS.begin() + nx * xd[d]);
+      }
+      if (m > 0 && deriv2) {
+        NumericVector xh = r[atHes];
+        for (std::size_t b = 0; b < m; ++b)
+          for (std::size_t d = 0; d < m; ++d)
+            std::copy_n(REAL(xh) + nx * (d + m * b), nx, I.wideH.begin() + nx * (xd[d] + (std::size_t) I.nd * xd[b]));
+      }
+      I.xs = I.wideS.data();
+      if (deriv2) I.xh = I.wideH.data();
+    } else if (I.nd > 0) {
       if (atTan < 0 || (deriv2 && atHes < 0)) return false;
       NumericVector xs = r[atTan];
       I.xs = REAL(xs);
@@ -503,7 +541,7 @@ bool gather(const List& conds, const List& pre, const List& raw, bool deriv, boo
       I.neo = as<int>(pc["n_eout"]);
     }
     if (!data) continue;
-    // the rows of the data times in the times the solve returns, which may start before them
+    // the rows of the data times among the output times of the solve, which may begin before them
     NumericVector tdat = pc["t_data"];
     I.t.resize(tdat.size());
     for (int i = 0; i < tdat.size(); ++i) {
@@ -523,8 +561,8 @@ bool gather(const List& conds, const List& pre, const List& raw, bool deriv, boo
   return true;
 }
 
-// The observables of a condition on the grid of the condition solve and, with `withErr`, the error model on
-// them; inputs from the states and the transformation.
+// The observables of a condition on the time grid of the solve and, with `withErr`, the error model
+// evaluated at them; the inputs are the states and the transformed parameters.
 bool observe(const In& I, bool deriv2, bool withErr, Ad& Y, Ad& E) {
   const int T = I.ntime, nd = I.nd;
   const std::size_t nd2 = (std::size_t) nd * nd;
@@ -569,8 +607,7 @@ dmod::BloqMode bloqMode(const std::string& s) {
        : s == "M4BEAL" ? dmod::BloqMode::M4BEAL : dmod::BloqMode::NONE;
 }
 
-// A matrix [T, 1 + n] with the times first and the values `v` [T, n] behind them, named
-// c("time", names), with the derivatives `d` [T, n, nd] and `d2` [T, n, nd, nd] as attributes.
+// A matrix [T, 1 + n] with the times in the first column, followed by the values `v` [T, n], named
 SEXP frame(const double* t, const Ad& a, int T, int n, int nd, bool deriv2, const CharacterVector& names,
            const CharacterVector& dirs) {
   NumericMatrix m(T, n + 1);
@@ -593,9 +630,9 @@ SEXP frame(const double* t, const Ad& a, int T, int n, int nd, bool deriv2, cons
   return m;
 }
 
-// The sum of the Hessian blocks `hess` of the conditions over the `n` global parameters, as the
-// 0-based slots list(i, p, x) of a column-compressed matrix: each column summed in a work vector
-// in the order of the conditions, as the dense sum does, and zero sums left out.
+// The sum of the Hessian blocks `hess` of the conditions over the `n` global parameters, as the 0-based
+// slots list(i, p, x) of a column-compressed matrix. Each column is summed in a work vector in the order
+// of the conditions, as in the dense sum; zero sums are omitted.
 List sparseHessian(const List& conds, const std::vector<In>& in, const std::vector<std::vector<double>>& hess,
                    int n) {
   const int K = in.size();
@@ -643,17 +680,16 @@ List sparseHessian(const List& conds, const std::vector<In>& in, const std::vect
 }  // namespace
 
 
-// Observables, error model and data term of all conditions from the transformations of
-// chain_params() and the results of the batch solve. Returns list(value, chi2, gradient, hessian,
-// local): over the `n_global` parameters of the plan, or per condition in the condition directions; with
-// `want_seed` also seed_pred and seed_sigma, the derivatives of the value in the prediction and
-// sigma of every data row, in the order of the conditions and of their data, and seed_chi2_pred,
-// seed_chi2_sigma those of chi2. With `sparse` the Hessian over the global parameters is
-// list(i, p, x), the 0-based slots of a column-compressed matrix without zero entries. With
-// `want_rows` also rows = list(jacobian, seeds): the derivatives of the predictions, and of the sigmas
-// that depend on parameters, over the global parameters, one row per data row, and the derivatives
-// of the value in them. NULL where a solve or a function fails or a prediction at a data point is
-// not finite.
+// Observables, error model and data term of all conditions from the transformations of chain_params() and
+// the results of the batch solve. Returns list(value, chi2, gradient, hessian, local): over the `n_global`
+// parameters of the plan, or per condition in the condition directions. With `want_seed` also seed_pred
+// and seed_sigma, the derivatives of the value with respect to the prediction and sigma of every data row,
+// in the order of the conditions and of their data, and the corresponding derivatives of chi2,
+// seed_chi2_pred and seed_chi2_sigma. With `sparse` the Hessian over the global parameters is list(i, p,
+// x), the 0-based slots of a column-compressed matrix without zero entries. With `want_rows` also rows =
+// list(jacobian, seeds): the derivatives of the predictions, and of the sigmas that depend on parameters,
+// over the global parameters, one row per data row, and the derivatives of the value with respect to them.
+// Returns NULL if a solve or a function fails or a prediction at a data point is not finite.
 // [[Rcpp::export]]
 SEXP chain_data(List plan, List pre, List raw, bool deriv, bool deriv2, bool build_hessian, bool local,
                 int threads, std::string bloq_mode, double t_df, bool want_seed, bool sparse = false,
@@ -776,7 +812,7 @@ SEXP chain_data(List plan, List pre, List raw, bool deriv, bool deriv2, bool bui
         std::copy(ss.begin(), ss.end(), rowU[c].begin() + n);
       }
     }
-    // the seeds back in the order of the data
+    // the seeds in the original order of the data
     for (int j = 0; j < n && want_seed; ++j) {
       SPd[rowOff[c] + perm[j]] = sp[j];
       SSd[rowOff[c] + perm[j]] = ss[j];
@@ -788,7 +824,7 @@ SEXP chain_data(List plan, List pre, List raw, bool deriv, bool deriv2, bool bui
   }
   for (int c = 0; c < K; ++c) if (!ok[c]) return R_NilValue;
 
-  // in the order of the conditions, so that the sum does not depend on the threads
+  // summed in the order of the conditions, so that the result is independent of the number of threads
   double vTot = 0.0, cTot = 0.0;
   for (int c = 0; c < K; ++c) { vTot += value[c]; cTot += chi2[c]; }
   List out = List::create(Named("value") = vTot, Named("chi2") = cTot);
@@ -868,10 +904,10 @@ SEXP chain_data(List plan, List pre, List raw, bool deriv, bool deriv2, bool bui
 }
 
 
-// The prediction and error model of all conditions from the transformations of chain_params()
-// and the results of the batch solve: per condition list(pred, err), matrices with the times
-// first and the derivatives as attributes, `err` NULL without an error model. NULL where a solve
-// or a function fails.
+// The prediction and error model of all conditions from the transformations of chain_params() and the
+// results of the batch solve: per condition list(pred, err), matrices with the times in the first column
+// and the derivatives as attributes, `err` NULL without an error model. Returns NULL if a solve or a
+// function fails.
 // [[Rcpp::export]]
 SEXP chain_frames(List plan, List pre, List raw, bool deriv2, int threads) {
   List conds = plan["cond"];
@@ -908,11 +944,11 @@ SEXP chain_frames(List plan, List pre, List raw, bool deriv2, int threads) {
 
 
 // ---- Forward over reverse ------------------------------------------------------------------
-// The sweeps of a plan with tangents (.chainPlan(tangents = )): chain_rows() gives the data rows
-// along the tangents, chain_back() pulls seeds on them through the error model and the
-// observables onto the states and fills the arguments of the backward solve, chain_pull() takes
-// the answer of that solve through the transformation onto the free names. Seeds come in blocks:
-// a seed and the seed derivatives along the K tangents.
+// The sweeps of a plan with tangents (.chainPlan(tangents = )). chain_rows() returns the data rows along
+// the tangents. chain_back() propagates seeds on them through the error model and the observables to the
+// states and constructs the arguments of the backward solve. chain_pull() propagates the result of that
+// solve through the transformation to the free names. Seeds are organized in blocks: a seed and the seed
+// derivatives along the K tangents.
 
 namespace {
 
@@ -947,7 +983,7 @@ bool vjpAd(DL_FUNC f, std::vector<double>& x, std::vector<double>& p, double* vx
   return true;
 }
 
-// The raw first-order entry `<model>_vjp`: the cotangents of the inputs wx, wp alone.
+// The raw first-order entry `<model>_vjp`, which returns only the cotangents of the inputs wx, wp.
 using Vjp1 = void (*)(double*, double*, double*, double*, double*, double*, int*, int*, int*, int*, int*);
 
 bool vjp1(DL_FUNC f, std::vector<double>& x, std::vector<double>& p, double* w, int n_obs, int n_vars, int n_params,
@@ -971,7 +1007,7 @@ bool vjp1(DL_FUNC f, std::vector<double>& x, std::vector<double>& p, double* w, 
   return true;
 }
 
-// The rows `idx` of the derivatives [n, K] of an array of rows `n`, as [idx, K].
+// The rows `idx` of a derivative array [n, K], as [idx, K].
 std::vector<double> rowsOf(const double* a, int n, const std::vector<int>& idx, int K) {
   const int m = idx.size();
   std::vector<double> out((std::size_t) std::max(m, 1) * std::max(K, 1), 0.0);
@@ -994,10 +1030,10 @@ bool anyModelSigma(const In& I) {
 }  // namespace
 
 
-// The data rows of all conditions along the tangents, in the order of the conditions and of their
-// data: prediction p, sigma s, their derivatives pd, sd [rows, K], the data y, `cens` below the
-// limit and `model` for a sigma of the error model, `n` the rows per condition. NULL where a solve
-// or a function fails or a value is not finite.
+// The data rows of all conditions along the tangents, in the order of the conditions and of their data:
+// prediction p, sigma s, their derivatives pd, sd [rows, K], the data y, the indicators `cens` for values
+// below the limit and `model` for a sigma of the error model, and `n`, the number of rows per condition.
+// Returns NULL if a solve or a function fails or a value is not finite.
 // [[Rcpp::export]]
 SEXP chain_rows(List plan, List pre, List raw, int threads) {
   List conds = plan["cond"];
@@ -1055,13 +1091,13 @@ SEXP chain_rows(List plan, List pre, List raw, int threads) {
 }
 
 
-// The seeds `seedP` on the predictions and `seedS` on the sigmas of the rows of chain_rows(),
+// Propagates the seeds `seedP` on the predictions and `seedS` on the sigmas of the rows of chain_rows(),
 // [rows, S (K + 1)], through the error model and the observables. Returns list(args, cp, dcp): per
-// condition the arguments of the backward solve with the cotangent [T, states, S] and curvature
-// [T, states, S, K], and the cotangent of the transformation's outputs so far [outputs, S] with
-// the derivatives [outputs, S, K]. With `first` the first order of an adjoint plan: no tangents,
-// the raw `_vjp` entries, and the store of the forward solve handed to the backward one. NULL
-// where a function fails.
+// condition the arguments of the backward solve with the cotangent [T, states, S] and curvature [T,
+// states, S, K], and the cotangent of the outputs of the transformation accumulated so far [outputs, S]
+// with the derivatives [outputs, S, K]. `first` selects the first order of an adjoint plan: no tangents,
+// the raw `_vjp` entries, and the store of the forward solve as an argument of the backward solve. Returns
+// NULL if a function fails.
 // [[Rcpp::export]]
 SEXP chain_back(List plan, List pre, List raw, NumericMatrix seedP, NumericMatrix seedS, int S, int threads,
                 bool first) {
@@ -1161,7 +1197,7 @@ SEXP chain_back(List plan, List pre, List raw, NumericMatrix seedP, NumericMatri
     const std::size_t m = I.yvar.size();
     cot[c].assign(T * nst * s1, 0.0);
     curv[c].assign(T * nst * s1 * k1, 0.0);
-    // the cotangent of the time input has no state to go to
+    // the cotangent of the time input has no corresponding state and is dropped
     for (std::size_t s = 0; s < s1; ++s)
       for (std::size_t j = 0; j < m; ++j)
         for (std::size_t t = 0; t < T && I.yvar[j] >= 0; ++t) {
@@ -1193,7 +1229,7 @@ SEXP chain_back(List plan, List pre, List raw, NumericMatrix seedP, NumericMatri
     w.attr("dimnames") = oldC.attr("dimnames");
     a[atCot] = w;
     if (first) {
-      // the checkpoints of the forward solve, so that the backward one integrates nothing
+      // the checkpoints of the forward solve, so that the backward solve requires no forward integration
       List r = raw[c];
       const int atStore = position(r, "store");
       if (atStore < 0) return R_NilValue;
@@ -1222,10 +1258,10 @@ SEXP chain_back(List plan, List pre, List raw, NumericMatrix seedP, NumericMatri
 
 namespace {
 
-// Cotangents w [n, S] of a stage's outputs and their derivatives dw [n, S, K] along the tangents,
-// pulled through the stage onto the stage input `u` (the vector before it with tangents u.J [n, K]).
-// First order (`first`) through the raw `_vjp` entry, else through `_vjp_ad`; a steady state by
-// D' w and D' dw + (D2 u.J)' w. False where a function fails or a root is missing.
+// Propagates the cotangents w [n, S] of the outputs of a stage and their derivatives dw [n, S, K] along
+// the tangents to the stage input `u` (the preceding vector with tangents u.J [n, K]): at first order
+// (`first`) through the raw `_vjp` entry, otherwise through `_vjp_ad`, for a steady state by D' w and D'
+// dw + (D2 u.J)' w. Returns false if a function fails or a root is missing.
 bool pullStage(const PStage& S, const Root& Q, const Vec& u, int nout, int Sn, int K, bool first,
                std::vector<double>& w, std::vector<double>& dw) {
   const int nin = S.in.size(), nfo = S.nfo, n = u.n;
@@ -1291,12 +1327,12 @@ bool pullStage(const PStage& S, const Root& Q, const Vec& u, int nout, int Sn, i
 
 }  // namespace
 
-// The answers `rraw` of the backward solve on the arguments of chain_back() `back`, added to the
-// cotangents of the transformation's outputs and pulled through the stages of the transformation
-// at `values` along `tangents`, with the `roots` of chain_params(). Per condition list(rows, ct):
-// the free names it reaches, 0-based rows of `tangents`, and their cotangents [rows, S (K + 1)] in
-// blocks. With `first` the first order of an adjoint plan, through the raw `_vjp` entries. NULL
-// where a solve or a function fails.
+// Adds the results `rraw` of the backward solve for the arguments `back` of chain_back() to the cotangents
+// of the outputs of the transformation and propagates them through the stages of the transformation at
+// `values` along `tangents`, with the `roots` of chain_params(). Returns per condition list(rows, ct): the
+// free names reached, as 0-based rows of `tangents`, and their cotangents [rows, S (K + 1)] in blocks.
+// `first` selects the first order of an adjoint plan, through the raw `_vjp` entries. Returns NULL if a
+// solve or a function fails.
 // [[Rcpp::export]]
 SEXP chain_pull(List plan, List values, NumericMatrix tangents, SEXP roots, List back, List rraw, int S, int threads,
                 bool first) {
@@ -1395,9 +1431,9 @@ SEXP chain_pull(List plan, List values, NumericMatrix tangents, SEXP roots, List
 }
 
 
-// The local data terms `local` of chain_data(), one per request, summed per unit: request r adds to
-// unit owner[r] (0-based), the gradient and Hessian by the names of the unit's `etaNames`. Returns
-// per unit list(value, gradient, hessian) in the order of the unit names.
+// The local data terms `local` of chain_data(), one per request, summed per unit: request r is added to
+// unit owner[r] (0-based), the gradient and Hessian by the names of the unit's `etaNames`. Returns per
+// unit list(value, gradient, hessian) in the order of the unit names.
 // [[Rcpp::export]]
 List chain_unit_sums(List local, IntegerVector owner, List etaNames) {
   const int U = etaNames.size(), R = local.size();

@@ -26,7 +26,9 @@ reconstControl(
   degreeCapMax = NULL,
   exactProof = NULL,
   exactWorkCap = NULL,
-  seed = NULL
+  seed = NULL,
+  homotopyWork = NULL,
+  inputJetOrder = NULL
 )
 }
 \arguments{
@@ -61,7 +63,7 @@ general sparse rational fit. Default to 4 and 3.}
 
 \item{gapOrderCap}{Maximum order of the power series in the time between
 events. Curve samples of resting conditions start at this order and double
-it at most twice where a kernel at eps = 1 needs more. Defaults to 8.}
+it at most twice where a kernel at eps = 1 requires a higher order. Defaults to 8.}
 
 \item{minSupportCandCap}{Maximum number of column subsets searched for
 directions with small support. Defaults to 20000.}
@@ -75,31 +77,37 @@ reconstruction under \code{equilibrate = TRUE}. Defaults to 3.}
 \item{homotopy}{Whether directions still open under \code{equilibrate = TRUE} are
 fitted along lines in parameter space as a last route. Defaults to \code{TRUE}.}
 
-\item{homotopyDegree}{Total degree bound of the entries the homotopy route fits.}
+\item{homotopyDegree}{Total degree bound of the entries fitted by the homotopy route.}
 
-\item{degreeCapMax}{Degree up to which an entry past \code{degreeCap} is probed again,
-the bound doubled each time.}
+\item{degreeCapMax}{Degree up to which an entry that exceeds \code{degreeCap} is probed again,
+with the bound doubled each time.}
 
 \item{exactProof}{Whether a closed form that differs from the lift of the form is proven through
 the fields of each regime, one detection per regime.}
 
 \item{exactWorkCap}{Work bound of that proof: regimes times coordinates times tape
-instructions; above it the proof is skipped and the limit noted.}
+instructions; above it the proof is skipped and the limit is recorded.}
 
 \item{seed}{Seed of the random choices.}
+
+\item{homotopyWork}{Work bound of the homotopy route: order of the series times columns of
+the kernel, summed over the lines; directions not fitted within it remain open.}
+
+\item{inputJetOrder}{Number of jets per known or unknown input, that is, the input and the
+time derivatives of the input; \code{0} determines the number from the model.}
 }
 \value{
 A list of class \code{reconstcontrol} with the settings.
 }
 \description{
 Saturation and closed-form reconstruction settings for
-\code{symmetryDetection(control = reconstControl())}. Raise the caps to reconstruct
-wide or high-degree directions, at the cost of more samples.
+\code{symmetryDetection(control = reconstControl())}. Higher caps allow the
+reconstruction of wide or high-degree directions and require more samples.
 }
 \details{
-\code{homotopyDegree}, \code{degreeCapMax}, \code{exactProof}, \code{exactWorkCap} and \code{seed}
-default to \code{NULL}, which keeps the value of symident (4, 8, \code{TRUE}, 500000 and
-0).
+\code{homotopyDegree}, \code{degreeCapMax}, \code{exactProof}, \code{exactWorkCap}, \code{seed},
+\code{homotopyWork} and \code{inputJetOrder} default to \code{NULL}, which selects the value of
+symident (4, 8, \code{TRUE}, 1000000, 0, 30000 and 0).
 }
 \examples{
 reconstControl(degreeCap = 6L)

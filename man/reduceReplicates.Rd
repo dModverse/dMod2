@@ -31,7 +31,7 @@ reduceReplicates(
 \item{datatrans}{Character, an expression in \code{x} applied to \code{value} before
 the reduction, for example \code{"log(x)"}. Default \code{NULL}.}
 
-\item{keep}{Names of columns that are kept although their values differ
+\item{keep}{Names of columns that are retained although their values differ
 within a condition; the first value is used. Default \code{NULL}.}
 
 \item{weighted}{Logical. If \code{TRUE}, mean and standard error are weighted by
@@ -48,14 +48,14 @@ A data frame with the columns
 \item{condition}{The values of the \code{select} columns other than \code{name} and
 \code{time}, joined by \code{"_"}.}
 }
-followed by the kept columns.
+followed by the retained columns.
 }
 \description{
 Replaces the replicates of each condition by their mean and the standard
 error of the mean.
 }
 \details{
-A column not in \code{select} is kept when it has the same value for all
+A column not in \code{select} is retained if the value is identical for all
 replicates of every condition, otherwise it is dropped with a message.
 }
 \examples{

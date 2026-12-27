@@ -13,20 +13,20 @@
 \code{list(zero_states, resting, eqnlist)} with the reduced system.
 }
 \description{
-Iterated three-layer test on the stoichiometric matrix of an \code{eqnlist}, the
-one the steady-state solver of \code{\link[=steadyStates]{steadyStates()}} applies:
+Iterated three-layer test on the stoichiometric matrix of an \code{eqnlist},
+identical to the test in the steady-state solver of \code{\link[=steadyStates]{steadyStates()}}:
 \enumerate{
-\item \emph{Neg-only column}: only outflux, must be zero at SS.
+\item \emph{Neg-only column}: only outflux, the state is zero at steady state.
 \item \emph{Pos-only column with single-state feeder}: each feeding flux
-vanishes at SS; if a feeder's rate involves exactly one state, that
-state must be zero.
-\item \emph{Sink cluster (LP)}: subsets whose combined mass leaks
+vanishes at steady state; if the rate of a feeder involves exactly one
+state, that state is zero.
+\item \emph{Sink cluster (LP)}: subsets whose combined mass decreases
 monotonically (mass-balance LP via \code{lpSolve::lp}).
 }
 For each zero-state the column is dropped, the state symbol is substituted
-by \code{"0"} in remaining rates, structurally-zero reactions are removed, and
-detection re-runs (removals can expose new zero-states). A state that some
-reaction changes but none is left to change, outside every conserved
-moiety, rests: the steady state leaves the value of such a state free.
+by \code{"0"} in the remaining rates and structurally zero reactions are removed.
+The detection is repeated, since removals can yield new zero-states. A state
+whose reactions have all been removed and that is not part of a conserved
+moiety is a resting state; the steady state does not determine the value.
 }
 \keyword{internal}

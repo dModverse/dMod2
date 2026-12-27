@@ -1,12 +1,11 @@
-// Rcpp-side scaffolding shared by the two exported trust-region kernels,
+// Rcpp-side infrastructure shared by the two exported trust-region kernels,
 // trust_kernel.cpp and trustL1_kernel.cpp: argument parsing for bounds and
-// parscale, iteration reporting, the per-iteration trace buffers, and the
-// objfun callback wrapper.
+// parscale, iteration reporting, the per-iteration trace buffers, and the objfun
+// callback wrapper.
 //
-// The numerical core lives in trust_subproblem.h, which is deliberately free of
-// Rcpp so it can be reasoned about (and unit-tested) as plain LAPACK code. This
-// header is the other half: everything that only exists because the optimizer is
-// driven from R.
+// The numerical core is in trust_subproblem.h, which is free of Rcpp and can be
+// tested as plain LAPACK code. This header contains the parts required by the
+// interface to R.
 
 #ifndef DMOD_TRUST_DRIVER_H
 #define DMOD_TRUST_DRIVER_H
@@ -26,7 +25,8 @@ using namespace Rcpp;
 
 const double kInf = std::numeric_limits<double>::infinity();
 
-// Named entries slot in by name; an unnamed vector broadcasts the first element.
+// Named entries are assigned by name; an unnamed vector is filled with the first
+// element.
 inline void fill_bound(Nullable<NumericVector> nv, std::vector<double>& out,
                        const CharacterVector& parnames, int K) {
   if (nv.isNull()) return;
@@ -57,8 +57,8 @@ inline void fill_parscale(Nullable<NumericVector> nv, std::vector<double>& ps,
   }
 }
 
-// Nudge an iterate off any bound it sits on, so the affine scaling stays
-// non-degenerate. Mirrors fides' make_non_degenerate.
+// Moves an iterate off any active bound, so that the affine scaling stays
+// non-degenerate. Corresponds to fides' make_non_degenerate.
 inline void push_interior(int K, std::vector<double>& z,
                           const std::vector<double>& lb,
                           const std::vector<double>& ub) {
@@ -110,8 +110,8 @@ struct Reporter {
   ~Reporter() { if (ofs.is_open()) ofs.close(); }
 };
 
-// Per-iteration trace buffers. Every vector holds exactly one entry per
-// completed iteration, which `attach` relies on.
+// Per-iteration trace buffers. Every vector contains exactly one entry per
+// completed iteration, as required by `attach`.
 struct Blather {
   std::vector<double> argpath, argtry;
   std::vector<std::string> steptype, stepback, hsource;
@@ -160,14 +160,14 @@ struct Blather {
   }
 };
 
-// Consecutive rejected steps with a flat objective before the run counts as
-// stagnant. Five rejections cut the radius by ~4^5; a still-flat objective then
-// means nothing is left to resolve, typically the ODE solver's noise floor.
+// Number of consecutive rejected steps with a flat objective after which the run
+// counts as stagnant. Five rejections reduce the radius by ~4^5; a still-flat
+// objective is then below the resolution, typically the noise of the ODE solver.
 const int kStallLimit = 5;
 
-// A stall is made of rejected steps, so the iterate stands still through one
-// and refetching the curvature there returns the same matrix. A reseed needs a
-// moved iterate; this caps how many a run may spend.
+// A stall consists of rejected steps, so the iterate is unchanged and a new
+// evaluation of the curvature returns the same matrix. A reseed requires a
+// changed iterate; this limits the number of reseeds.
 const int kReseedLimit = 8;
 
 inline const char* subproblem_label(bool is_newton, bool is_hard, bool is_easy) {
@@ -177,20 +177,19 @@ inline const char* subproblem_label(bool is_newton, bool is_hard, bool is_easy) 
   return "easy-easy";
 }
 
-// What the kernel wants from an evaluation, each level including the one below.
-// The R closure turns this into `deriv`, `hessian` and `deriv2`, where an
-// objective's formals are visible.
+// Derivative level requested by the kernel, each level including the preceding
+// ones. The R closure translates it into `deriv`, `hessian` and `deriv2`,
+// according to the formals of the objective.
 enum Curvature { CV_VALUE = 0, CV_GRADIENT = 1, CV_GN = 2, CV_EXACT = 3 };
 
-// Message of the last failed evaluation, for errors that end a run.
+// Message of the last failed evaluation, for errors that terminate a run.
 inline std::string& last_eval_error() {
   static std::string msg;
   return msg;
 }
 
-// Turn an R-level failure into eval_ok = false, but let a user interrupt
-// through: a bare catch(...) would swallow Ctrl-C and count it as a failed
-// evaluation.
+// Converts an R-level failure into eval_ok = false but propagates a user
+// interrupt: catch(...) alone would count Ctrl-C as a failed evaluation.
 inline bool eval_objfun(Function& objfun, const NumericVector& x, List& out,
                         int want = CV_GN) {
   try {
@@ -212,8 +211,8 @@ inline bool eval_objfun(Function& objfun, const NumericVector& x, List& out,
   return true;
 }
 
-// The same with the phase: `phase`, 0-based, tells the R closure which
-// phase's settings the evaluation belongs to.
+// The same with the phase: `phase`, 0-based, selects the phase settings that the
+// R closure applies to the evaluation.
 inline bool eval_objfun(Function& objfun, const NumericVector& x, List& out,
                         int want, int phase) {
   try {
@@ -235,14 +234,14 @@ inline bool eval_objfun(Function& objfun, const NumericVector& x, List& out,
   return true;
 }
 
-// The error that ends a run whose objective fails at parinit.
+// The error raised if the objective fails at parinit.
 [[noreturn]] inline void stop_parinit_failed() {
   stop("parinit not feasible: objfun failed: " + last_eval_error());
 }
 
-// An objective may decline a Hessian by returning NULL. Reads the raw SEXP so
-// nothing throws outside eval_objfun's try, and copies column-major, the way
-// H_full is held.
+// An objective may omit the Hessian by returning NULL. Reads the raw SEXP, so
+// that no exception is thrown outside the try block of eval_objfun, and copies
+// column-major, the layout of H_full.
 inline bool read_hessian(const List& out, int K, std::vector<double>& H) {
   if (!out.containsElementNamed("hessian")) return false;
   SEXP h = out["hessian"];

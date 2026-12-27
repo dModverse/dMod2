@@ -50,10 +50,9 @@
        dev2 = sum(q * (nodes / lb - mean)^2) / Z)
 }
 
-## EC over the slab candidates `cand` of group `g`, the normal etas `nrm` exact in the Gaussian, expanded first at
-## `start`: -2 log I, inclusion probabilities, E[(eta - mean)^2 | slab], E[eta eta'] of the normal etas, the
-## subset of inclusion above 1/2 and per site the log masses of spike and slab under the cavity and the log
-## mass of their mixture; NULL where EC or the relinearization does not converge.
+## EC over the slab candidates `cand` of group `g`, normal etas `nrm` exact, expanded first at `start`: -2 log I,
+## inclusion probabilities, E[(eta - mean)^2 | slab], E[eta eta^T] of `nrm`, the subset above 1/2 and the log masses
+## of spike, slab and mixture per site under the cavity; NULL where EC or the relinearization does not converge.
 .spikeECGroup <- function(design, objs, g, theta, fixed, etas, cand, nrm, pr, alpha, prob, lb, start,
                           control = list()) {
   conds <- design$conditions[[g]]

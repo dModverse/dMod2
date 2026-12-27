@@ -147,26 +147,26 @@ utils::globalVariables(c("lo", "mid", "hi", "percentile", "blq", "blqLo", "blqMi
 
 #' Visual predictive check
 #'
-#' @description Per observable and bin of time the 5th, 50th and 95th
-#' percentiles of the readings against the 95 percent prediction intervals of
-#' the same percentiles of `nsim` data sets simulated from the fit
-#' ([simulate()][simulate.em]). Censored readings and simulations enter at
-#' their limit, and a percentile at or below the limit of the bin is not
-#' drawn. Where the data have a limit of quantification a second panel shows
-#' the fraction of censored readings per bin against the prediction interval
-#' of that fraction.
+#' @description Compares, per observable and time bin, the 5th, 50th and 95th
+#' percentiles of the readings with the 95 percent prediction intervals of the
+#' same percentiles of `nsim` data sets simulated from the fit
+#' ([simulate()][simulate.em]). Censored readings and simulations enter at their
+#' limit, and a percentile at or below the limit of the bin is not drawn. Where
+#' the data have a limit of quantification a second panel shows the fraction of
+#' censored readings per bin against the prediction interval of that fraction.
 #'
 #' @param x An `em` fit, see [em()].
 #' @param nsim Number of simulated data sets. Default 200.
 #' @param bins Number of bins, at quantiles of the times of the readings, or
 #'   the breaks of the bins. Default 8.
-#' @param pc `TRUE`: prediction corrected (Bergstrand et al. 2011), every
-#'   reading and simulation times the median population prediction of the bin
-#'   over the population prediction of that reading. Without `logScale`, readings whose
-#'   population prediction is not positive are left out, with their simulations.
+#' @param pc `TRUE`: prediction corrected (Bergstrand et al. 2011); every reading
+#'   and simulation is multiplied by the ratio of the median population prediction
+#'   of the bin to the population prediction of that reading. Without `logScale`,
+#'   readings whose population prediction is not positive are excluded, together
+#'   with their simulations.
 #' @param logScale With `pc`, `TRUE` for observables on a log scale: the
-#'   correction adds the median population prediction of the bin minus the
-#'   own one instead.
+#'   correction adds the median population prediction of the bin minus that of the
+#'   reading instead.
 #' @param strata Optional column of the condition grid of the data of the fit
 #'   ([datalist]), one panel per value.
 #' @param seed Seed of the random number generator. Default `NULL`.

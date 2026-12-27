@@ -8,14 +8,14 @@ combine(...)
 }
 \arguments{
 \item{...}{Data frames or matrices, with column names that need not
-overlap. \code{NULL} entries are dropped.}
+overlap. \code{NULL} entries are ignored.}
 }
 \value{
 A data frame or matrix with the union of the column names.
 }
 \description{
-Binds data frames or matrices by rows after adding the columns each one
-lacks: \code{NA} for data frames, 0 for matrices.
+Binds data frames or matrices by rows. Missing columns are filled with \code{NA}
+for data frames and with 0 for matrices.
 }
 \examples{
 data1 <- data.frame(Description = "reaction 1", Rate = "k1*A", A = -1, B = 1)

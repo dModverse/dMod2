@@ -25,26 +25,28 @@ steadyStates(
 
 \item{file}{Character, path of the RDS file the result is written to with
 \code{saveRDS()}. For an \code{eqnlist} the model is also written to
-\verb{<file>_model.csv} for the solver. Default \code{NULL} writes nothing; the
-solver then reads the model from a temporary file.}
+\verb{<file>_model.csv} for the solver. With the default \code{NULL} no file is
+written; the solver then reads the model from a temporary file.}
 
 \item{forcings}{Character vector, names of forcings. These states are held
 at zero and treated as exogenous. Default \code{NULL}.}
 
 \item{givenCQs}{Unnamed character vector of conserved quantities, either as
 \code{c("A + pA = totA", "B + pB = totB")} or as \code{c("A + pA", "B + pB")}.
-Default \code{NULL}: a basis is derived, or taken from \code{\link[=customTotals]{customTotals()}} when the
-\code{eqnlist} has them. Each given quantity keeps one of the states in it free, the
+Default \code{NULL}: a basis is derived, or taken from \code{\link[=customTotals]{customTotals()}} if defined
+in the \code{eqnlist}. For each given quantity one of the contained states remains free, the
 first one on a cycle of the graph of states.}
 
-\item{neglect}{Character vector, states and rate parameters the solver must
-not solve for. Default \code{NULL}.}
+\item{neglect}{Character vector, states and rate parameters that are not
+solved for. Default \code{NULL}.}
 
 \item{testSteady}{How the solution is verified: \code{"fast"} (default), a
 probabilistic check modulo a prime, or \code{"skip"}.}
 
-\item{walltime}{Integer, time budget of the solver in seconds, \code{0}
-(default) for none.}
+\item{walltime}{Integer, time budget of the solve in seconds, \code{0}
+(default) for none. On Unix the budget interrupts the solve at any step,
+elsewhere it is checked between steps. A solve that exceeds the budget returns \code{0};
+if the budget is exceeded during simplification, the remaining expressions are not simplified.}
 
 \item{simplify}{\code{TRUE} (default) simplifies every expression once with
 sympy, \code{FALSE} skips it, \code{"full"} simplifies further at a higher cost.}
@@ -54,19 +56,19 @@ in that state, may be solved for the positive root instead of for a rate constan
 introduces \code{sqrt()} terms. Default \code{FALSE}.}
 
 \item{priority}{Character vector of state and rate-parameter names, most
-preferred first: named states are solved rather than kept free and solved
-earlier, named rate parameters are preferred as pivots. Default \code{NULL}.}
+preferred first: named states are solved rather than left free, and solved
+earlier; named rate parameters are preferred as pivots. Default \code{NULL}.}
 
-\item{zeroLoops}{Logical. \code{FALSE} (default) looks for a steady state with
-every state away from zero. \code{TRUE} sets to zero the largest set of states
+\item{zeroLoops}{Logical. \code{FALSE} (default) determines a steady state in which
+every state is nonzero. \code{TRUE} sets to zero the largest set of states
 that are only produced through one another, such as a ligand that only
 the receptor complexes it forms activate: all fluxes of these states vanish
 where they are zero, and no conserved quantity lies on them. This is the
-steady state of a feedback loop that is off, as under
+steady state of an inactive feedback loop, as under
 \code{symmetryDetection(equilibrate = TRUE)}.}
 
 \item{resolve}{Logical, whether the result is passed through
-\code{\link[=resolveRecurrence]{resolveRecurrence()}} so that no equation refers to another. Default
+\code{\link[=resolveRecurrence]{resolveRecurrence()}} so that no equation depends on another. Default
 \code{TRUE}.}
 
 \item{verbose}{\code{TRUE} reports progress in a few lines and the result,
@@ -80,20 +82,20 @@ free parameter.
 \description{
 Computes symbolic steady-state expressions for use in a parameter
 transformation, following the AlyssaPetit method [1], [2]. States whose
-mass only leaks are set to zero first, with \code{zeroLoops = TRUE} also states
-that are only produced through one another. States whose own balance gives a
-ratio of positive sums are solved from it first. The
-cycles of the graph of states left are cut then: at a state of a conserved
+mass is only lost are set to zero first, with \code{zeroLoops = TRUE} also states
+that are only produced through one another. States whose own balance yields a
+ratio of positive sums are solved from this balance next. The cycles in the
+graph of the remaining states are then cut: at a state of a conserved
 quantity, or at a state whose balance is solved for a rate constant of one
-flux side instead. Each cut state stays a free parameter. A state of a
-conserved quantity whose balance is left without a positive unknown is solved
+flux side instead. Each cut state remains a free parameter. A state of a
+conserved quantity whose remaining balance contains no positive unknown is solved
 in a further round, with another state of the quantity free. The remaining
 states and the rate constants of the cuts are then solved, each from a
 balance or a combination of balances in amounts, such that the result is a
-ratio of sums of positive terms. Only if that fails, a flux side with
-separate rate constants is cut as well: the fluxes of the side keep free
-ratios, the new parameters \verb{r_<state>_<j>}. Compartment volumes are fixed.
-The solver is a Python module called through \pkg{reticulate}; it needs
+ratio of sums of positive terms. Only if this fails, a flux side with
+separate rate constants is cut as well: the ratios of the fluxes of this side
+are free, the new parameters \verb{r_<state>_<j>}. Compartment volumes are fixed.
+The solver is a Python module called through \pkg{reticulate}; it requires
 \pkg{numpy}, \pkg{sympy} and \pkg{scipy}.
 }
 \examples{

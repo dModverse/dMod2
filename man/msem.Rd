@@ -29,19 +29,18 @@ msem(
 \item{random}{The random effects, \code{\link[=randomEffects]{randomEffects()}} of the parameter
 transformation or of \code{p}.}
 
-\item{init}{Named numeric start with the parameters of \code{obj} that are
-neither random effects nor created by the effect formulas (those start
-at 0). It may also set those and the hyperparameters: \verb{omega_<a>_<a>},
-the log of the diagonal entry of the Cholesky factor of \code{Omega} (the log
-standard deviation of an uncorrelated random effect), and \verb{omega_<a>_<b>},
-the entry in row \code{a} and column \code{b} below the diagonal, with \code{a} and \code{b}
-the stems of the random effects without \code{eta_}, as in \code{omega_cl_cl};
-\verb{prob_*} and \verb{tau_*} (spike and slab), \verb{concentration_*} and \verb{tau_*}
-(Dirichlet process), named \verb{<kind>_<grouping>} and numbered
-\verb{_1}, \verb{_2}, ... where a grouping has several blocks. An \code{em} fit as
-\code{init} gives the start: the estimates, \code{fixed} values and random effects
-of that fit, without those it set to 0, and with sparse random effects
-the inner modes.}
+\item{init}{Named numeric start values of the parameters of \code{obj} that are
+neither random effects nor created by the effect formulas (those start at 0).
+Start values may also be given for those and for the hyperparameters:
+\verb{omega_<a>_<a>}, the log of the diagonal entry of the Cholesky factor of
+\code{Omega} (the log standard deviation of an uncorrelated random effect), and
+\verb{omega_<a>_<b>}, the entry in row \code{a} and column \code{b} below the diagonal, with
+\code{a} and \code{b} the stems of the random effects without \code{eta_}, as in
+\code{omega_cl_cl}; \verb{prob_*} and \verb{tau_*} (spike and slab), \verb{concentration_*} and
+\verb{tau_*} (Dirichlet process), named \verb{<kind>_<grouping>} and numbered \verb{_1},
+\verb{_2}, ... where a grouping has several blocks. An \code{em} fit as \code{init} supplies
+the start: the estimates, \code{fixed} values and random effects of that fit,
+except those set to 0, and with sparse random effects the inner modes.}
 
 \item{fixed}{Named numeric of parameters held fixed.}
 
@@ -52,44 +51,51 @@ the inner modes.}
 \describe{
 \item{\code{sd}}{start of the standard deviations of the random effects,
 default 0.3.}
-\item{\code{inner}}{\code{"nested"} (default) solves the modes at every
-evaluation of the outer search; \code{"sqp"} takes \code{sqpIterlim} iterations of
-the inner search from the modes predicted along d eta / d theta, with
-value and gradient corrected to first order for the eta gradient left
-over, until the outer search stops, and then goes on nested from there,
+\item{\code{inner}}{\code{"nested"} (default) computes the modes at every evaluation
+of the outer search; \code{"sqp"} performs \code{sqpIterlim} iterations of the
+inner search from the modes predicted along d eta / d theta, with value
+and gradient corrected to first order for the remaining eta gradient,
+until the outer search stops, and then continues with the nested search,
 so that the estimates are those of the nested search. Applies to FOCEI
 and to spike-and-slab and Dirichlet-process random effects.}
 \item{\code{innerControl}}{the trust region of the modes: \code{rinit} and \code{rmax},
 the initial and largest radius (default 1 and 10); \code{iterlim}, default
-30 and over several groupings 100; \code{steptol}, default 1e-8, the Newton
-step at which it stops; \code{mtol}, default 1e-12, the predicted change of
--2 log L, relative to -2 log L, at which a step on the boundary of the
-region stops it; \code{eigenFloorRelative}, default 1e-10, the floor of the
-eigenvalues of the inner Hessian relative to their mean (one grouping);
-\code{sqpIterlim}, default 2, the inner iterations per evaluation with
-\code{inner = "sqp"}. With spike-and-slab and Dirichlet-process random
-effects only \code{sqpIterlim} applies. Other entries are an error.}
-\item{\code{trustControl}}{the outer trust region; it stops where the
-predicted change of -2 log L is below \code{mtol}, default 1e-5. Takes
-\code{ftol}, \code{mtol}, \code{gtol} and \code{xtol} flat or in \code{tolControl}. With random
-effects over several groupings the outer search is \code{\link[=trust]{trust()}}, and
-every argument of \code{\link[=trust]{trust()}} passes, \code{hessianMethod}, \code{phases} and
-\code{qnControl} included; FOCEI of one grouping reads \code{rinit}, \code{rmax},
-\code{iterlim}, \code{ftol} and \code{mtol}. Other entries are an error.}
+1000, a bound attained only where the search of a group does not
+converge; \code{steptol}, default 1e-8, the Newton step at which the search
+stops; \code{mtol}, default 1e-12, the predicted change of -2 log L, relative
+to -2 log L, at which a step on the boundary of the region terminates the
+search; \code{eigenFloorRelative}, default 1e-10, the floor of the eigenvalues
+of the inner Hessian relative to their mean (one grouping); \code{sqpIterlim},
+default 2, the inner iterations per evaluation with \code{inner = "sqp"}. With
+spike-and-slab and Dirichlet-process random effects only \code{sqpIterlim}
+applies. Other entries are an error.}
+\item{\code{trustControl}}{the outer trust region; the search stops where the
+predicted change of -2 log L is below \code{mtol}, default 1e-5. A run of
+FOCEI of one grouping that stagnates counts as converged where the full
+Newton step predicts at most \code{sqrt(mtol)}. Accepts \code{ftol}, \code{mtol}, \code{gtol}
+and \code{xtol} flat or in \code{tolControl}. With random effects over several
+groupings the outer search is \code{\link[=trust]{trust()}}, and every argument of \code{\link[=trust]{trust()}}
+is accepted, including \code{hessianMethod}, \code{phases} and \code{qnControl}; FOCEI
+of one grouping uses \code{rinit}, \code{rmax}, \code{iterlim}, \code{ftol} and \code{mtol}. Other
+entries are an error.}
 \item{\code{secondOrderCorrection}}{the derivative of the volume term,
 default \code{TRUE}.}
-\item{\code{derivMode}}{how FOCEI gets the second derivatives of the volume
-term: \code{"forward-reverse"} (default), sweeps for models built with
-\code{derivMode = c("reverse", "forward-reverse")}, or
-\code{"forward-forward"}, the second-order sensitivities of models built
-with \code{derivMode = "forward-forward"}. Without the mode asked for the fit takes the
-other, with a message.}
-\item{\code{boundary}}{the largest rise of -2 log L at which a variance is
+\item{\code{derivMode}}{computation of the second derivatives of the volume term
+in FOCEI: \code{"forward-reverse"} (default), sweeps for models built with
+\code{derivMode = c("reverse", "forward-reverse")}, or \code{"forward-forward"},
+the second-order sensitivities of models built with
+\code{derivMode = "forward-forward"}. If the model lacks the requested mode,
+the other one is used, with a message. Quadrature, SAEM and Laplace-EM
+use the same modes for the Hessian of the data at the nodes; by default
+\code{"forward-reverse"} for four or more parameters that affect the states
+and are not mu-referenced, \code{"forward-forward"} for fewer, and
+Gauss-Newton where the model has neither.}
+\item{\code{boundary}}{the largest increase of -2 log L at which a variance is
 set to 0, default 0.1, \code{FALSE} for none. With one grouping and several
-blocks, a normal random effect that forms a block alone and whose
-standard deviation ends below 0.1 is dropped and the fit repeated from the
-estimates; where -2 log L rises by at most \code{boundary}, that fit is
-returned and names the hyperparameter in \code{boundary}.}
+blocks, a normal random effect that alone forms a block and whose
+estimated standard deviation is below 0.1 is removed and the fit repeated
+from the estimates; where -2 log L increases by at most \code{boundary}, that
+fit is returned, with the hyperparameter named in \code{boundary}.}
 \item{\code{quadrature}, \code{saem}, \code{sparseFit}}{lists of the sections
 Quadrature, SAEM and Sparse random effects; other entries are an error.}
 }}
@@ -101,7 +107,7 @@ as in \code{\link[=mstrust]{mstrust()}}: fits in parallel and cores inside each 
 
 \item{sd}{Standard deviation of the perturbation of the starts: one
 number for every parameter, or a vector named by the parameters it
-perturbs, the others keeping their start. Default 0.5.}
+perturbs, the others retain their start value. Default 0.5.}
 
 \item{verbose}{Logical. If \code{TRUE}, print the table of the starts; the fits
 print no progress. Default \code{FALSE}.}
@@ -118,12 +124,14 @@ repeated from a new perturbed start, up to \code{nTries} attempts.}
 \item{nTries}{Maximum number of attempts per start, including the first.
 Default \code{10}.}
 
-\item{keepFits}{Logical. If \code{TRUE}, the result has \code{fits}, the fit of every
-start, or the error message of a failed one, without the model. Default \code{FALSE}.}
+\item{keepFits}{Logical. If \code{TRUE}, the result contains \code{fits}, the fit of
+every start, or the error message of a failed one, without the model; by
+\code{"quadrature"}, \code{"saem"} and \code{"laplaceEM"} only the best fit has the Hessian,
+unless \code{control$quadrature$hessian} is given. Default \code{FALSE}.}
 
 \item{which}{Positions of the starts to fit, among the \code{fits} drawn. \code{NULL}
 (default) fits all. Tasks of \code{\link[=distributedComputing]{distributedComputing()}} that set the same
-seed and fit disjoint parts fit the starts of one call, and \code{get()} joins
+seed and fit disjoint parts fit the starts of one call, and \code{get()} combines
 their results into one.}
 }
 \value{
@@ -133,18 +141,25 @@ The fit with the smallest \code{value}, of class \code{em}, with
 \item{\code{start}}{the position of the start among the \code{fits} drawn.}
 \item{\code{value}, \code{converged}, \code{iterations}}{of the fit.}
 \item{\code{gradient}}{the largest absolute entry of the gradient at the end
-of the fit.}
-\item{\code{tries}}{the attempts it took.}
-\item{\code{stop}}{the test that ended the trust region, \code{"error"} where
-every attempt failed.}
-\item{\code{failures}}{why evaluations in the trust region failed, and how
-often.}
+of the fit, \code{NA} where the fit omits the Hessian at the estimate.}
+\item{\code{tries}}{the number of attempts.}
+\item{\code{stop}}{the criterion that terminated the trust region, \code{"error"}
+where every attempt failed.}
+\item{\code{failures}}{the reasons for failed evaluations in the trust region,
+with their frequencies.}
 \item{\code{error}, \code{phase}, \code{boundary}}{the error of a failed start, the
 failed phase of the last attempt, the variances the fit set to 0.}
 \item{\code{subset}}{the random effects in the slab during the burn-in,
 separated by commas.}
+\item{\code{seconds}}{the time of the fit over all attempts.}
+\item{\code{mcGap}}{for \code{"saem"}: the last Monte Carlo gap of the fit, see
+\code{\link[=em]{em()}}.}
+\item{the parameters}{the estimates of the fit, \code{NA} for a failed
+start or a variance the fit set to 0.}
 }
-\code{\link[=plotValues]{plotValues()}} draws it as a waterfall.
+\code{\link[=plotValues]{plotValues()}} displays it as a waterfall plot, \link[=print.em]{print()} reports
+the number of starts within 0.1 of the best and of failed and unconverged
+starts.
 }
 \description{
 Runs \code{\link[=em]{em()}} from \code{fits} starts, the first at \code{init}, the others

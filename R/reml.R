@@ -109,7 +109,7 @@
 #' \eqn{J = \partial\mu/\partial\theta} the prediction sensitivities and
 #' \eqn{W = \mathrm{diag}(1/\sigma_i^2)}: the leverage of each data point.
 #' Their sum is the numerical rank of the weighted sensitivity matrix, so a
-#' non-identifiable direction contributes nothing.
+#' non-identifiable direction does not contribute.
 #'
 #' @param objfun Objective function built by [normL2()], with prediction
 #'   function, data and error model.
@@ -195,15 +195,15 @@ remlLeverage <- function(objfun, pars, meanpars = NULL, fixed = NULL,
 #'
 #' @description
 #' Alternates between fitting the mean parameters at a fixed error model and
-#' updating the error parameters from the REML stationarity condition, until
-#' the error parameters stop moving. Every data point enters with the leverage
-#' of that point, see [remlLeverage()]. Every L2 term of a composed objective is
-#' used, so `normL2(d1, ...) + normL2(d2, ...)` is handled as one dataset.
+#' updating the error parameters from the REML stationarity condition, until the
+#' error parameters converge. The leverage of each data point is taken into
+#' account, see [remlLeverage()]. Every L2 term of a composed objective is used,
+#' so `normL2(d1, ...) + normL2(d2, ...)` is handled as one dataset.
 #'
 #' @details
 #' Only first-order sensitivities are used. A term acting on the error
 #' parameters from outside the data term, such as a prior, is not part of the
-#' REML condition; `reml()` warns when it finds one.
+#' REML condition; `reml()` issues a warning if such a term is present.
 #'
 #' @param objfun Objective function built by [normL2()], with an error model.
 #' @param pars Named numeric starting vector of mean and error parameters.

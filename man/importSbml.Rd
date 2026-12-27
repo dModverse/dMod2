@@ -9,10 +9,11 @@ importSbml(modelpath, keep = NULL)
 \arguments{
 \item{modelpath}{Path to the SBML file.}
 
-\item{keep}{Parameter ids that keep their own symbol although the SBML sets
-them by an \verb{<initialAssignment>}; a constant assignment becomes their
+\item{keep}{Parameter ids that are retained as symbols although the SBML
+defines them by an \verb{<initialAssignment>}; a constant assignment becomes the
 default value. Any other initial assignment is substituted into the rates,
-initial values and observables. Default \code{NULL}.}
+initial values and observables. For a compartment named in \code{keep} the id is
+retained as volume symbol, also at size 1. Default \code{NULL}.}
 }
 \value{
 A list with components
@@ -23,23 +24,24 @@ A list with components
 \item{\code{observables}}{Named list of observable formulas, possibly
 empty.}
 \item{\code{assignmentRules}}{Named list of the formulas of the assignment
-rules and of the parameter initial assignments that \code{keep} does not
-name, already substituted into rates, initial values and observables.}
+rules and of the parameter initial assignments not named in \code{keep},
+already substituted into rates, initial values and observables.}
 \item{\code{events}}{An \link{eventlist} or \code{NULL}, including the rescaling of
 states when an event changes a compartment volume.}
 \item{\code{eventsSource}}{An \link{eventlist} or \code{NULL}, the event assignments
 of the SBML file only.}
-\item{\code{compartmentInits}}{Named character, the size at the start of each
-compartment an event assigns to; such a compartment keeps the id as volume.}
-\item{\code{renamed}}{Named character, the new ids of SBML ids that are no
+\item{\code{compartmentInits}}{Named character, the initial size of each
+compartment modified by an event; the volume of such a compartment is
+represented by the id.}
+\item{\code{renamed}}{Named character, the new ids of SBML ids that are not
 valid R or C++ names, named by the old ids.}
 }
 }
 \description{
 Reads an SBML Level 3 file. Requires \pkg{rjson} and \pkg{reticulate}, which
-provides a Python with \code{python-libsbml}; set the environment variable
-\code{DMOD_LIBSBML_PYTHON} to the path of a Python interpreter to use that one
-instead. Kinetic laws are divided by the volume of their compartment.
+provides a Python with \code{python-libsbml}; the environment variable
+\code{DMOD_LIBSBML_PYTHON} specifies the path of an alternative Python
+interpreter. Kinetic laws are divided by the volume of their compartment.
 }
 \examples{
 \dontshow{if (requireNamespace("reticulate", quietly = TRUE) && requireNamespace("rjson", quietly = TRUE) && reticulate::py_module_available("libsbml")) withAutoprint(\{ # examplesIf}

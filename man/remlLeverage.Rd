@@ -43,7 +43,7 @@ Hat values of the weighted mean model,
 \eqn{J = \partial\mu/\partial\theta} the prediction sensitivities and
 \eqn{W = \mathrm{diag}(1/\sigma_i^2)}: the leverage of each data point.
 Their sum is the numerical rank of the weighted sensitivity matrix, so a
-non-identifiable direction contributes nothing.
+non-identifiable direction does not contribute.
 }
 \examples{
 \donttest{

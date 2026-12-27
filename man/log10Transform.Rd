@@ -17,17 +17,17 @@ module \code{sympy}. Default \code{TRUE}. With \code{FALSE}, or without \code{sy
 plain quotient is returned.}
 
 \item{states}{character, the states to transform, all of \code{f} by default;
-the others stay linear and read the transformed ones as \eqn{10^{x_{l10}}}.}
+the others remain linear and contain the transformed ones as \eqn{10^{x_{l10}}}.}
 }
 \value{
 An \code{eqnvec} in the order of \code{f}, the transformed states renamed.
 }
 \description{
-Takes \code{f} as the right-hand side of \eqn{\dot x = f(x)} and returns the
-same system with the states in \code{states} in \eqn{x_{l10} = \log_{10} x},
+Interprets \code{f} as the right-hand side of \eqn{\dot x = f(x)} and returns the
+same system with the states in \code{states} expressed as \eqn{x_{l10} = \log_{10} x},
 \deqn{\dot x_{l10} = \frac{f(x)}{\log(10)\, x}, \qquad x = 10^{x_{l10}}.}
-A state in log10 coordinates stays positive whatever the error of the
-solver. Read results back with \code{10^x_l10}.
+A state in log10 coordinates is positive irrespective of the error of the
+solver. The original state is recovered as \code{10^x_l10}.
 }
 \examples{
 \dontshow{if (reticulate::py_module_available("sympy")) withAutoprint(\{ # examplesIf}

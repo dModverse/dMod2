@@ -335,6 +335,14 @@ test_that("stagnation is convergence only where the Newton decrease is at most m
                tolControl = list(ftol = 1e-4, mtol = 1e-4, gtol = 1e-6))
   expect_identical(fit$stopReason, "stagnation")
   expect_true(fit$converged)
+  # a gradient along negative curvature alone, on the dense and on the sparse path
+  for (sparse in c(FALSE, TRUE)) {
+    H <- if (sparse) Matrix::sparseMatrix(1:2, 1:2, x = c(-1, 1), symmetric = TRUE) else diag(c(-1, 1))
+    saddle <- function(p, ...) list(value = 1, gradient = c(1, 0), hessian = H)
+    fit <- trust(saddle, c(a = 0, b = 0), iterlim = 500, sparse = sparse)
+    expect_identical(fit$stopReason, "stagnation")
+    expect_false(fit$converged)
+  }
 })
 
 test_that("a rank-deficient Gauss-Newton Hessian gives a minimum-norm step", {
@@ -1463,4 +1471,30 @@ test_that("normL2 returns the data rows, and the secant of a sum with a prior is
   w <- drop(crossprod(o1$structure$jacobian - o0$structure$jacobian, o1$structure$seeds))
   expect_equal(unname(fit$hessian), unname(o1$hessian + tcrossprod(w) / sum(w * (x1 - x0))),
                tolerance = 1e-8)
+})
+
+test_that("a garbage collection while trust() assembles its result leaves the Hessian intact", {
+  nm <- c("a", "b", "c")
+  A <- matrix(c(4, 1, 0, 1, 5, 2, 0, 2, 9), 3, dimnames = list(nm, nm))
+  calls <- 0L
+  last <- Inf
+  obj <- function(p, ...) {
+    r <- p - 1:3
+    calls <<- calls + 1L
+    out <- structure(list(value = sum(r * (A %*% r)), gradient = 2 * drop(A %*% r), hessian = 2 * A),
+                     class = "objlist")
+    if (calls >= last) gctorture2(step)
+    out
+  }
+  init <- c(a = 0, b = 0, c = 0)
+  trust(obj, init, rinit = 1, rmax = 10)
+  # collections at different allocations after the last evaluation
+  last <- calls
+  on.exit(gctorture(FALSE))
+  for (step in 2:12) {
+    calls <- 0L
+    fit <- trust(obj, init, rinit = 1, rmax = 10)
+    gctorture(FALSE)
+    expect_equal(fit$hessian, 2 * A)
+  }
 })

@@ -27,7 +27,7 @@ expand.grid.alt <- function(seq1, seq2) {
 #' Keeps or removes attributes of an object.
 #'
 #' @param x An object.
-#' @param which Character vector of attribute names. `NULL` (default) stands for
+#' @param which Character vector of attribute names. `NULL` (default) denotes
 #'   `"class"`, `"dim"`, `"dimnames"`, `"names"`, `"col.names"` and
 #'   `"row.names"`.
 #' @param keep Logical. `TRUE` (default) keeps the attributes in `which` and

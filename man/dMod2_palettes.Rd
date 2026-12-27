@@ -16,8 +16,8 @@ colors), \code{dE} (smallest pairwise CIE2000 color distance under normal and
 simulated dichromatic vision) and \code{colorblind} (\code{dE >= 10}).
 }
 \description{
-One row per palette. Pass any of the names as \code{palette} to \code{\link[=dMod2_palette]{dMod2_palette()}},
-\code{\link[=scale_color_dMod2]{scale_color_dMod2()}}, \code{\link[=scale_color_dMod2_c]{scale_color_dMod2_c()}} or \code{\link[=scale_color_dMod2_div]{scale_color_dMod2_div()}}.
+One row per palette. The names are the values accepted as \code{palette} by \code{\link[=dMod2_palette]{dMod2_palette()}},
+\code{\link[=scale_color_dMod2]{scale_color_dMod2()}}, \code{\link[=scale_color_dMod2_c]{scale_color_dMod2_c()}} and \code{\link[=scale_color_dMod2_div]{scale_color_dMod2_div()}}.
 }
 \examples{
 dMod2_palettes()

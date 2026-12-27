@@ -195,10 +195,8 @@ test_that("with one sparse coordinate per group the marginal of a linear model i
   expect_equal(unname(slab$gradient[names(theta)]), .slope(f, unname(theta)), tolerance = 1e-6)
 })
 
-# The exact posterior of the linear model with a normal intercept and a Dirichlet-process slope:
-# per partition of the groups and the anchor the log prior of the partition plus log N(y; mu, Sigma), y normal
-# given the partition (sigma^2 I, the intercept per group, tau^2 per cluster), and per group the
-# probability of the population value.
+# Exact posterior of a linear model with normal intercept and Dirichlet-process slope: per partition the log
+# prior plus the log normal density of y given the partition, and per group the probability of the population value.
 .linearPartitions <- function(theta, conc, tau) {
   m <- .sparse()
   ids <- unique(m$tab$ID); G <- length(ids)

@@ -1,4 +1,4 @@
-// The heap memory the process freed, returned to the system where the C library allows it.
+// Returns heap memory freed by the process to the system, if supported by the C library.
 
 #include <Rcpp.h>
 #ifdef __GLIBC__

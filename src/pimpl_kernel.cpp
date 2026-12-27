@@ -1,20 +1,21 @@
-// The steady states of Pimpl(): G(x, p) = [f(x, p); C(p) x - T(p)] = 0 for the dependent states x,
-// the conserved amounts C(p) x with coefficients that may hold volumes.
+// The steady states of Pimpl(): G(x, p) = [f(x, p); C(p) x - T(p)] = 0 for the dependent states x, with
+// the conserved amounts C(p) x, whose coefficients may contain volumes.
 //
-// A root is solved by cppDE's pseudo-transient continuation from fixed starts in a fixed order:
-// the start the parameters give, the same with a tenfold tighter flow error (flow only), all
-// states at 1 and the same tighter, then random starts drawn from a generator seeded by the
-// seed, the parameters and the start. States whose producing fluxes vanish at the parameters
-// and whose rate is negative rest at 0 and are not solved for. The first start that converges
-// gives the root; with flow and stability, a stable one.
+// A root is computed by the pseudo-transient continuation of cppDE from starts in a fixed order: the last
+// root of the same condition and start values (warmStart), the start given by the parameters, the same
+// with a tenfold tighter flow error (flow only), all states at 1 and the same with the tighter flow error,
+// then random starts from a generator seeded by the seed, the parameters and the start. States whose
+// producing fluxes vanish at the parameters and whose rate is negative are fixed at 0 and excluded from
+// the solve. The first start that converges determines the root; with flow and stability, only a stable
+// root is accepted.
 //
-// Derivatives by the implicit function theorem on the stacked system [f_x; C] dx = -G_p,
-// scaled by rows and by the states, through the singular value decomposition of that system: the
-// pseudo-inverse where it is rank-deficient. Second order from
+// Derivatives by the implicit function theorem on the stacked system [f_x; C] dx = -G_p, scaled by rows
+// and by the states, through the singular value decomposition of that system, with the pseudo-inverse in
+// the rank-deficient case. Second order from
 //   [f_x; C] d2x[a, b] = -(dx_a' G_xx dx_b + G_xp[, a] dx_b + G_xp[, b] dx_a + G_pp[a, b]).
 //
-// A root depends on the parameters, the start and the controls only, and so do the root derivatives:
-// repeated values are answered from memory, the same for every thread count.
+// Every start converges to the tolerances, so the root depends on preceding calls only within the
+// tolerances. For repeated values the stored root is returned, independent of the number of threads.
 
 #define USE_FC_LEN_T
 #include <Rcpp.h>
@@ -59,7 +60,7 @@ using PtcFn = int (*)(EvalAd, int, int, int, double*, const double*, int, const 
                       const double*, const double*, const double*, int, int*, char*, int);
 
 struct Ctrl {
-  bool keepRoot = true;
+  bool keepRoot = true, warmStart = true;
   double reltol = 1e-10, abstol = 1e-14, flowTol = 1, dtInit = 1e-2;
   int maxit = 0;  // 0: ceiling(70 log(n + 1))
   bool positive = true, stability = true;
@@ -89,6 +90,7 @@ struct State {
   Ctrl ctrl;
   std::unordered_map<std::string, Entry> memo;
   std::deque<std::string> lru;
+  std::unordered_map<std::string, std::vector<double>> warm;  // the last root per warmKey()
   int calls = 0, memoHits = 0, solves = 0, failed = 0;
   double iter = 0;
   std::map<std::string, int> how;
@@ -96,7 +98,7 @@ struct State {
 
 namespace {
 
-// One solve: the root, how it was found, the iterations, the reason where it failed.
+// One solve: the root, the start that yielded it, the iterations, and the reason of a failure.
 struct Solved {
   Root r;
   std::string how, error;
@@ -137,8 +139,8 @@ bool conservation(const State& s, const std::vector<double>& pv, std::vector<dou
   return true;
 }
 
-// States whose producing fluxes vanish and whose rate is negative at two fixed positive probes
-// rest at 0, repeated with the states found set to 0 until no further one is found.
+// States whose producing fluxes vanish and whose rate is negative at two fixed positive probes are fixed
+// at 0. The test is repeated with these states set to 0 until no further state is found.
 std::vector<char> zeroStates(const State& s, const std::vector<double>& pv) {
   std::vector<char> zero(s.nDep, 0);
   if (s.influx == nullptr || s.inDep.empty()) return zero;
@@ -330,10 +332,10 @@ bool derivatives(const State& s, const std::vector<double>& pv, int order, Root&
   return true;
 }
 
-// The eigenvalues `re` + i `im` of J = df/dx on ker C, the scale max |lambda| with gradient; for each
-// real part above `onset` - `rel` * scale (`active`, 1-based) the gradient Re tr(P (J_p + J_x D)) / m,
-// D = dx/dp, P the spectral projector of the cluster of m eigenvalues (one for a simple eigenvalue),
-// and the moduli of an eigenvector scaled to a largest entry of 1 (`vectors`).
+// The eigenvalues `re` + i `im` of J = df/dx on ker C, with the mean real part for the members of a
+// cluster; the scale max |lambda| with gradient; for each real part above `onset` - `rel` * scale
+// (`active`, 1-based) the gradient Re tr(P (J_p + J_x D)) / m, D = dx/dp, P the spectral projector of the
+// cluster of m eigenvalues, and the moduli of an eigenvector scaled to a largest entry of 1 (`vectors`).
 bool spectrum(const State& s, const std::vector<double>& pv, const std::vector<double>& x, double onset,
               double rel, std::vector<double>& re, std::vector<double>& im, std::vector<int>& active,
               std::vector<double>& grad, double& scale, std::vector<double>& scaleGrad,
@@ -453,50 +455,95 @@ bool spectrum(const State& s, const std::vector<double>& pv, const std::vector<d
     }
   }
   auto H = [&](int i, int j, int l) { return d2y[i + (std::size_t) m * (j + (std::size_t) nd * l)]; };
+  // the Frobenius norm of J, the backward error of the Schur form, and the precision of a simple
+  // eigenvalue relative to the norm
+  double normJ = 0.0;
+  for (double v : J) normJ += v * v;
+  normJ = std::sqrt(normJ);
+  const double err = 16.0 * std::numeric_limits<double>::epsilon() * normJ;
+  const double precision = 16.0 * std::sqrt(std::numeric_limits<double>::epsilon()) * normJ;
+  auto nearestJ = [&](cd v) {
+    int e0 = 0;
+    for (int e = 1; e < n; ++e)
+      if (std::abs(wJ[e] - v) < std::abs(wJ[e0] - v)) e0 = e;
+    return e0;
+  };
+  std::vector<cd> T, Z, w(n), work(std::max(n * n, 1));
+  int nn = n, mm = 0, lwork = (int) work.size(), info = 0;
+  double cond = 0.0, sep = 0.0;
+  // Eigenvalue t and the nearest eigenvalues of J form a cluster that is extended until the invariant
+  // subspace persists under a perturbation err (Stewart: err (|T12| + err) < (sep - 2 err)^2 / 4); the
+  // members on ker C are the eigenvalues of A whose nearest eigenvalue of J is in the cluster.
+  std::vector<int> cid(q, -1);
+  std::vector<std::vector<int>> clusters;
+  for (int t = 0; t < q; ++t) {
+    if (cid[t] >= 0) continue;
+    const cd lam(re[t], im[t]);
+    const int e0 = nearestJ(lam);
+    std::vector<int> select(n, 0);
+    int mJ = 1;
+    cd mean = wJ[e0];
+    select[e0] = 1;
+    for (; mJ < n; ++mJ) {
+      T = T0;
+      Z = Z0;
+      F77_CALL(ztrsen)("V", "N", select.data(), &nn, reinterpret_cast<Rcomplex*>(T.data()), &nn,
+                       reinterpret_cast<Rcomplex*>(Z.data()), &nn, reinterpret_cast<Rcomplex*>(w.data()), &mm,
+                       &cond, &sep, reinterpret_cast<Rcomplex*>(work.data()), &lwork, &info FCONE FCONE);
+      if (info != 0 || mm != mJ) {
+        error = "the reordering of the Schur form of the Jacobian failed";
+        return false;
+      }
+      double t12 = 0.0;
+      for (int j = mJ; j < n; ++j)
+        for (int i = 0; i < mJ; ++i) t12 += std::norm(T[i + (std::size_t) n * j]);
+      const double delta = sep - 2.0 * err;
+      if (delta > 0.0 && 4.0 * err * (std::sqrt(t12) + err) < delta * delta) break;
+      int next = -1;
+      for (int e = 0; e < n; ++e)
+        if (!select[e] && (next < 0 || std::abs(wJ[e] - mean) < std::abs(wJ[next] - mean))) next = e;
+      select[next] = 1;
+      mean = (mean * (double) mJ + wJ[next]) / (double) (mJ + 1);
+    }
+    // the eigenvalue on ker C lies in the cluster: within the spread of the cluster around the mean
+    double spread = 0.0;
+    for (int e = 0; e < n; ++e)
+      if (select[e]) spread = std::max(spread, std::abs(wJ[e] - mean));
+    if (std::abs(lam - mean) > 2.0 * spread + std::max(1e-6 * (1.0 + std::abs(lam)), precision)) {
+      error = "an eigenvalue on ker C has no match in the Jacobian";
+      return false;
+    }
+    const int c = clusters.size();
+    cid[t] = c;
+    for (int a = t + 1; a < q; ++a)
+      if (cid[a] < 0 && select[nearestJ(cd(re[a], im[a]))]) cid[a] = c;
+    clusters.push_back(select);
+  }
+  // all members of a cluster have the real part of the mean, to which the gradient refers
+  std::vector<int> members(clusters.size(), 0);
+  std::vector<double> reMean(clusters.size(), 0.0);
+  for (int t = 0; t < q; ++t) {
+    ++members[cid[t]];
+    reMean[cid[t]] += re[t];
+  }
+  for (int t = 0; t < q; ++t) re[t] = reMean[cid[t]] / members[cid[t]];
   // the scale: the largest modulus, d|lambda| = Re(conj(lambda) dlambda) / |lambda|
   scale = 0.0;
   int lead = -1;
   for (int t = 0; t < q; ++t)
     if (std::hypot(re[t], im[t]) > scale) { scale = std::hypot(re[t], im[t]); lead = t; }
-  // the Frobenius norm of J and the precision of a defective double eigenvalue relative to it
-  double normJ = 0.0;
-  for (double v : J) normJ += v * v;
-  normJ = std::sqrt(normJ);
-  const double precision = 16.0 * std::sqrt(std::numeric_limits<double>::epsilon()) * normJ;
-  // Eigenvalue t and those within the error of t, at most the precision of a defective double, form a
-  // cluster; each takes tr(P dJ) / m, P the spectral projector of J on the cluster, m the members on
-  // ker C: exact for a simple eigenvalue and a cluster that stays degenerate. False without a match.
+  // the derivative of each member of the cluster of t is tr(P dJ) / m, P the spectral projector of J on
+  // the cluster, m the number of members on ker C
   auto derivative = [&](int t, std::vector<cd>& g, std::vector<double>& umod) {
-    const cd lam(re[t], im[t]);
-    int e0 = 0;
-    for (int e = 1; e < n; ++e)
-      if (std::abs(wJ[e] - lam) < std::abs(wJ[e0] - lam)) e0 = e;
-    const double nearest = std::abs(wJ[e0] - lam);
-    if (nearest > std::max(1e-6 * (1.0 + std::abs(lam)), precision)) return false;
-    std::vector<int> select(n, 0);
-    std::vector<cd> T(T0), Z(Z0), w(n), work(std::max(n * n, 1));
-    int nn = n, mm = 0, lwork = (int) work.size(), info = 0;
-    double cond = 0.0, sepdummy = 0.0;
-    // the error of the eigenvalue alone, eps |J| / s with s the reciprocal condition number
-    select[e0] = 1;
-    F77_CALL(ztrsen)("E", "N", select.data(), &nn, reinterpret_cast<Rcomplex*>(T.data()), &nn,
-                     reinterpret_cast<Rcomplex*>(Z.data()), &nn, reinterpret_cast<Rcomplex*>(w.data()), &mm,
-                     &cond, &sepdummy, reinterpret_cast<Rcomplex*>(work.data()), &lwork, &info FCONE FCONE);
-    if (info != 0) return false;
-    const double err = 16.0 * std::numeric_limits<double>::epsilon() * normJ;
-    const double radius = std::max(nearest, cond * precision > err ? err / cond : precision);
-    int mJ = 0, mA = 0;
-    for (int e = 0; e < n; ++e) {
-      select[e] = std::abs(wJ[e] - lam) <= radius ? 1 : 0;
-      mJ += select[e];
-    }
-    for (int e = 0; e < q; ++e)
-      if (std::abs(cd(re[e], im[e]) - lam) <= radius) ++mA;
+    std::vector<int> select(clusters[cid[t]]);
+    const int mA = members[cid[t]];
+    int mJ = 0;
+    for (int v : select) mJ += v;
     T = T0;
     Z = Z0;
     F77_CALL(ztrsen)("N", "V", select.data(), &nn, reinterpret_cast<Rcomplex*>(T.data()), &nn,
                      reinterpret_cast<Rcomplex*>(Z.data()), &nn, reinterpret_cast<Rcomplex*>(w.data()), &mm,
-                     &cond, &sepdummy, reinterpret_cast<Rcomplex*>(work.data()), &lwork, &info FCONE FCONE);
+                     &cond, &sep, reinterpret_cast<Rcomplex*>(work.data()), &lwork, &info FCONE FCONE);
     if (info != 0 || mm != mJ) return false;
     // P = Z1 Y^H with Y^H = Z1^H + X Z2^H, where T11 X - X T22 = T12
     const int r2 = n - mJ;
@@ -544,7 +591,7 @@ bool spectrum(const State& s, const std::vector<double>& pv, const std::vector<d
   scaleGrad.assign(np, 0.0);
   if (lead >= 0) {
     if (!derivative(lead, g, umod)) {
-      error = "an eigenvalue on ker C has no match in the Jacobian";
+      error = "the spectral projector of an eigenvalue on ker C failed";
       return false;
     }
     for (int a = 0; a < np; ++a) scaleGrad[a] = std::real(std::conj(cd(re[lead], im[lead])) * g[a]) / scale;
@@ -556,7 +603,7 @@ bool spectrum(const State& s, const std::vector<double>& pv, const std::vector<d
   for (int t = 0; t < q; ++t) {
     if (!(re[t] > bound)) continue;
     if (!derivative(t, g, umod)) {
-      error = "an eigenvalue on ker C has no match in the Jacobian";
+      error = "the spectral projector of an eigenvalue on ker C failed";
       return false;
     }
     active.push_back(t + 1);
@@ -566,9 +613,10 @@ bool spectrum(const State& s, const std::vector<double>& pv, const std::vector<d
   return true;
 }
 
-// The root from the starts in their order; the iterations, how, or the reasons of every start.
+// The root from the starts in their order, with the iterations and the successful start, or the reasons of
+// failure of all starts.
 Solved solveOne(const State& s, const Ctrl& c, const std::vector<double>& pv, const std::vector<double>& guess,
-                int order) {
+                const std::vector<double>& warm, int order) {
   Solved out;
   const int n = s.nDep, k = s.k;
   std::vector<char> zero = zeroStates(s, pv);
@@ -581,10 +629,12 @@ Solved solveOne(const State& s, const Ctrl& c, const std::vector<double>& pv, co
     if (!derivatives(s, pv, order, out.r, out.warnings)) out.r.hasD = out.r.hasD2 = false;
     return out;
   }
-  // the totals the dependent states hold: -G at x = 0 on the conservation rows
+  // the totals of the dependent states: -G at x = 0 on the conservation rows; the rates may be singular at
+  // x = 0 (a rate divided by a state), so only these rows have to be finite there
   std::vector<double> G0, T(k);
-  if (!values(s, std::vector<double>(std::max(n, 1), 0.0), 1, pv, G0)) {
-    out.error = "the system is not finite at the parameters";
+  values(s, std::vector<double>(std::max(n, 1), 0.0), 1, pv, G0);
+  for (int i = 0; i < k; ++i) if (!std::isfinite(G0[n + i])) {
+    out.error = "the conserved totals are not finite at the parameters";
     return out;
   }
   std::vector<double> C;
@@ -619,6 +669,7 @@ Solved solveOne(const State& s, const Ctrl& c, const std::vector<double>& pv, co
   };
   struct Start { std::string name; std::vector<double> x; bool fine; };
   std::vector<Start> starts;
+  if ((int) warm.size() == n) starts.push_back({"warm", warm, false});
   starts.push_back({"guess", guess, false});
   if (s.flow) starts.push_back({"guess_fine", guess, true});
   bool ones = false;
@@ -665,6 +716,10 @@ Solved solveOne(const State& s, const Ctrl& c, const std::vector<double>& pv, co
   out.error = std::string("Pimpl: no ") + (s.flow ? "stable " : "") + "root found. Attempts:" + log;
   return out;
 }
+
+// The warm start is specific to the condition and the start values: a new start triggers a new root
+// selection.
+std::string warmKey(const Request& q) { return q.key + '\0' + bytes(std::vector<double>(), q.guess); }
 
 void remember(State& s, const std::string& key, const Root& r, const std::string& how) {
   auto it = s.memo.find(key);
@@ -725,12 +780,20 @@ bool roots(const std::vector<Request>& req, std::vector<Root>& out, int threads,
     pending[{req[i].st, keys[i]}] = tasks.size();
     tasks.push_back({i, hit[i] != 0});
   }
-  // the highest order any request of a task asks for
+  // the highest derivative order among the requests of a task
   std::vector<int> order(tasks.size(), 0);
   for (int i = 0; i < N; ++i) if (task[i] >= 0) order[task[i]] = std::max(order[task[i]], req[i].order);
   std::vector<Solved> res(tasks.size());
   const int T = tasks.size();
-  // the requested team, not cut to the tasks, so that libgomp keeps the threads and cppDE their scratch
+  std::vector<std::vector<double>> warmOf(T);
+  for (int t = 0; t < T; ++t) {
+    const Request& q = req[tasks[t].r];
+    if (!q.st->ctrl.warmStart) continue;
+    auto w = q.st->warm.find(warmKey(q));
+    if (w != q.st->warm.end()) warmOf[t] = w->second;
+  }
+  // the requested team size, not reduced to the number of tasks, so that libgomp retains the threads and
+  // cppDE the thread-local scratch
   int nt = T > 1 ? std::max(1, threads) : 1;
 #ifdef _OPENMP
   nt = std::min(nt, omp_get_num_procs());
@@ -753,7 +816,7 @@ bool roots(const std::vector<Request>& req, std::vector<Root>& out, int threads,
       }
       continue;
     }
-    res[t] = solveOne(*q.st, q.st->ctrl, q.pv, q.guess, order[t]);
+    res[t] = solveOne(*q.st, q.st->ctrl, q.pv, q.guess, warmOf[t], order[t]);
   }
   // in the order of the requests: memory, statistics, the first failure
   std::vector<char> counted(T, 0);
@@ -786,6 +849,8 @@ bool roots(const std::vector<Request>& req, std::vector<Root>& out, int threads,
     }
     out[i] = o.r;
   }
+  for (int i = 0; i < N; ++i)
+    if (req[i].st->ctrl.warmStart) req[i].st->warm[warmKey(req[i])] = out[i].x;
   return true;
 }
 
@@ -819,9 +884,9 @@ DL_FUNC fnOf(SEXP x) {
 
 }  // namespace
 
-// The native state of a Pimpl(): the entries of the system (`val`, `ad`, `ad2`, `influx`),
-// cppDE's solver (`ptc`), the sizes, the number of conservation rows `nTotals`, per influx output
-// the dependent state `inDep` and the parameters it reads `inPar` (0-based), and `flow`.
+// The native state of a Pimpl(): the entries of the system (`val`, `ad`, `ad2`, `influx`), the solver of
+// cppDE (`ptc`), the sizes, the number of conservation rows `nTotals`, per influx output the dependent
+// state `inDep` and the parameters of the influx `inPar` (0-based), and `flow`.
 // [[Rcpp::export]]
 SEXP pimpl_state(List spec) {
   std::unique_ptr<State> s(new State());
@@ -850,12 +915,13 @@ SEXP pimpl_state(List spec) {
   return xp;
 }
 
-// Sets the controls of the state and forgets the stored roots.
+// Sets the controls of the state and clears the stored roots.
 // [[Rcpp::export]]
 void pimpl_controls(SEXP xp, bool keepRoot, List ctrl) {
   State* s = need(xp);
   dmod::pimpl::Ctrl c;
   c.keepRoot = keepRoot;
+  c.warmStart = dmod::pimpl::num(ctrl, "warmStart", 1) != 0;
   c.reltol = dmod::pimpl::num(ctrl, "reltol", c.reltol);
   c.abstol = dmod::pimpl::num(ctrl, "abstol", c.abstol);
   c.flowTol = dmod::pimpl::num(ctrl, "flowTol", c.flowTol);
@@ -877,10 +943,11 @@ void pimpl_controls(SEXP xp, bool keepRoot, List ctrl) {
   s->ctrl = c;
   s->memo.clear();
   s->lru.clear();
+  s->warm.clear();
 }
 
-// The statistics of the state: calls, roots from memory, solves, iterations, how the roots were
-// found and failed solves; with `reset` set to zero afterwards.
+// The statistics of the state: calls, roots from memory, solves, iterations, successful starts and failed
+// solves; `reset` sets them to zero afterwards.
 // [[Rcpp::export]]
 List pimpl_stats(SEXP xp, bool reset = false) {
   State* s = need(xp);
@@ -899,13 +966,15 @@ List pimpl_stats(SEXP xp, bool reset = false) {
   return out;
 }
 
-// The root at `pv` from `guess` with derivatives of order `order`: list(x, D, D2, warnings), D and
-// D2 NULL where not asked for or not available, the warnings for R to report.
+// The root at `pv` from the last root of the condition `key` and from `guess`, with derivatives of order
+// `order`: list(x, D, D2, warnings), D and D2 NULL if not requested or not available, the warnings to be
+// reported by R.
 // [[Rcpp::export]]
-List pimpl_root(SEXP xp, NumericVector pv, NumericVector guess, int order) {
+List pimpl_root(SEXP xp, NumericVector pv, NumericVector guess, int order, std::string key) {
   State* s = need(xp);
   dmod::pimpl::Request q;
   q.st = s;
+  q.key = key;
   q.pv.assign(pv.begin(), pv.end());
   q.guess.assign(guess.begin(), guess.end());
   q.order = order;
@@ -955,7 +1024,7 @@ List pimpl_spectrum(SEXP xp, NumericVector pv, NumericVector x, double onset, do
                       Named("vectors") = V);
 }
 
-// Whether the native state behind `xp` still exists; not after the session it was built in.
+// Whether the native state behind `xp` exists; false in any session other than the one that created it.
 // [[Rcpp::export]]
 bool pimpl_live(SEXP xp) {
   return dmod::pimpl::stateOf(xp) != nullptr;

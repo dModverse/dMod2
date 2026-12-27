@@ -22,7 +22,7 @@ values are expressions in the outer parameters, in the language of
 \link[cppDE:expressions]{cppDE::expressions}.}
 
 \item{parameters}{Outer parameters; default \code{NULL}, the symbols of
-\code{trafo}. Names given here that \code{trafo} does not map pass through as
+\code{trafo}. Names given here that \code{trafo} does not map are transformed by the
 identity.}
 
 \item{attachInput}{Logical. Append the inputs that \code{trafo} does not map;
@@ -32,8 +32,8 @@ varying ones with identity derivatives, fixed ones as fixed. Default
 \item{condition}{\code{NULL} (default) for a transformation valid in every
 condition, or the name of the condition it belongs to.}
 
-\item{compile}{Logical. \code{TRUE} compiles now, \code{FALSE} (default) leaves it
-to \code{\link[=compile]{compile()}}.}
+\item{compile}{Logical. \code{TRUE} compiles immediately, \code{FALSE} (default)
+defers compilation to \code{\link[=compile]{compile()}}.}
 
 \item{modelname}{Base name of the generated files, default \code{NULL}, which
 is \code{"expl_parfn"}, followed by \verb{_<condition>}.}
@@ -45,10 +45,10 @@ is \code{"expl_parfn"}, followed by \verb{_<condition>}.}
 \code{"none"}, as in \code{\link[=odemodel]{odemodel()}}. \code{"forward"} builds the Jacobian,
 \code{attr(, "deriv")}, \verb{[inner, outer]}, \code{"forward-forward"} the second
 derivatives, \code{attr(, "deriv2")}, \verb{[inner, outer, outer]}; \code{"reverse"} is
-needed for \code{sweep = "reverse"}, \code{"forward-reverse"} for
+required for \code{sweep = "reverse"}, \code{"forward-reverse"} for
 \code{sweep = "reverse"} with \code{deriv2 = TRUE}. The second-order directions
-build \code{"forward"} as well. A call that asks for a derivative not built is
-an error.}
+include \code{"forward"}. Requesting a derivative that was not built is an
+error.}
 
 \item{outdir}{Directory for the generated source and shared object,
 default \code{getOption("dMod2.outdir")}, else the working directory.}
@@ -59,8 +59,8 @@ function.
 }
 \description{
 Builds a \link{parfn} that evaluates inner parameters as
-expressions in outer parameters, with their derivatives. It is evaluable
-only after compilation.
+expressions in outer parameters, with their derivatives. Evaluation
+requires prior compilation.
 }
 \section{Calling a dMod function}{
 
@@ -77,8 +77,8 @@ returning a \link{prdlist};
 
 \code{pars} is a named numeric vector. If it has a \code{deriv} attribute, as the
 output of a parameter transformation does, the derivatives are taken with
-respect to the parameters behind it. A composition is called according to
-the resulting class:
+respect to the parameters of that attribute. A composition is called
+according to the resulting class:
 \code{g * x * p} is a prediction function, \code{(g * x * p)(times, pars)}.
 
 The other arguments are named:
@@ -96,9 +96,9 @@ Every function of the chain has to be built with
 \item \code{sweep}: objective functions only. \code{"forward"} (default) propagates the
 sensitivities through the chain; \code{"reverse"} computes the gradient in one
 backward pass, whose cost does not grow with the number of parameters.
-\code{"reverse"} needs every function of the chain built with
+\code{"reverse"} requires every function of the chain to be built with
 \code{derivMode = "reverse"}, and with \code{"forward-reverse"} for \code{deriv2 = TRUE}.
-\item \code{conditions}: character vector, the conditions to evaluate. Default all
+\item \code{conditions}: character vector, the conditions to evaluate. Default: all
 conditions of the function.
 \item \code{env}: environment for intermediate results. Default \code{NULL}, a new one.
 An objective function stores the prediction there as \code{prediction} and
@@ -108,8 +108,8 @@ Default \code{getOption("dMod2.cores", 1L)}.
 }
 
 Prediction, observation and parameter functions accept \code{hessian} and
-\code{sweep} and ignore them. With \code{deriv = TRUE} an objective function returns
-this Hessian:
+\code{sweep} without effect. With \code{deriv = TRUE}, the Hessian returned by an
+objective function is:
 
 \tabular{llll}{
 \code{sweep} \tab \code{hessian} \tab \code{deriv2 = FALSE} \tab \code{deriv2 = TRUE} \cr
@@ -122,18 +122,18 @@ this Hessian:
 
 \code{hessian = "sparse"} returns the Gauss-Newton Hessian of the forward sweep
 as a sparse \code{Matrix}, assembled from the blocks of the conditions; \code{\link[=trust]{trust()}}
-factorizes it where the argument \code{sparse} takes the sparse path, and \code{\link[=vcov.objlist]{vcov()}}
+factorizes it where the argument \code{sparse} selects the sparse path, and \code{\link[=vcov.objlist]{vcov()}}
 solves it for the columns of \code{which}.
 
 \code{hessian = "expected"} returns, in place of the Gauss-Newton Hessian of the
 forward sweep, the expected (Fisher) information of the likelihood:
 \code{2 / sigma^2} in the prediction and \code{4 / sigma^2} in sigma per data point,
 positive semidefinite also where an error model depends on the parameters.
-The Gauss-Newton Hessian keeps the exact curvature of the loss in the
-prediction and sigma, which is indefinite there and shows the optimizer a
-saddle.
+The Gauss-Newton Hessian contains the exact curvature of the loss in the
+prediction and sigma, which is indefinite in this case and exposes saddle
+points to the optimizer.
 
-With \code{deriv = FALSE} it returns the value alone.
+With \code{deriv = FALSE}, an objective function returns the value only.
 }
 
 \examples{

@@ -1,11 +1,11 @@
 #' Structural Non-Identifiabilities of an ODE Model
 #'
-#' @description Finds the directions in parameters and initial values along which
-#'   the observations of a model do not change: the nullspace of the observability
-#'   matrix over finite fields, with exact closed forms and a level that says whether
-#'   each one is proven. The model `f`, the observables `g` and an optional `trafo` are
-#'   equations in any form [as.eqnvec()] accepts. The computation runs in the Python
-#'   package `symident` through `reticulate`, installed from PyPI on first use.
+#' @description Performs the structural identifiability analysis of an ODE model. The
+#'   directions in parameters and initial values that leave the observations invariant are
+#'   computed as the nullspace of the observability matrix over finite fields, with exact closed
+#'   forms and a level that states whether each one is proven. The model `f`, the observables
+#'   `g` and an optional `trafo` are equations in any form accepted by [as.eqnvec()]. The
+#'   computation is performed by the Python package `symident` through `reticulate`, installed from PyPI on first use.
 #'
 #'   Right-hand sides, observables and initial values may contain `exp()`,
 #'   `exp10()`, `b^x`, hyperbolic and trigonometric functions, free exponents `x^n`,
@@ -16,7 +16,7 @@
 #'   `reduceCQ` and `equilibrate` use the reactions of an [eqnlist].
 #' @param g Observables: one [eqnvec] or named character vector for all conditions,
 #'   or a list with one per row of `conditions`. An observable `a*log(h) + c` with a
-#'   number `a` is analyzed through `h`.
+#'   number `a` is replaced by `h` in the analysis.
 #' @param trafo Parameter transformation: one [eqnvec] for all conditions or a list
 #'   with one per condition. An entry named like a parameter is substituted into `f`,
 #'   `g`, event values and event times; an entry named like a state sets the initial
@@ -33,9 +33,9 @@
 #'   to fix (`*` as wildcard). The gauge is returned as `$gauge`.
 #' @param forcings Character vector of input states, 0 at the start and at rest.
 #' @param unknownInputs Character vector of unknown functions of time of no assumed
-#'   form: symbols in `f` and `g` without an equation. A direction may change them along with the
-#'   parameters; an exact one lists that change as `inputChange`. A character cell of
-#'   `conditions` renames an unknown input in that condition.
+#'   form: symbols in `f` and `g` without an equation. A direction may act on them in addition to
+#'   the parameters; for an exact direction this change is returned as `inputChange`. A
+#'   character cell of `conditions` renames an unknown input in that condition.
 #' @param knownInputs Character vector of known functions of time of no assumed form:
 #'   symbols in `f` and `g` without an equation whose values and time derivatives are
 #'   known.
@@ -46,21 +46,21 @@
 #'   model symbols or event values. A numeric cell fixes the symbol, a character cell
 #'   renames it. A column named like a dynamic state sets the initial value of the state. A
 #'   direction is reported only if it is non-identifiable in every condition.
-#' @param regimes For a model with switches, the regimes an experiment visits: a
+#' @param regimes For a model with switches, the regimes of an experiment: a
 #'   character vector of comparisons such as `"x > c"`, each selecting the regimes on
-#'   that side of a switch, or a list of such vectors whose comparisons hold together;
+#'   that side of a switch, or a list of such vectors whose comparisons are satisfied jointly;
 #'   the first entry is the regime at the start. A list named by the rows of
-#'   `conditions` gives them per condition. Without it every regime counts; a switch on
-#'   parameters alone needs the side of the switch named here.
+#'   `conditions` specifies them per condition. By default every regime is included; for a switch
+#'   on parameters only, the side of the switch has to be specified here.
 #' @param equilibrate Logical. Start at a steady state of `f` with the inputs at 0;
-#'   the earliest events apply on top. Coupled steady states may need msolve; when
-#'   it is missing, an interactive session asks whether to build it into the
+#'   the earliest events are applied to it. Coupled steady states may require msolve; if
+#'   it is missing, an interactive session offers to build it into the
 #'   symident cache (on Windows with Rtools). Defaults to `FALSE`.
-#' @param reduceCQ Logical, [eqnlist] only. Report the freedom of a conserved moiety
-#'   on the total of the moiety (`TRUE`) or on the initial value of one species (`FALSE`,
+#' @param reduceCQ Logical, [eqnlist] only. Assign the degree of freedom of a conserved moiety
+#'   to the total of the moiety (`TRUE`) or to the initial value of one species (`FALSE`,
 #'   default).
-#' @param freeInitial States, at most one per conserved quantity, holding the free
-#'   resting value of their moiety under `equilibrate = TRUE, reduceCQ = FALSE`.
+#' @param freeInitial States, at most one per conserved quantity, that represent the
+#'   free resting value of their moiety under `equilibrate = TRUE, reduceCQ = FALSE`.
 #' @param reconstruct Logical. Return general directions as exact rational functions
 #'   instead of their support. Defaults to `FALSE`.
 #' @param positive Coordinates known to be positive: `TRUE` (default, all), `FALSE`
@@ -69,15 +69,15 @@
 #'   not proven sufficient; the result is in `$info$verification`. Defaults to `TRUE`.
 #' @param cores Number of threads and worker processes. Defaults to 1.
 #' @param control A [reconstControl()] list.
-#' @param scalingsOnly Logical. Only the scaling symmetries, from an exact integer
+#' @param scalingsOnly Logical. Compute only the scaling symmetries, from an exact integer
 #'   kernel; `identifiable`, `rank` and `dim` are `NA`. Defaults to `FALSE`.
 #' @param symEngine `"modular"` (default, finite fields) or `"symbolic"` (sympy, small
 #'   models without `equilibrate` and later events).
-#' @param mode `"local"` (default) analyzes local identifiability only. `"global"` analyzes it
-#'   first, reduces the directions found and then counts the values of the coordinates with the
-#'   output of a generic one and reconstructs the maps between them, as [discreteSymmetries()]
-#'   (needs msolve, implies `reconstruct = TRUE`). A model the global analysis does not handle
-#'   gets the reason in `info$discrete$unsupported` and a warning.
+#' @param mode `"local"` (default) analyzes local identifiability only. `"global"` additionally
+#'   reduces the detected directions, counts the coordinate values with the same output as a
+#'   generic one and reconstructs the maps between them, as [discreteSymmetries()]
+#'   (requires msolve, implies `reconstruct = TRUE`). For a model not supported by the global
+#'   analysis, a warning is issued and the reason is returned in `info$discrete$unsupported`.
 #' @param globalOptions A list of arguments of the global analysis: `order`, `points`,
 #'   `memory`, `experiments`, `msolveWork`, `msolveTerms`, `searchEntries` and
 #'   `eliminationTerms` as in [discreteSymmetries()].
@@ -85,14 +85,14 @@
 #'
 #' @return An object of class `symmetrydetection`:
 #'   \describe{
-#'     \item{`identifiable`}{`TRUE` or `FALSE`, `NA` with `scalingsOnly`; `FALSE` holds as far as
-#'       `info$rankStatus` says.}
+#'     \item{`identifiable`}{`TRUE` or `FALSE`, `NA` with `scalingsOnly`; `FALSE` is
+#'       subject to `info$rankStatus`.}
 #'     \item{`rank`, `dim`}{rank of the observability matrix and number of
 #'       coordinates.}
 #'     \item{`symmetries`}{the directions, each a generator
 #'       \eqn{X = \sum_i \xi_i \partial_{\theta_i}}: `generator` (\eqn{\xi} by
-#'       coordinate), `weights` (a scaling's integer weights), `type` (`"scaling"` or
-#'       `"general"`), `kind` (the orbit geometry: `"scaling"`, \eqn{\xi_i = w_i \theta_i}, a
+#'       coordinate), `weights` (the integer weights of a scaling, `NULL` for a direction
+#'       without integer weights), `kind` (the orbit geometry: `"scaling"`, \eqn{\xi_i = w_i \theta_i}, a
 #'       line in logarithmic coordinates; `"translation"`, constant \eqn{\xi}, a line in linear
 #'       coordinates; `"curved"`, all others; `NULL` without closed form), `degree`, `support`,
 #'       `explicit`, `level`, `stateComponents`,
@@ -101,41 +101,41 @@
 #'       checked at random points modulo a large prime with an error bound,
 #'       `"checked"` for one checked without an error bound (an unproven Lie or gap
 #'       order, or a model outside the scope of the bound) and `"open"` without closed
-#'       form; `stateComponents` holds, for an exact
-#'       direction, the components on the states of the field that proves it.}
+#'       form; `stateComponents` contains, for an exact
+#'       direction, the state components of the vector field that proves it.}
 #'     \item{`info`}{`engine`, the Lie order and whether it is proven sufficient
 #'       (`lieOrderUsed`, `lieOrderDriver`, `liePlateau`, `lieCertified`),
 #'       the gap order of the events after the start and whether it is proven
 #'       sufficient (`gapOrderUsed`, `gapCertified`, `NULL` without such events, and
 #'       `gapCertificate`, why not), `rankProven`, `rankProof`, `rankFields` (a rank
-#'       the invariant fields establish, checked at random points modulo a prime),
+#'       established by the invariant fields, checked at random points modulo a prime),
 #'       `rankFieldsBound` (the probability that a wrong field passes), `rankStatus`
 #'       (`status` `"proven"`, `"verified"` or `"lower bound"`, `why` and
-#'       `probability`), `proof` (why each `"verified"` or `"checked"` direction is not
+#'       `errorBound`), `proof` (why each `"verified"` or `"checked"` direction is not
 #'       proven), `assumptions` (`domain`, the declared positive coordinates, `starts`,
 #'       the sides of switches declared at the start, and `errorBound`, the probability
 #'       that a verified closed form or rank is wrong),
-#'       `bound` (the probability that a wrong closed form passes the check, only where
-#'       both orders are proven sufficient or the rank is settled), `limits` (what
-#'       stopped part of the analysis), `errors` (exceptions turned into failed
+#'       `closedFormBound` (the `probability` that a wrong closed form passes the check, or
+#'       `why` no bound applies), `limits` (the limits
+#'       that terminated part of the analysis), `errors` (exceptions turned into failed
 #'       routes), `branches` (resting states with several roots modulo a prime, of
-#'       which the first is taken), `conditions`, `segments`, `coordinates`,
-#'       `settings`, `elapsed` and `verification`.}
+#'       which the first is used), `conditions`, `segments`, `coordinates`,
+#'       `settings`, `seconds`, `verification` and `internal` (entries used by
+#'       [symmetryReduction()], not part of the documented result).}
 #'     \item{`gauge`}{the coordinates fixed under `gaugePreference`.}
 #'     \item{`discreteSymmetries`}{with `mode = "global"`, see [discreteSymmetries()].}
 #'     \item{`call`}{the matched call.}
 #'   }
-#'   `print()` shows the verdict and the generators, `summary()` also the
-#'   computation. Both take `verbose` and `width`.
+#'   `print()` displays the result and the generators, `summary()` also the
+#'   computation. Both accept `verbose` and `width`.
 #'
 #' @details The analysis starts at the earliest event; later events split the time
 #'   line into segments. Directions are reported in the original coordinates.
 #'
 #'   Every environment variable `SYMIDENT_<NAME>` set in R, also with
 #'   [Sys.setenv()] during the session, is passed to symident for the call.
-#'   The environment variables a user may need
-#'   are `SYMIDENT_MSOLVE`, the path of the msolve executable (unset by
-#'   default, msolve is then searched in the symident cache and on the
+#'   The relevant environment variables are `SYMIDENT_MSOLVE`, the path of the
+#'   msolve executable (unset by default; msolve is then searched for in the symident cache and on the
 #'   `PATH`), and `SYMIDENT_CACHE`, the directory of that cache (by default
 #'   `~/.cache/symident` on Linux). `SYMIDENT_MSOLVE_GB` sets the address space in GiB of
 #'   one call of msolve where `memory` of [discreteSymmetries()] is not given. The other
@@ -199,8 +199,8 @@ symmetryDetection <- function(f, g, trafo = NULL, parameters = NULL,
 
 #' Discrete Symmetries
 #'
-#' Searches the discrete symmetries of a [symmetryDetection()] result: other points
-#' of the domain with the output of a given one. The Taylor coefficients of the
+#' Determines the discrete symmetries of a [symmetryDetection()] result: maps to other points
+#' of the domain with identical output. The Taylor coefficients of the
 #' observables up to `order` are equated with their values at a point; msolve counts
 #' the solutions over the algebraic closure modulo a prime, and over the reals and in
 #' the declared domain at `points` random rational points, where the number in the domain
@@ -208,10 +208,10 @@ symmetryDetection <- function(f, g, trafo = NULL, parameters = NULL,
 #' \eqn{\sigma} of the coordinates, \eqn{\sigma} is reconstructed, checked on the output
 #' at random points (`"checked"`) and, where every state has a free initial value,
 #' proven by a map of the states (`"exact"`). A model with directions is reduced by
-#' [symmetryReduction()] first and the reduced model is analyzed. The search stops on work
-#' limits, never on a clock, so the result is the same on every machine; a count or proof
-#' that reaches a limit ends without a result and names the limit in `limits` or in the
-#' certificate.
+#' [symmetryReduction()] first and the reduced model is analyzed. The search is bounded by work
+#' limits, not by computation time, so the result is independent of the machine; a count or
+#' proof that reaches a limit ends without a result, and the limit is recorded in `limits` or
+#' in the certificate.
 #'
 #' @param object A `symmetrydetection` result from [symmetryDetection()].
 #' @param order Highest Taylor coefficient; `NULL` (default) twice the number of
@@ -219,20 +219,20 @@ symmetryDetection <- function(f, g, trafo = NULL, parameters = NULL,
 #' @param points Number of random points of the count in the domain, or a list of
 #'   points, each a named list of the coordinates. Defaults to 5.
 #' @param cores Threads of msolve. Defaults to 1.
-#' @param memory GiB of address space one call of msolve may take; past it the call
-#'   fails. `NULL` (default) keeps the value of symident (8).
+#' @param memory Maximum address space in GiB of one call of msolve; a call that exceeds
+#'   it fails. `NULL` (default) uses the value of symident (8).
 #' @param experiments Count on several experiments with shared parameters and free
 #'   starts, which bounds the fiber of a model with free starts and no rational first
-#'   integral: `NULL` (default) where a short count of one experiment finds none, `TRUE`
-#'   first with the number of experiments from the rank criterion, a number `K` with `K`
+#'   integral: `NULL` (default) if a short count of one experiment detects none, `TRUE`
+#'   first, with the number of experiments from the rank criterion, a number `K` with `K`
 #'   experiments, `FALSE` never.
-#' @param msolveWork Work of the F4 rounds one call of msolve may do, read from the output of
-#'   msolve; the calls of one count share twice this cap.
-#' @param msolveTerms Terms of the largest system given to msolve.
-#' @param searchEntries Entries of the matrices over finite fields the exact count may
-#'   reduce.
-#' @param eliminationTerms Terms of the largest polynomial of the elimination of the
-#'   states in the exact count.
+#' @param msolveWork Maximum work of the F4 rounds of one call of msolve, read from the output of
+#'   msolve; all calls of one count together are limited to twice this cap.
+#' @param msolveTerms Maximum number of terms of a system passed to msolve.
+#' @param searchEntries Maximum number of entries of the matrices over finite fields reduced in
+#'   the exact count.
+#' @param eliminationTerms Maximum number of terms of a polynomial in the elimination of
+#'   the states in the exact count.
 #'
 #' @return `object` with `discreteSymmetries`, per \eqn{\sigma} the `map` of the
 #'   coordinates it changes (an [eqnvec]), `changes`, `level`, `preservesDomain`
@@ -240,22 +240,23 @@ symmetryDetection <- function(f, g, trafo = NULL, parameters = NULL,
 #'   \eqn{\sigma(\theta)} lies in the domain) and `fixedSet`, the factors on which
 #'   \eqn{\sigma} fixes \eqn{\theta}; and `info$discrete` with `order`, `count` (the
 #'   solutions over the algebraic closure at a random point modulo a prime), `countBound`
-#'   (the probability that a generic point has more, `NULL` where the count is exact or has
+#'   (the probability that a generic point has more solutions, `NULL` where the count is exact or has
 #'   no bound), `countDomain` (the points of the fiber of a generic point inside the
 #'   domain, where that number is final), `counts` per point (`complex`, `real`,
 #'   `inDomain`, `undecided`), `closedForms`, `countFinal` (every solution is the image of
-#'   a proven \eqn{\sigma}), `fundamentalDomain` (inequalities that keep one point of each
-#'   orbit), `certificate` (what the result rests on, with `complete`: `"exact"`,
-#'   `"verified"`, `"checked"`, `"no"` or `"open"`, and `premises`, the properties of the model
-#'   the count rests on), `experiments` (the count on several experiments, or why it does not
-#'   apply), `limits` and, where they apply, `reduced` (for
+#'   a proven \eqn{\sigma}), `fundamentalDomain` (inequalities that select one point of each
+#'   orbit), `certificate` (the basis of the result, with `level`: `"exact"`,
+#'   `"verified"`, `"checked"`, `"excess"` (more solutions than the images of the \eqn{\sigma}
+#'   found) or `"open"`, and `premises`, the properties of the model
+#'   assumed in the count), `experiments` (the count on several experiments, or the reason why
+#'   it does not apply), `limits` and, where they apply, `reduced` (for
 #'   a model with directions), `eliminated` (under `reduceCQ`, the species solved through
 #'   the totals), `relaxed` (the model with non-rational terms of the states as new states)
 #'   and `unsupported`.
 #'
-#' @details The search needs msolve; [symmetryDetection()] says where it is searched.
-#'   The defaults of `msolveWork`, `msolveTerms`, `searchEntries` and `eliminationTerms`
-#'   (`NULL`) keep the values of symident.
+#' @details The search requires msolve; the search path is described in
+#'   [symmetryDetection()]. With `NULL`, the default, `msolveWork`, `msolveTerms`,
+#'   `searchEntries` and `eliminationTerms` have the values of symident.
 #' @references Godfrey, K. (1983). Compartmental Models and Their Application.
 #'   Academic Press, London.
 #' @seealso [symmetryDetection()], [symmetryReduction()]
@@ -303,8 +304,8 @@ discreteSymmetries <- function(object, order = NULL, points = 5L, cores = 1, mem
 #' Settings of the Observability Engine
 #'
 #' Saturation and closed-form reconstruction settings for
-#' `symmetryDetection(control = reconstControl())`. Raise the caps to reconstruct
-#' wide or high-degree directions, at the cost of more samples.
+#' `symmetryDetection(control = reconstControl())`. Higher caps allow the
+#' reconstruction of wide or high-degree directions and require more samples.
 #'
 #' @param relevanceCap Maximum number of coordinates in one entry of a direction
 #'   for the dense fit; wider entries use sparse interpolation. Defaults to 6.
@@ -327,7 +328,7 @@ discreteSymmetries <- function(object, order = NULL, points = 5L, cores = 1, mem
 #'   general sparse rational fit. Default to 4 and 3.
 #' @param gapOrderCap Maximum order of the power series in the time between
 #'   events. Curve samples of resting conditions start at this order and double
-#'   it at most twice where a kernel at eps = 1 needs more. Defaults to 8.
+#'   it at most twice where a kernel at eps = 1 requires a higher order. Defaults to 8.
 #' @param minSupportCandCap Maximum number of column subsets searched for
 #'   directions with small support. Defaults to 20000.
 #' @param perPrimeCap Maximum number of samples per prime for the reconstruction
@@ -336,17 +337,21 @@ discreteSymmetries <- function(object, order = NULL, points = 5L, cores = 1, mem
 #'   reconstruction under `equilibrate = TRUE`. Defaults to 3.
 #' @param homotopy Whether directions still open under `equilibrate = TRUE` are
 #'   fitted along lines in parameter space as a last route. Defaults to `TRUE`.
-#' @param homotopyDegree Total degree bound of the entries the homotopy route fits.
-#' @param degreeCapMax Degree up to which an entry past `degreeCap` is probed again,
-#'   the bound doubled each time.
+#' @param homotopyDegree Total degree bound of the entries fitted by the homotopy route.
+#' @param homotopyWork Work bound of the homotopy route: order of the series times columns of
+#'   the kernel, summed over the lines; directions not fitted within it remain open.
+#' @param degreeCapMax Degree up to which an entry that exceeds `degreeCap` is probed again,
+#'   with the bound doubled each time.
 #' @param exactProof Whether a closed form that differs from the lift of the form is proven through
 #'   the fields of each regime, one detection per regime.
 #' @param exactWorkCap Work bound of that proof: regimes times coordinates times tape
-#'   instructions; above it the proof is skipped and the limit noted.
+#'   instructions; above it the proof is skipped and the limit is recorded.
 #' @param seed Seed of the random choices.
-#' @details `homotopyDegree`, `degreeCapMax`, `exactProof`, `exactWorkCap` and `seed`
-#'   default to `NULL`, which keeps the value of symident (4, 8, `TRUE`, 500000 and
-#'   0).
+#' @param inputJetOrder Number of jets per known or unknown input, that is, the input and the
+#'   time derivatives of the input; `0` determines the number from the model.
+#' @details `homotopyDegree`, `degreeCapMax`, `exactProof`, `exactWorkCap`, `seed`,
+#'   `homotopyWork` and `inputJetOrder` default to `NULL`, which selects the value of
+#'   symident (4, 8, `TRUE`, 1000000, 0, 30000 and 0).
 #' @return A list of class `reconstcontrol` with the settings.
 #' @seealso [symmetryDetection()]
 #' @export
@@ -358,7 +363,7 @@ reconstControl <- function(relevanceCap = 6L, relevanceCapDir = 24L, relevanceCa
                            termCap = 60L, generalDegNum = 4L, generalDegDen = 3L,
                            gapOrderCap = 8L, minSupportCandCap = 20000L, perPrimeCap = 120L,
                            perPrimeMinPrimes = 3L, homotopy = TRUE, homotopyDegree = NULL, degreeCapMax = NULL, exactProof = NULL,
-                           exactWorkCap = NULL, seed = NULL) {
+                           exactWorkCap = NULL, seed = NULL, homotopyWork = NULL, inputJetOrder = NULL) {
   stopifnot(relevanceCap >= 0L, relevanceCapDir >= 1L,
             relevanceCapSparse >= relevanceCap, degreeCap >= 0L,
             sampleSlack >= 0L, probeRetries >= 1L, termCap >= 1L,
@@ -369,7 +374,9 @@ reconstControl <- function(relevanceCap = 6L, relevanceCapDir = 24L, relevanceCa
             is.null(homotopyDegree) || homotopyDegree >= 1L,
             is.null(degreeCapMax) || degreeCapMax >= 0L,
             is.null(exactProof) || isTRUE(exactProof) || isFALSE(exactProof),
-            is.null(exactWorkCap) || exactWorkCap > 0, is.null(seed) || is.numeric(seed))
+            is.null(exactWorkCap) || exactWorkCap > 0, is.null(seed) || is.numeric(seed),
+            is.null(homotopyWork) || homotopyWork >= 1L,
+            is.null(inputJetOrder) || inputJetOrder >= 0L)
   int <- function(x) if (is.null(x)) NULL else as.integer(x)
   structure(list(relevanceCap = as.integer(relevanceCap),
                  relevanceCapDir = as.integer(relevanceCapDir),
@@ -388,14 +395,15 @@ reconstControl <- function(relevanceCap = 6L, relevanceCapDir = 24L, relevanceCa
                  homotopyDegree = int(homotopyDegree),
                  degreeCapMax = int(degreeCapMax), exactProof = exactProof,
                  exactWorkCap = if (is.null(exactWorkCap)) NULL else as.numeric(exactWorkCap),
-                 seed = int(seed)),
+                 seed = int(seed), homotopyWork = int(homotopyWork),
+                 inputJetOrder = int(inputJetOrder)),
             class = c("reconstcontrol", "list"))
 }
 
 
 # ---- the interface to the Python package symident --------------------------------
 
-.symidentMin <- "0.18.3"
+.symidentMin <- "0.19.0"
 .symidentReq <- paste0("symident>=", .symidentMin)
 
 # whether symident is installed in version .symidentMin or later
@@ -446,7 +454,7 @@ reconstControl <- function(relevanceCap = 6L, relevanceCapDir = 24L, relevanceCa
                                         "solved_domain", "trafo", "totals",
                                         "state_components", "input_change", "jets", "map",
                                         "point", "section", "state_maps", "fiber_coordinates",
-                                        "eliminated", "odes", "observables", "rest", "orders", "lift")) {
+                                        "eliminated", "odes", "observables", "rest", "orders", "lift", "model_rhs")) {
   if (!is.list(x)) return(x)
   nm <- names(x)
   for (i in seq_along(x))
@@ -593,7 +601,7 @@ reconstControl <- function(relevanceCap = 6L, relevanceCapDir = 24L, relevanceCa
   if (inherits(f, "eqnlist")) {
     S <- f$smatrix; S[is.na(S)] <- 0
     out$reactions <- list(species = as.list(colnames(f$smatrix)),
-                          smatrix = lapply(seq_len(nrow(S)), function(i) I(as.numeric(S[i, ]))),
+                          smatrix = lapply(seq_len(nrow(S)), function(i) I(as.character(S[i, ]))),
                           rates = as.list(as.character(f$rates)))
     # a state no reaction changes is an input, not a total
     held <- colnames(S)[colSums(abs(S)) == 0]
@@ -610,8 +618,10 @@ reconstControl <- function(relevanceCap = 6L, relevanceCapDir = 24L, relevanceCa
       else eqn(as.eqnvec(trafo))
   if (!is.null(conditions)) {
     cd <- as.data.frame(conditions, stringsAsFactors = FALSE)
+    # numbers as R writes them, which symident reads as exact fractions; NA stays NA
     out$conditions <- list(rows = as.list(rownames(cd)), cols = lapply(as.list(cd), function(v)
-      as.list(if (is.factor(v)) as.character(v) else v)))
+      if (is.numeric(v)) lapply(v, function(x) if (is.na(x)) NA_real_ else as.character(x))
+      else as.list(if (is.factor(v)) as.character(v) else v)))
   }
   if (!is.null(events) && nrow(as.data.frame(events))) {
     ed <- as.data.frame(events, stringsAsFactors = FALSE)
@@ -641,12 +651,12 @@ reconstControl <- function(relevanceCap = 6L, relevanceCapDir = 24L, relevanceCa
     structure(d, class = "symmetrygenerator")
   })
   info <- res$info
-  info$kernel <- NULL
   if (!is.null(info$lieOrderDriver)) info$lieOrderDriver <- as.integer(info$lieOrderDriver) + 1L
   if (length(info$lieUncertified)) info$lieUncertified <- as.integer(unlist(info$lieUncertified)) + 1L
   info$lieBlockOrders <- if (length(info$lieBlockOrders)) as.integer(unlist(info$lieBlockOrders))
   info$coordinates <- chr(info$coordinates)
-  info$modelExprs <- chr(info$modelExprs)
+  for (k in c("modelExprs", "modelInputs"))
+    if (!is.null(info$internal[[k]])) info$internal[[k]] <- chr(info$internal[[k]])
   if (!is.null(info$gaugeSuggestion)) {
     gs <- info$gaugeSuggestion
     info$gaugeSuggestion <- list(gauge = chr(gs$gauge), sizes = as.integer(unlist(gs$sizes)),
@@ -654,9 +664,11 @@ reconstControl <- function(relevanceCap = 6L, relevanceCapDir = 24L, relevanceCa
   }
   if (!is.null(info$settings$positive) && is.list(info$settings$positive))
     info$settings$positive <- chr(info$settings$positive)
+  if (is.list(info$settings$gauge)) info$settings$gauge <- chr(info$settings$gauge)
   res$info <- info
   if (!is.null(res$gauge)) res$gauge <- chr(res$gauge)
-  res$discreteSymmetries <- lapply(res$discreteSymmetries, function(s) {
+  # NULL without a global analysis
+  if (!is.null(res$discreteSymmetries)) res$discreteSymmetries <- lapply(res$discreteSymmetries, function(s) {
     s$map <- vec(s$map)
     for (k in c("changes", "fixedSet", "domainConditions")) if (!is.null(s[[k]])) s[[k]] <- chr(s[[k]])
     s

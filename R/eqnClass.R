@@ -4,14 +4,14 @@
 
 #' Generate or Coerce to an Equation List
 #' @description An eqnlist stores an ODE as a stoichiometric matrix, rate
-#' expressions, state names and compartment information. `eqnlist()` builds
-#' one from these parts, `as.eqnlist()` from a data frame of reactions.
+#' expressions, state names and compartment information. `eqnlist()` constructs
+#' it from these components, `as.eqnlist()` from a data frame of reactions.
 #' @param ... not used.
 #' @details The data frame for `as.eqnlist()` contains the columns
 #' "Description" (character), "Rate" (character) and one column per state,
 #' the columns of the stoichiometric matrix. Layout attributes of the data
-#' frame, as set by [as.data.frame.eqnlist()], fill in the layout arguments not
-#' given; with `volumes` given, the attributes `compartments` and
+#' frame, as set by [as.data.frame.eqnlist()], are used for omitted layout
+#' arguments; with `volumes` given, the attributes `compartments` and
 #' `compartmentOf` are not used.
 #' @rdname eqnlist
 #' @export
@@ -184,9 +184,9 @@ is.eqnlist <- function(x) {
 #'
 #' Each expression must be linear in `eqnlist$states` and conserve an amount:
 #' the coefficients divided by the volumes of their states lie in the null
-#' space of the stoichiometric matrix. Symbols other than states, volumes among
-#' them, are checked at two sets of values. Together the expressions must have
-#' the rank of the detected basis.
+#' space of the stoichiometric matrix. For symbols other than states, including
+#' volumes, the condition is checked at two sets of values. Together the
+#' expressions must have the rank of the detected basis.
 #'
 #' @param totals Named list of conservation expressions.
 #' @param eqnlist The [eqnlist] to validate against.
@@ -232,18 +232,18 @@ is.eqnlist <- function(x) {
 
 #' Conserved Quantities of an Equation List
 #'
-#' @description The linear combinations of the states that the reactions leave
-#' unchanged. Every vector \eqn{w} of the null space of the stoichiometric
+#' @description Computes the linear combinations of the states that are invariant
+#' under the reactions. Every vector \eqn{w} of the null space of the stoichiometric
 #' matrix conserves the amount
-#' \eqn{\sum_s w_s V_s x_s}{sum_s w_s V_s x_s}, written on the concentrations
+#' \eqn{\sum_s w_s V_s x_s}{sum_s w_s V_s x_s}, written in the concentrations
 #' \eqn{x_s} with the volumes \eqn{V_s} of their compartments, 1 for a state
-#' held as an amount. Totals set by [customTotals()] replace the detected ones.
+#' given as an amount. Totals set by [customTotals()] replace the detected ones.
 #'
 #' @param eqnlist object of class [eqnlist].
 #' @return Named list of expressions, one per conserved quantity, named after
 #'   their species: a single species by the species name, several by `totalXxx`
-#'   from the name part they share, else `total_<i>`; an empty list when
-#'   nothing is conserved.
+#'   from the common part of the names, else `total_<i>`; an empty list if there
+#'   is no conserved quantity.
 #' @seealso [customTotals()], [Pimpl()]
 #' @example inst/examples/equations.R
 #' @export
@@ -273,10 +273,11 @@ conservedQuantities <- function(eqnlist) {
 #' Attaches a named list of conservation expressions to the eqnlist. They
 #' replace the detected basis, also as parameters of [Pimpl()]. Each
 #' expression must be linear in the states and conserved by the reactions, and
-#' together they must span as many quantities as [conservedQuantities()] finds.
+#' the rank of all expressions together must equal the number of quantities
+#' detected by [conservedQuantities()].
 #'
 #' @param eqnlist object of class [eqnlist].
-#' @param totals named list of expressions, or `NULL` or `list()` to return to
+#' @param totals named list of expressions, or `NULL` or `list()` to restore
 #'   the detected basis.
 #' @return The eqnlist with `$totals` updated.
 #' @seealso [conservedQuantities()]
@@ -336,13 +337,13 @@ getReactions <- function(eqnlist) {
 #' @param from character with the left hand side of the reaction, e.g. "2*A + B"
 #' @param to character with the right hand side of the reaction, e.g. "C + 2*D"
 #' @param rate character. The rate of the reaction, an expression in the language of
-#'   [cppDE::expressions]. The name is employed as a description of the reaction.
+#'   [cppDE::expressions]. The name is used as the description of the reaction.
 #' @param description Optional description instead of `names(rate)`.
 #' @param compartment character, compartment ID for the states this reaction
 #' introduces. Default `"defaultComp"`, created with volume `"1"` if new.
-#' States that already have a compartment keep it; see [assignCompartment()].
+#' The compartment of existing states is not changed; see [assignCompartment()].
 #' @param rateCompartment compartment ID of the frame in which `rate` is a
-#' concentration rate. Default `NA` lets [getFluxes()] infer the frame from the
+#' concentration rate. With the default `NA`, [getFluxes()] infers the frame from the
 #' educts. If the educts span several compartments and `compartment` is given
 #' explicitly, `compartment` is the frame.
 #' @return An object of class [eqnlist].
@@ -783,8 +784,8 @@ getFluxes <- function(eqnlist, type = c("conc", "amount")) {
 #' @param ... not used.
 #' @return A `data.frame` with the columns "Description" (character),
 #' "Rate" (character) and one column per state, the columns of the
-#' stoichiometric matrix. The compartment layout is kept as attributes and
-#' read back by [as.eqnlist()]. `NULL` for an empty equation list.
+#' stoichiometric matrix. The compartment layout is stored as attributes, which
+#' are read by [as.eqnlist()]. `NULL` for an empty equation list.
 #' @example inst/examples/eqnlist.R
 #' @export
 as.data.frame.eqnlist <- function(x, ...) {
@@ -813,9 +814,9 @@ as.data.frame.eqnlist <- function(x, ...) {
 #' the equation list has any.
 #'
 #' @param eqnlist object of class [eqnlist].
-#' @param ... arguments going to [utils::write.csv()]. `row.names` defaults to
+#' @param ... arguments passed to [utils::write.csv()]. `row.names` defaults to
 #' `FALSE` and `na` to `""`.
-#' @return `NULL`, invisibly. Called for the file it writes.
+#' @return `NULL`, invisibly. Called for the side effect of writing the file.
 #' @seealso [as.data.frame.eqnlist()]
 #'
 #' @example inst/examples/write.eqnlist.R
@@ -1041,7 +1042,7 @@ print.eqnlist <- function(x, pander = FALSE, ...) {
 #' Coerce to an Equation Vector
 #'
 #' @param x object of class `character` or `eqnlist`.
-#' @param ... for the `eqnlist` method, arguments going to [getFluxes()],
+#' @param ... for the `eqnlist` method, arguments passed to [getFluxes()],
 #' e.g. `type`; otherwise not used.
 #' @details For an `eqnlist`, the right-hand sides of the ODE are assembled
 #' from [getFluxes()].
@@ -1306,9 +1307,9 @@ c.eqnvec <- function(...) {
 
 #' Generate Equation Vector Object
 #'
-#' @description The eqnvec object stores explicit algebraic equations, like the
-#' right-hand sides of an ODE, observation functions or parameter transformations
-#' as named character vectors.
+#' @description An eqnvec stores explicit algebraic equations, such as the
+#' right-hand sides of an ODE, observation functions or parameter transformations,
+#' as a named character vector.
 #' @param ... mathematical expressions as characters to be coerced,
 #' the right-hand sides of the equations
 #' @return Object of class `eqnvec`, a named character vector.
@@ -1324,13 +1325,13 @@ eqnvec <- function(...) {
 #' @rdname eqnlist
 #' @export
 #' @param smatrix numeric stoichiometric matrix, one row per reaction and one
-#'   column per state. Default `NULL` gives an empty equation list.
+#'   column per state. Default `NULL` yields an empty equation list.
 #' @param states character, the state names. Default `colnames(smatrix)`.
 #' @param rates character, the rate expressions, one per reaction.
 #' @param volumes named character of state volumes. Without `compartmentOf`,
 #'   each distinct expression becomes a compartment with ID `c1`, `c2`, ...,
 #'   and `compartments` is ignored. With `compartmentOf`, the compartment layout
-#'   wins, and a volume that differs from it gives a warning.
+#'   takes precedence, and a volume that differs from it causes a warning.
 #' @param description character, one description per reaction. Default
 #'   `NULL` numbers the reactions.
 #' @param compartments named list keyed by compartment ID; each entry is a
@@ -1338,7 +1339,7 @@ eqnvec <- function(...) {
 #'   (`dV/dt`, see [setCompartmentVolume()]).
 #' @param compartmentOf named character vector mapping states to compartment IDs.
 #'   States not listed default to compartment `"defaultComp"` with volume `"1"`.
-#'   May also name states that do not exist yet; see [assignCompartment()].
+#'   States that do not exist yet are allowed; see [assignCompartment()].
 #' @param reactionCompartment character of length `nrow(smatrix)`, the
 #'   compartment in whose frame each rate is given; `NA` infers it from the
 #'   educts. Required for reactions whose educts span several compartments.
@@ -1350,7 +1351,7 @@ eqnvec <- function(...) {
 #'   without the checks of [customTotals()]. [conservedQuantities()] returns
 #'   them; [steadyStates()] ignores them, and [addReaction()],
 #'   [assignCompartment()], [setCompartmentVolume()], `subset()` and `c()` drop
-#'   them, as they keep only totals set by [customTotals()]. Default `NULL`
+#'   them, since only totals set by [customTotals()] are retained. Default `NULL`
 #'   uses the detected basis.
 #' @return Object of class `eqnlist`, a list with the entries above and the
 #'   per-state `volumes`. `is.eqnlist()` returns a logical.
@@ -1506,11 +1507,11 @@ eqnlist <- function(smatrix = NULL, states = colnames(smatrix), rates = NULL,
 
 #' Transform an ODE to log10 Coordinates
 #'
-#' Takes `f` as the right-hand side of \eqn{\dot x = f(x)} and returns the
-#' same system with the states in `states` in \eqn{x_{l10} = \log_{10} x},
+#' Interprets `f` as the right-hand side of \eqn{\dot x = f(x)} and returns the
+#' same system with the states in `states` expressed as \eqn{x_{l10} = \log_{10} x},
 #' \deqn{\dot x_{l10} = \frac{f(x)}{\log(10)\, x}, \qquad x = 10^{x_{l10}}.}
-#' A state in log10 coordinates stays positive whatever the error of the
-#' solver. Read results back with `10^x_l10`.
+#' A state in log10 coordinates is positive irrespective of the error of the
+#' solver. The original state is recovered as `10^x_l10`.
 #'
 #' @param f `eqnvec` or named character vector, the right-hand sides.
 #' @param suffix character appended to the name of each transformed state.
@@ -1519,7 +1520,7 @@ eqnlist <- function(smatrix = NULL, states = colnames(smatrix), rates = NULL,
 #'   module `sympy`. Default `TRUE`. With `FALSE`, or without `sympy`, the
 #'   plain quotient is returned.
 #' @param states character, the states to transform, all of `f` by default;
-#'   the others stay linear and read the transformed ones as \eqn{10^{x_{l10}}}.
+#'   the others remain linear and contain the transformed ones as \eqn{10^{x_{l10}}}.
 #' @return An `eqnvec` in the order of `f`, the transformed states renamed.
 #' @seealso [odemodel()]
 #' @export

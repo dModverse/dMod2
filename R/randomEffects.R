@@ -1,37 +1,38 @@
 #' Random effects of a parameter transformation
 #'
 #' @description
-#' Returns the random-effect structure that [insert()] with effect formulas
-#' attached to a branched transformation: the random terms, their groupings,
-#' distributions and correlation blocks, and the parameters the formulas
-#' created. [em()] takes it as `random` and builds the prior of the random
-#' effects from it. [P()] keeps the structure, so `randomEffects()` takes the
-#' transformation or the parameter function built from it.
+#' Returns the random-effect structure attached to a branched transformation by
+#' [insert()] with effect formulas: the random terms, their groupings,
+#' distributions and correlation blocks, and the parameters created by the
+#' formulas. The structure is passed to [em()] as `random` and defines the prior
+#' of the random effects. [P()] preserves the structure, so `randomEffects()`
+#' accepts the transformation or the parameter function built from it.
 #'
 #' An effect formula `cl ~ wt + (1 + dose | p | ID)` replaces the symbol `cl`
-#' wherever it occurs in a branch by a linear predictor. The scale of the
-#' symbol is the one the transformation gives it: after
-#' `insert(trafo, "x <- exp(x)", x = "cl")` the random effects are normal on
-#' the log scale. The parts of an effect formula:
+#' wherever it occurs in a branch by a linear predictor. The scale of the symbol
+#' is determined by the transformation: after
+#' `insert(trafo, "x <- exp(x)", x = "cl")` the random effects are normal on the
+#' log scale. The parts of an effect formula:
 #' \describe{
 #'   \item{left-hand side}{one or more symbols of the transformation,
 #'     `ka + v ~ ...` applies the right-hand side to each.}
 #'   \item{fixed effects}{the terms outside the bars, coded as by
 #'     [stats::model.matrix()] (treatment contrasts) over the columns of the
-#'     branch table. The intercept keeps the name of the symbol (`cl`), the
+#'     branch table. The intercept retains the name of the symbol (`cl`), the
 #'     other columns are `cl_<column>` (`cl_wt`, `cl_log_wt`).}
 #'   \item{random terms}{`(1 | ID)`, `(1 + dose | ID)` with a random slope,
 #'     `(1 | p | ID)` with an ID `p`: terms with the same ID and grouping are
 #'     correlated across formulas, the columns of one term are correlated, other
 #'     terms are independent. `gr(ID, dist = spikeSlab())` instead of `ID` sets
 #'     the distribution, see [normal()]; `gr(dist = )` without a grouping
-#'     makes one group `all` of all conditions, so that with `0 +` the random
+#'     combines all conditions into one group `all`, so that with `0 +` the random
 #'     effect is the parameter itself, as in
-#'     `k1 + k2 ~ 0 + (1 | gr(dist = spikeSlab(spike = -Inf)))` for the
-#'     selection of reaction rates on the log scale. The random effect of a group is
+#'     `k1 + k2 ~ 0 + (1 | gr(dist = spikeSlab(spike = -Inf)))` for the selection
+#'     of reaction rates on the log scale. The random effect of a group is
 #'     `eta_<symbol>_<group>` for the intercept and
-#'     `eta_<symbol>_<column>_<group>` for a slope; a symbol with random terms
-#'     in a second grouping gets the grouping name in the stem, `eta_cl_center_<group>`.}
+#'     `eta_<symbol>_<column>_<group>` for a slope; a symbol with random terms in
+#'     a second grouping has the grouping name in the stem,
+#'     `eta_cl_center_<group>`.}
 #' }
 #'
 #' @param trafo A branched transformation from [insert()] with effect
@@ -46,12 +47,12 @@
 #'   `spike` of spike-and-slab terms and `stem`, the name stem of the etas),
 #'   `blocks` (groups of rows: the normal rows of a block are correlated, the
 #'   rows of a spike-and-slab or Dirichlet-process block share the
-#'   hyperparameters), `subjects` (the groups of each
-#'   grouping and the conditions they own), `fixed` (the parameters the
-#'   formulas created), `etas` (eta names, one row per condition, one column
-#'   per term row), `groups` (per stem the group of each condition),
-#'   `fixedDesign` (per symbol the model matrix of the fixed effects, one row
-#'   per condition) and `etaNames` (`NULL` for random effects from [insert()]).
+#'   hyperparameters), `subjects` (the groups of each grouping and the associated
+#'   conditions), `fixed` (the parameters created by the formulas), `etas` (eta
+#'   names, one row per condition, one column per term row), `groups` (per stem
+#'   the group of each condition), `fixedDesign` (per symbol the model matrix of
+#'   the fixed effects, one row per condition) and `etaNames` (`NULL` for random
+#'   effects from [insert()]).
 #' @seealso [insert()], [em()], [normal()]
 #' @example inst/examples/randomEffects.R
 #' @export
@@ -124,7 +125,7 @@ print.randomeffects <- function(x, ...) {
 #'   mode (spike-and-slab only).
 #' @param mean Mean of the slab, one finite number, not estimated.
 #' @param spike Value of the spike, one finite number or `-Inf`, not
-#'   estimated. `-Inf` needs the random effect as a summand in the exponent
+#'   estimated. `-Inf` requires the random effect to be a summand in the exponent
 #'   of a numeric base greater than 1, as after `insert(trafo, "x <- exp(x)")`.
 #' @return An object of class `redist`.
 #' @seealso [randomEffects()], [insert()]
@@ -188,8 +189,8 @@ dirichletProcess <- function(concentration = NULL, tau = NULL) {
 #' @param a,b Shape parameters of the Beta prior, positive.
 #' @param scale Scale of the half-Cauchy or half-normal prior, positive.
 #' @param shape,rate Shape and rate of the inverse-gamma prior, positive.
-#' @param integrate Logical. `FALSE` (default) takes the posterior mode of
-#'   `tau`, `TRUE` integrates over `log tau` in the phase `"exact"`.
+#' @param integrate Logical. `FALSE` (default) uses the posterior mode of `tau`,
+#'   `TRUE` integrates over `log tau` in the phase `"exact"`.
 #' @return An object of class `hyperprior`.
 #' @seealso [spikeSlab()], [em()]
 #' @examples

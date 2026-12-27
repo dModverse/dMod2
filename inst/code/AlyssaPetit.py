@@ -29,6 +29,8 @@ import os
 import sys
 import csv
 import re
+import signal
+import threading
 import time
 import random
 from fractions import Fraction
@@ -1443,9 +1445,43 @@ def _direct_pass(states, atoms, B, cands, neglect, cqs, keep=()):
 # Entry point, same interface as v1.3
 # –––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
 
+class _Walltime(BaseException):
+    pass
+
+
+def _on_alarm(signum, frame):
+    raise _Walltime()
+
+
+def _stop_walltime():
+    # ends the interrupt of Alyssa(), so the steps after the solve run to the end
+    if hasattr(signal, 'SIGALRM') and signal.getsignal(signal.SIGALRM) is _on_alarm:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+
+
 def Alyssa(model_csv, injections=(), givenCQs=(), neglect=(), testSteady='fast',
            walltime=0, simplify=True, solveQuadratic=False, priority=(),
            verbose=True, volumes=None, zeroLoops=False):
+    # the walltime interrupts any step where the platform has SIGALRM and the call runs in the main thread
+    timer=walltime>0 and hasattr(signal, 'SIGALRM') and threading.current_thread() is threading.main_thread()
+    if timer:
+        old=signal.signal(signal.SIGALRM, _on_alarm)
+        signal.setitimer(signal.ITIMER_REAL, walltime)
+    try:
+        return _alyssa(model_csv, injections, givenCQs, neglect, testSteady, walltime, simplify,
+                       solveQuadratic, priority, verbose, volumes, zeroLoops)
+    except _Walltime:
+        print('No positive steady state found: walltime exceeded.', flush=True)
+        _print_notes()
+        return 0
+    finally:
+        if timer:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, old)
+
+
+def _alyssa(model_csv, injections, givenCQs, neglect, testSteady, walltime, simplify,
+            solveQuadratic, priority, verbose, volumes, zeroLoops):
     global _VERBOSE
     _VERBOSE=2 if verbose=='full' else int(bool(verbose))
     del _NOTES[:]
@@ -1707,18 +1743,25 @@ def _finish(solution, ratios, cq_free, states, state_set, ODE, ODE_states, zero,
     if simplify:
         full=isinstance(simplify, str) and simplify.lower()=='full'
         _say('  simplifying '+str(len(solution))+' expressions ...')
-        out=[]
-        for eq in eqOut:
-            ls, rs=eq.split(' = ', 1)
-            # a root is built compact; simplifying it expands the discriminant
-            if ls!=rs and 'sqrt' not in rs:
-                if check_time():
-                    _note('walltime exceeded while simplifying, the rest is left as it is')
-                    simplify=False
-                else:
-                    rs=_finalSimplify(rs, full)
-            out.append(ls+' = '+rs)
-        eqOut=out
+        out, cut=[], False
+        try:
+            for eq in eqOut:
+                ls, rs=eq.split(' = ', 1)
+                # a root is built compact; simplifying it expands the discriminant
+                if ls!=rs and 'sqrt' not in rs and not cut:
+                    cut=check_time()
+                    if not cut:
+                        rs=_finalSimplify(rs, full)
+                out.append(ls+' = '+rs)
+        except _Walltime:
+            cut=True
+        _stop_walltime()
+        if cut:
+            _note('walltime exceeded while simplifying, the rest is left as it is')
+            simplify=False
+        eqOut=out+eqOut[len(out):]
+    else:
+        _stop_walltime()
 
     if testSteady in ('fast', 'modp', 'exact', 'T'):
         bad=_steady_test_fast([str(o) for o in ODE], eqOut, zero)

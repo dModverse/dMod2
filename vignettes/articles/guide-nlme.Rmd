@@ -14,34 +14,36 @@ source("results/stored.R")
 do.call(knitr::read_chunk, list(file.path("results", "guide-nlme.R")))
 ```
 
-A mixed-effects model writes each individual parameter as a population value plus a random
-deviation and integrates the deviations out of the [likelihood](methods-objective.html#def-likelihood). [Random effects](methods-nlme.html#def-random-effect) are declared in the
-`parfn`; `em()` fits the model. Example: theophylline, twelve subjects, one oral dose each.
+A mixed-effects model expresses each individual parameter as the sum of a population value and a random
+deviation. The deviations are integrated out of the [likelihood](methods-objective.html#def-likelihood). [Random effects](methods-nlme.html#def-random-effect) are declared in the
+`parfn`; `em()` fits the model. The example is a theophylline data set of twelve subjects with
+one oral dose each.
 
 ```{r setup}
 ```
 
 ## Pharmacokinetic model
 
-Depot, central compartment of volume $V$, clearance $\mathrm{Cl}$ (volume per time).
+The model consists of a depot and a central compartment of volume $V$ with clearance $\mathrm{Cl}$ (volume per
+time).
 
 ```{r reactions}
 ```
 
-`em()` needs second derivatives: `derivMode` with `"forward-forward"` and the forward-over-reverse
-directions.
+`em()` requires second derivatives. The model is therefore built with a `derivMode` that includes
+`"forward-forward"` and the forward-over-reverse directions.
 
 ```{r model}
 ```
 
 ## Theophylline data
 
-One condition per subject; the condition table holds dose in mg and body weight.
+Each subject is one condition; the condition table contains the dose in mg and the body weight.
 
 ```{r data}
 ```
 
-```{r, fig.height = 3.5}
+```{r, fig.width = 7, fig.height = 4}
 head(table)
 plotData(data) +
   ggplot2::labs(x = "time [h]", y = "concentration [mg/L]", color = "Subject")
@@ -49,14 +51,14 @@ plotData(data) +
 
 ## Random-effect formulas
 
-`define()` starts the transformation as in [Setting up models](guide-model.html), `branch()`
-copies it per table row, `insert()` sets dose, initial values and log parameters. Effect formulas
-in lme4 notation give the linear predictors:
+`define()` initializes the transformation as in [Setting up models](guide-model.html), `branch()`
+replicates it per table row, and `insert()` sets dose, initial values and log parameters. Effect formulas
+in lme4 notation specify the linear predictors:
 
 ```{r trafo}
 ```
 
-The formula acts after the log transformation: $\log \mathrm{Cl}_i = \mathrm{Cl} +
+The formula is applied after the log transformation: $\log \mathrm{Cl}_i = \mathrm{Cl} +
 \eta_{\mathrm{Cl},i}$, $\eta_{\mathrm{Cl},i} \sim \mathcal{N}(0, \omega_{\mathrm{Cl}}^2)$.
 Further forms:
 
@@ -69,35 +71,36 @@ Further forms:
 - `Cl ~ 1 + (1 | gr(ID, dist = spikeSlab()))`: [spike-and-slab](methods-nlme.html#def-spike-and-slab) instead of normal random effects.
 
 Conditions of one [group](methods-nlme.html#def-group) share the group random effects. The random effects of one ID form a [block](methods-nlme.html#def-block)
-with full covariance; `omega_<a>_<b>` are the entries of the Cholesky factor of the block, with
-the log of the diagonal. Spike-and-slab and Dirichlet-process random effects:
+with full covariance. The parameters `omega_<a>_<b>` are the entries of the Cholesky factor of the block, with
+the diagonal on log scale. Spike-and-slab and Dirichlet-process random effects are described in
 [Sparse deviations](guide-sparse-deviations.html).
 
 ## Marginal likelihood
 
 `em()` maximizes the marginal likelihood of fixed effects, $\Omega$ and [error parameters](methods-objective.html#def-error-parameters) with the random
-effects integrated out. It takes `normL2(data, g * x * p, errmodel = e)`, or `normT(..., df = 4)`
-for Student-t residuals, and builds the prior from `randomEffects(p)`. `method`:
+effects integrated out. The data term is `normL2(data, g * x * p, errmodel = e)`, or `normT(..., df = 4)`
+for Student-t residuals; the prior is constructed from `randomEffects(p)`. The argument `method` selects the
+algorithm:
 
 | method | use | reported $-2 \log L$ |
 |---|---|---|
 | `"focei"` | default, fast, Laplace's approximation at the [modes](methods-sparsity-priors.html#def-mode) | Laplace |
 | `"quadrature"` | skewed [posteriors](methods-nlme.html#def-posterior), few random effects per group | quadrature |
-| `"laplaceEM"` | EM on the Laplace approximation | quadrature of level $K + 2$ |
-| `"saem"` | many random effects per group, non-Gaussian posteriors | quadrature of level $K + 2$ |
+| `"laplaceEM"` | EM on the Laplace approximation | quadrature |
+| `"saem"` | many random effects per group, non-Gaussian posteriors | quadrature |
 
-$K$ is the number of random effects of a group. Derivations:
-[Methods > Marginal likelihood](methods-nlme.html#marginal-likelihood),
+In the following, $K$ denotes the number of random effects of a group. The derivations are given in
+[Methods > Marginal likelihood](methods-nlme.html#marginal-likelihood) and
 [Methods > EM algorithm](methods-nlme.html#em-algorithm).
 
 ## First-order conditional estimation (FOCEI)
 
-Laplace's approximation at the mode of each group, [Methods > FOCEI](methods-nlme.html#focei).
+FOCEI applies Laplace's approximation at the mode of each group ([Methods > FOCEI](methods-nlme.html#focei)).
 
 ### FOCEI fit
 
-`init` holds the parameters other than random effects and effect-formula coefficients (those start
-at 0); standard deviations start at `control$sd`.
+`init` contains the initial values of all parameters except random effects and effect-formula coefficients, which
+are initialized at 0. Standard deviations are initialized at `control$sd`.
 
 ```{r focei, eval = FALSE}
 ```
@@ -112,147 +115,133 @@ fit[model] <- em(obj, random, fit, control = list(trustControl = list(iterlim = 
                  verbose = FALSE)[model]
 ```
 
-The fit is loaded from `results/guide-nlme.rds`, computed by `results/guide-nlme.R`.
+The fit is loaded from `results/guide-nlme.rds`, which is computed by `results/guide-nlme.R`.
 
 ```{r, echo = FALSE}
 summary(fit)
 ```
 
-`omega_*` are log standard deviations here. Shrinkage near 1 means the data of a subject hardly
-move the individual parameter.
+In this model, the parameters `omega_*` are log standard deviations. A shrinkage close to 1 indicates that the
+data of a subject have little influence on the individual parameter.
 
-`value` is [$-2 \log L$](methods-nlme.html#def-minus-2-log-l); `valueNonmem` compares with the NONMEM `OBJ` (`NA` for `normT()`). The fit
-holds `Omega`, `omega`, `random`, `etaModes`, `etaSE` and `shrinkage`. Methods: `coef()`, `vcov()`,
-`confint()` (Wald or `method = "profile"`), `logLik()`, `AIC()`, `BIC()`, `anova()`, `predict()`,
-`residuals()`, `simulate()` and the plots below.
+`value` is [$-2 \log L$](methods-nlme.html#def-minus-2-log-l); `valueNonmem` is comparable to the NONMEM `OBJ` (`NA` for `normT()`). The fit object
+contains `Omega`, `omega`, `random`, `etaModes`, `etaSE` and `shrinkage`. The available methods are `coef()`,
+`vcov()`, `confint()` (Wald or `method = "profile"`), `logLik()`, `AIC()`, `BIC()`, `anova()`, `predict()`,
+`residuals()`, `simulate()` and the plot functions described below.
 
-### FOCEI settings
-
-| entry of `control` | default | controls |
-|---|---|---|
-| `sd` | `0.3` | start of standard deviations not in `init` |
-| `innerControl` | `rinit = 1`, `rmax = 10`, `iterlim = 30`, `steptol = 1e-8`, `mtol = 1e-12` | [trust region](methods-trust.html#def-trust-region) of the modes |
-| `trustControl` | `rinit = 1`, `rmax = 10`, `iterlim = 200`, `ftol = 1e-7`, `mtol = 1e-5` | trust region of population parameters |
-| `derivMode` | `"forward-reverse"` | [volume-term](methods-nlme.html#volume-term) second derivatives, or `"forward-forward"` |
-| `secondOrderCorrection` | `TRUE` | derivative of the volume term |
-
-`"forward-forward"` needs models built with `derivMode = "forward-forward"`.
-`secondOrderCorrection = FALSE` biases the estimates
-([Methods > Volume term](methods-nlme.html#volume-term)). `fixed` holds parameters at given values,
-`sparse = TRUE` uses sparse Hessians. The solver error must stay below the tolerances.
-`em(cores = )`: [Remote computing](guide-remote-computing.html#threads-and-processes).
+`control$trustControl` configures the outer optimization, `control$innerControl` that of the modes; both use
+[trust regions](methods-trust.html#def-trust-region). `control$sd` initializes the standard deviations not specified
+in `init`, and `fixed` fixes parameters to given values. The error of the ODE solver must be smaller than the
+tolerances. Parallelization by `em(cores = )` is described in
+[Remote computing](guide-remote-computing.html#threads-and-processes).
 
 ## Adaptive sparse-grid quadrature
 
 `method = "quadrature"` starts from the FOCEI fit and integrates on a [sparse grid](methods-nlme.html#def-sparse-grid) around each group
-mode; [level](methods-nlme.html#def-level) $K$ is Laplace's approximation. A certificate flags groups whose posterior the grid
-does not resolve. [Methods > Adaptive sparse-grid
-quadrature](methods-nlme.html#adaptive-sparse-grid-quadrature).
+mode; [level](methods-nlme.html#def-level) $K$ is equivalent to Laplace's approximation. A certificate flags groups whose
+posterior is not resolved by the grid ([Methods > Adaptive sparse-grid
+quadrature](methods-nlme.html#adaptive-sparse-grid-quadrature)).
 
 | entry of `control$quadrature` | default | controls |
 |---|---|---|
-| `tol` | `0.1` | allowed change of $-2 \log L$ by the next level, split over groups; `Inf` keeps stage levels |
-| `levels` | `K + 1` | stages; level `K + s` is exact for total degree `2 s + 1` |
-| `maxLevel` | `K + 8` | highest level |
-| `tolDecrement` | `1e-4` | [Newton decrement](methods-nlme.html#def-newton-decrement) that ends a stage |
-| `maxECMPerStage` | `10` | rebuilds per stage |
-| `cm1Control`, `maxCm1Iter` | `rinit = 1`, `ftol = mtol = 1e-8`; `30` | `trust()` settings and iterations of a step |
-| `pruneTol` | `Inf` | drop nodes with log weight this far below the largest |
-| `certificate` | `points = 256`, `seed = 1` | importance-sampling check, `FALSE` skips |
+| `tol` | `0.1` | allowed error of $-2 \log L$ of the grids, split over groups |
+| `maxLevel`, `maxNodes` | `K + 8`, `1000` | highest level, evaluated nodes per group |
+| `maxRecenter` | `5` | moves of a grid to the posterior mean and covariance |
+| `tolDecrement` | `1e-4` | [Newton decrement](methods-nlme.html#def-newton-decrement) that terminates the fit |
 
-The fit holds `stageTrace`, `etaCov` (posterior covariance per group) and `certificate`;
-`plotTrace(fit)` draws the trace.
+The fit object contains `stageTrace`, which is plotted by `plotTrace(fit)`, `etaCov` (posterior covariance per
+group) and `certificate`.
 
 ## Laplace EM
 
-`method = "laplaceEM"`: expectation conditional maximization on the Laplace approximation,
-reporting the quadrature of level $K + 2$, without certificate. `control$quadrature` takes `epsECM`
-(default `1e-5`), `maxECM` (default 200) and `cm1Control`, `maxCm1Iter`, `pruneTol`, `maxLevel`.
-[Methods > Laplace EM](methods-nlme.html#laplace-em).
+`method = "laplaceEM"` performs expectation conditional maximization on the Laplace approximation and does not
+compute a certificate. Termination is controlled by `epsECM` and `maxECM` of `control$quadrature`
+([Methods > Laplace EM](methods-nlme.html#laplace-em)).
 
 ## Stochastic approximation EM (SAEM)
 
-`method = "saem"` samples the random effects from the posterior and averages over iterations after
-a burn-in; `set.seed()` reproduces a fit. Value and standard errors come from the quadrature of
-level $K + 2$. [Methods > SAEM](methods-nlme.html#saem).
+`method = "saem"` samples the random effects from the posterior, averages over iterations after
+a burn-in and concludes with Newton steps on the averaged score ([Methods > SAEM](methods-nlme.html#saem)). A fit is
+reproducible with `set.seed()`.
 
 | entry of `control$saem` | default | controls |
 |---|---|---|
-| `nBurnin`, `nEM` | `200`, `300` | most burn-in and averaging iterations |
-| `nMcmc`, `nLaplace` | `3`, `3` | random-walk and independence steps per iteration |
-| `laplaceEvery` | `5` | iterations between mode refreshes |
-| `laplaceScale` | `1.5` | covariance factor of the independence proposal |
-| `window` | `25` | iterations of drift test and averaging start |
-| `mcTol` | `0.05` | Monte Carlo increase of $-2 \log L$ that ends averaging |
+| `nBurnin`, `nEM` | `200`, `300` | maximum number of burn-in and averaging iterations |
+| `window` | `25` | iterations of the drift test that terminates the burn-in |
+| `mcTol` | `0.05` | Monte Carlo increase of $-2 \log L$ that terminates the fit |
+
+With normal random effects, `"laplaceEM"` and `"saem"` report the value of the adaptive quadrature at the
+estimate. The quadrature is controlled by `tol`, `maxLevel` and `maxNodes` of `control$quadrature`.
 
 ## Comparison of methods
 
-The four methods from the same start:
+The four methods are applied from the same start:
 
 ```{r compare, eval = FALSE}
-```
-
-```{r, echo = FALSE}
-fits <- list(focei = fit, quadrature = chapter$quadrature, saem = chapter$saem)
-round(sapply(fits, function(f) c(f$argument[names(fit$argument)], minus2logL = f$value)), 3)
 ```
 
 ```{r laplaceem, eval = FALSE}
 ```
 
 ```{r, echo = FALSE}
-laplaceEM <- chapter$laplaceEM
-round(c(laplaceEM$argument[names(fit$argument)], minus2logL = laplaceEM$value), 3)
+fits <- list(focei = fit, quadrature = chapter$quadrature, laplaceEM = chapter$laplaceEM, saem = chapter$saem)
+round(sapply(fits, function(f) c(f$argument[names(fit$argument)], minus2logL = f$value)), 3)
 ```
 
-Estimates agree within their standard errors. FOCEI may lie below the quadrature: Laplace's method
-is no bound.
+The estimates agree within their standard errors. The FOCEI value can be lower than the quadrature value, since
+Laplace's method does not provide a bound.
+
+Each row of the stage trace corresponds to one reconstruction of the grids. The fit terminates once `decrement` is
+below `tolDecrement`:
 
 ```{r}
-fits$quadrature$stageTrace[, c("level", "ecmIter", "OFV", "decrement", "resolution", "maxLevel", "nodes")]
-fits$quadrature$certificate
+fits$quadrature$stageTrace[, c("level", "OFV", "decrement", "resolution", "maxLevel", "nodes")]
+head(fits$quadrature$certificate[, c("group", "level", "quadrature", "importance", "se", "khat", "flag")], 3)
 ```
 
-`r q <- fits$quadrature$stageTrace; if (nrow(q) == 1 && q$decrement[1] < q$resolution[1]) "Here one rebuild ends the fit: the Newton decrement on the rebuilt nodes lies below what the nodes resolve, so the estimate of FOCEI stands, with the value of the quadrature." else sprintf("Here the fit takes %d rebuilds.", nrow(q))` `r flagged <- sum(fits$quadrature$certificate$flag); if (flagged == 0) "No group is flagged." else sprintf("%d of %d groups are flagged.", flagged, nrow(fits$quadrature$certificate))`
+`r flagged <- sum(fits$quadrature$certificate$flag); if (flagged == 0) "No group is flagged." else sprintf("%d of %d groups are flagged.", flagged, nrow(fits$quadrature$certificate))`
 
 ## Model diagnostics
 
-Individual (IPRED, random effects at the modes) and population prediction (PRED, random effects 0):
+The individual prediction (IPRED) is evaluated with the random effects at the modes, the population prediction (PRED)
+with random effects 0:
 
-```{r, fig.height = 6.5}
+```{r, fig.height = 6.2}
 plotCombined(fit, ncol = 4) +
-  ggplot2::labs(x = "time [h]", y = "concentration [mg/L]")
+  ggplot2::labs(x = "time [h]", y = "concentration [mg/L]") +
+  ggplot2::theme(aspect.ratio = 1)
 ```
 
-Conditional weighted residuals (CWRES) linearize around the modes; normalized prediction
-distribution errors (NPDE) come from simulations. Both should be standard normal.
+Conditional weighted residuals (CWRES) are based on a linearization around the modes; normalized prediction
+distribution errors (NPDE) are computed from simulations. Both should follow a standard normal distribution.
 
-```{r, fig.height = 6}
-plotResiduals(fit, type = c("CWRES", "NPDE"), nsim = 200, seed = 1)
+```{r, fig.height = 5.9}
+plotResiduals(fit, type = c("CWRES", "NPDE"), nsim = 200, seed = 1) +
+  ggplot2::theme(aspect.ratio = 1)
 ```
 
-Visual predictive check, the 5th, 50th and 95th percentiles of the readings per time bin against
+The visual predictive check compares the 5th, 50th and 95th percentiles of the readings per time bin with
 the prediction intervals of the same percentiles of data simulated from the fit:
 
-```{r, fig.height = 3.5}
+```{r, fig.width = 7, fig.height = 4}
 plotVPC(fit, nsim = 200, bins = 8, seed = 1)
 ```
 
-Conditional draws of the random effects against the fitted $\mathcal{N}(0, \Omega_{kk})$:
+Conditional draws of the random effects are compared with the fitted $\mathcal{N}(0, \Omega_{kk})$:
 
-```{r, fig.height = 5}
+```{r, fig.height = 6.8}
 plotRandomEffects(fit)
 ```
 
-Random effects against a covariate:
+The random effects can also be plotted against a covariate:
 
-```{r, fig.height = 3.5}
-plotRandomEffects(fit, covariates = table["weight"])
+```{r, fig.height = 3.3}
+plotRandomEffects(fit, covariates = table["weight"]) + ggplot2::theme(aspect.ratio = 1)
 ```
 
 ## Covariate effects
 
-Body weight as a fixed effect on a table column, centered on log scale:
+Body weight is included as a fixed effect on a table column, centered on log scale:
 
 ```{r covariates, eval = FALSE}
 ```
@@ -263,59 +252,58 @@ comparison <- anova(fit, fit2)
 comparison
 ```
 
-`anova()` compares nested fits by likelihood ratio. Weight lowers $-2 \log L$ by
-`r round(comparison$chisq[2], 2)`, p-value `r round(comparison$p[2], 2)`; the simpler model stays.
+`anova()` compares nested fits by a likelihood ratio test. Including body weight reduces $-2 \log L$ by
+`r round(comparison$chisq[2], 2)`, with a p-value of `r round(comparison$p[2], 2)`; the simpler model is retained.
 
 ## Nested and crossed groups
 
-Nested groupings (occasions within subjects) or crossed ones (patients and centers) are further
-formula terms, integrated by FOCEI per connected component of the conditions. The
-[pharmacometrics project](pharmacometrics.html) fits mavoglurant with between-occasion variability:
+Nested groupings (occasions within subjects) and crossed groupings (patients and centers) are specified by further
+formula terms. The integration is performed per connected component of the conditions. Nested groupings are supported
+by every method of `em()`, crossed groupings by FOCEI. The
+[pharmacometrics project](https://github.com/dModverse/dMod2/tree/master/examples/pharmacometrics) models mavoglurant with between-occasion variability:
 
 ```r
 insert(trafo, Cl ~ 1 + (1 | ID) + (1 | ID:OCC))
 ```
 
-Which groups differ at all: [Sparse deviations](guide-sparse-deviations.html).
-
 
 ## Multistart optimization
 
-`msem()` runs `em()` from `fits` starts, the first at `init`, the others perturbed with standard
-deviation `sd`, and returns the best fit, all starts in `$multistart`. `theophyllineMultistart.R`
-of the project `pharmacometrics` runs 200 starts each for FOCEI, quadrature and SAEM; the result is
-loaded from `results/multistart.rds` of the project.
+`msem()` runs `em()` from `fits` starts. The first start is `init`; the others are perturbed with standard
+deviation `sd`. The function returns the best fit and lists all starts in `$multistart`. The script
+`theophyllineMultistart.R` of the project `pharmacometrics` performs 200 starts each for FOCEI, quadrature and SAEM;
+the result is loaded from `Results/multistart.rds` of the project.
 
 ```{r, include = FALSE, purl = FALSE}
 project <- normalizePath("../../examples/pharmacometrics")
-knitr::read_chunk("../../examples/pharmacometrics/theophyllineMultistart.R")
+knitr::read_chunk("../../examples/pharmacometrics/Scripts/theophyllineMultistart.R")
 ```
 
 ```{r multistart, eval = FALSE}
 ```
 
 ```{r, include = FALSE}
-saved <- stored(file.path(project, "results", "multistart.rds"),
-                file.path(project, "theophyllineMultistart.R"), envir = new.env())
+saved <- stored(file.path(project, "Results", "multistart.rds"),
+                file.path(project, "Scripts", "theophyllineMultistart.R"), envir = new.env(),
+                root = project)
 values <- unlist(lapply(saved$multistart, `[[`, "value"))
 wide <- diff(range(values, na.rm = TRUE)) > 50
 lowest <- vapply(saved$multistart, function(t) sum(t$value < min(t$value, na.rm = TRUE) + 1, na.rm = TRUE), 0)
 ```
 
-FOCEI:
-
-```{r, fig.height = 3.5}
-plotValues(saved$multistart$FOCEI, pseudoLog = wide)
+```{r, fig.width = 4.6, fig.height = 3.4, out.width = "60%"}
+plotValues(saved$multistart["FOCEI"], pseudoLog = wide)
 ```
 
-Quadrature and SAEM, both valued by the quadrature:
+Quadrature and SAEM report the same quadrature value of $-2 \log L$, whereas FOCEI reports a different
+approximation. Only the former two are therefore displayed on a common axis:
 
-```{r, fig.height = 3.5}
+```{r, fig.width = 7.4, fig.height = 3.4, out.width = "95%"}
 plotValues(saved$multistart[c("quadrature", "SAEM")], pseudoLog = wide)
 ```
 
-All three methods find the same two optima. About `r round(mean(lowest))` of
-`r nrow(saved$multistart[[1]])` starts per method reach the lower one, the flip-flop solution:
+All three methods identify the same two optima. About `r round(mean(lowest))` of
+`r nrow(saved$multistart[[1]])` starts per method converge to the lower optimum, the flip-flop solution:
 
 ```{r}
 flipflop <- saved$best$FOCEI
@@ -324,48 +312,35 @@ signif(rbind(fit = c(exp(fit$argument[c("Ka", "V", "Cl")]), minus2logL = fit$val
                           minus2logL = min(saved$multistart$FOCEI$value, na.rm = TRUE))), 4)
 ```
 
-With one oral dose, absorption and elimination can swap: absorption becomes the slow step, the
-volume shrinks to `r round(exp(flipflop[["V"]]), 1)` L and the `Ka` random effect vanishes. The
-likelihood prefers it by `r round(fit$value - min(saved$multistart$FOCEI$value, na.rm = TRUE), 1)`,
-but theophylline spreads through the body water, about 0.5 L/kg; a prior on `V` selects the upper
+With one oral dose, the roles of absorption and elimination can be interchanged: absorption becomes the slow step,
+the volume decreases to `r round(exp(flipflop[["V"]]), 1)` L and the `Ka` random effect vanishes. The FOCEI value
+of the flip-flop solution is lower by `r round(fit$value - min(saved$multistart$FOCEI$value, na.rm = TRUE), 1)`.
+However, theophylline distributes in the body water, about 0.5 L/kg; a prior on `V` selects the upper
 plateau.
 
 ### Zero variance components
 
-A variance that runs to 0 is returned at 0 and named in `fit$boundary`; `control$boundary`
-(default 0.1) is the accepted rise of $-2 \log L$, `FALSE` switches it off
+A variance that converges to 0 is returned as 0 and listed in `fit$boundary`. `control$boundary`
+(default 0.1) is the accepted increase of $-2 \log L$; `FALSE` disables the procedure
 ([Methods > Zero variance components](methods-nlme.html#variance-at-the-boundary)). On the lower
-plateau every method does so:
+plateau, every method sets the `Ka` variance to 0. The number of starts with this result is:
 
 ```{r}
 sapply(saved$multistart, function(t) sum(t$boundary == "omega_Ka_Ka"))
-sapply(saved$best, function(b) signif(b[c("Ka", "V", "Cl")], 4))
 ```
 
-`theophyllineMultistart.R` refits the best fit of each method by every other method:
-
-```{r crosscheck, eval = FALSE}
-```
+`theophyllineMultistart.R` refits the best fit of each method (`from`) by every other method (`by`):
 
 ```{r}
 saved$cross
 ```
 
-```{r, include = FALSE}
-byMethod <- split(saved$cross$value, saved$cross$by)
-quadratureValue <- mean(byMethod$quadrature)
-# a bound on the distance of SAEM to the quadrature, one significant digit
-saemGap <- max(abs(byMethod$SAEM - quadratureValue))
-saemGap <- ceiling(saemGap / 10^floor(log10(saemGap))) * 10^floor(log10(saemGap))
-```
+The estimates agree. The FOCEI value is lower than the quadrature value by about
+`r with(saved$cross, signif(mean(value[by == "quadrature"]) - mean(value[by == "FOCEI"]), 2))`. Values of different
+fits are therefore comparable only if they are computed by the same method.
 
-Each method reaches the same estimates from every start. FOCEI lies about
-`r signif(quadratureValue - mean(byMethod$FOCEI), 2)` below the quadrature, SAEM within
-`r saemGap` of it.
-
-`msem()` draws all starts and seeds before spreading fits over `cores`, so `set.seed()` reproduces
-a run; `cores = c(fits = , conditions = )`: see
-[Remote computing](guide-remote-computing.html#threads-and-processes).
+`msem()` draws all starts and seeds before the fits are distributed over `cores`. A run is therefore reproducible
+with `set.seed()`.
 
 Reference: `randomEffects()`, `em()`, `msem()`, `anova()`, `plotResiduals()`, `plotVPC()`,
 `plotRandomEffects()`, `plotTrace()`, `plotValues()`

@@ -28,25 +28,25 @@ points, each a named list of the coordinates. Defaults to 5.}
 
 \item{cores}{Threads of msolve. Defaults to 1.}
 
-\item{memory}{GiB of address space one call of msolve may take; past it the call
-fails. \code{NULL} (default) keeps the value of symident (8).}
+\item{memory}{Maximum address space in GiB of one call of msolve; a call that exceeds
+it fails. \code{NULL} (default) uses the value of symident (8).}
 
 \item{experiments}{Count on several experiments with shared parameters and free
 starts, which bounds the fiber of a model with free starts and no rational first
-integral: \code{NULL} (default) where a short count of one experiment finds none, \code{TRUE}
-first with the number of experiments from the rank criterion, a number \code{K} with \code{K}
+integral: \code{NULL} (default) if a short count of one experiment detects none, \code{TRUE}
+first, with the number of experiments from the rank criterion, a number \code{K} with \code{K}
 experiments, \code{FALSE} never.}
 
-\item{msolveWork}{Work of the F4 rounds one call of msolve may do, read from the output of
-msolve; the calls of one count share twice this cap.}
+\item{msolveWork}{Maximum work of the F4 rounds of one call of msolve, read from the output of
+msolve; all calls of one count together are limited to twice this cap.}
 
-\item{msolveTerms}{Terms of the largest system given to msolve.}
+\item{msolveTerms}{Maximum number of terms of a system passed to msolve.}
 
-\item{searchEntries}{Entries of the matrices over finite fields the exact count may
-reduce.}
+\item{searchEntries}{Maximum number of entries of the matrices over finite fields reduced in
+the exact count.}
 
-\item{eliminationTerms}{Terms of the largest polynomial of the elimination of the
-states in the exact count.}
+\item{eliminationTerms}{Maximum number of terms of a polynomial in the elimination of
+the states in the exact count.}
 }
 \value{
 \code{object} with \code{discreteSymmetries}, per \eqn{\sigma} the \code{map} of the
@@ -55,22 +55,23 @@ coordinates it changes (an \link{eqnvec}), \code{changes}, \code{level}, \code{p
 \eqn{\sigma(\theta)} lies in the domain) and \code{fixedSet}, the factors on which
 \eqn{\sigma} fixes \eqn{\theta}; and \code{info$discrete} with \code{order}, \code{count} (the
 solutions over the algebraic closure at a random point modulo a prime), \code{countBound}
-(the probability that a generic point has more, \code{NULL} where the count is exact or has
+(the probability that a generic point has more solutions, \code{NULL} where the count is exact or has
 no bound), \code{countDomain} (the points of the fiber of a generic point inside the
 domain, where that number is final), \code{counts} per point (\code{complex}, \code{real},
 \code{inDomain}, \code{undecided}), \code{closedForms}, \code{countFinal} (every solution is the image of
-a proven \eqn{\sigma}), \code{fundamentalDomain} (inequalities that keep one point of each
-orbit), \code{certificate} (what the result rests on, with \code{complete}: \code{"exact"},
-\code{"verified"}, \code{"checked"}, \code{"no"} or \code{"open"}, and \code{premises}, the properties of the model
-the count rests on), \code{experiments} (the count on several experiments, or why it does not
-apply), \code{limits} and, where they apply, \code{reduced} (for
+a proven \eqn{\sigma}), \code{fundamentalDomain} (inequalities that select one point of each
+orbit), \code{certificate} (the basis of the result, with \code{level}: \code{"exact"},
+\code{"verified"}, \code{"checked"}, \code{"excess"} (more solutions than the images of the \eqn{\sigma}
+found) or \code{"open"}, and \code{premises}, the properties of the model
+assumed in the count), \code{experiments} (the count on several experiments, or the reason why
+it does not apply), \code{limits} and, where they apply, \code{reduced} (for
 a model with directions), \code{eliminated} (under \code{reduceCQ}, the species solved through
 the totals), \code{relaxed} (the model with non-rational terms of the states as new states)
 and \code{unsupported}.
 }
 \description{
-Searches the discrete symmetries of a \code{\link[=symmetryDetection]{symmetryDetection()}} result: other points
-of the domain with the output of a given one. The Taylor coefficients of the
+Determines the discrete symmetries of a \code{\link[=symmetryDetection]{symmetryDetection()}} result: maps to other points
+of the domain with identical output. The Taylor coefficients of the
 observables up to \code{order} are equated with their values at a point; msolve counts
 the solutions over the algebraic closure modulo a prime, and over the reals and in
 the declared domain at \code{points} random rational points, where the number in the domain
@@ -78,15 +79,15 @@ may differ between regions. Where the other points are rational functions
 \eqn{\sigma} of the coordinates, \eqn{\sigma} is reconstructed, checked on the output
 at random points (\code{"checked"}) and, where every state has a free initial value,
 proven by a map of the states (\code{"exact"}). A model with directions is reduced by
-\code{\link[=symmetryReduction]{symmetryReduction()}} first and the reduced model is analyzed. The search stops on work
-limits, never on a clock, so the result is the same on every machine; a count or proof
-that reaches a limit ends without a result and names the limit in \code{limits} or in the
-certificate.
+\code{\link[=symmetryReduction]{symmetryReduction()}} first and the reduced model is analyzed. The search is bounded by work
+limits, not by computation time, so the result is independent of the machine; a count or
+proof that reaches a limit ends without a result, and the limit is recorded in \code{limits} or
+in the certificate.
 }
 \details{
-The search needs msolve; \code{\link[=symmetryDetection]{symmetryDetection()}} says where it is searched.
-The defaults of \code{msolveWork}, \code{msolveTerms}, \code{searchEntries} and \code{eliminationTerms}
-(\code{NULL}) keep the values of symident.
+The search requires msolve; the search path is described in
+\code{\link[=symmetryDetection]{symmetryDetection()}}. With \code{NULL}, the default, \code{msolveWork}, \code{msolveTerms},
+\code{searchEntries} and \code{eliminationTerms} have the values of symident.
 }
 \examples{
 \dontshow{if (requireNamespace("reticulate", quietly = TRUE) && reticulate::py_module_available("symident.install") && !is.null(tryCatch(reticulate::import("symident.install")$find_msolve()[[1]], error = function(e) NULL))) withAutoprint(\{ # examplesIf}

@@ -18,8 +18,8 @@
 \arguments{
 \item{object}{A \code{parframe} returned by \link[=profile.objfn]{profile()}.}
 
-\item{parm}{Names of the parameters to give intervals for. Default \code{NULL},
-all profiled parameters.}
+\item{parm}{Names of the parameters for which intervals are computed. Default
+\code{NULL}, all profiled parameters.}
 
 \item{level}{The confidence level. Default \code{0.95}.}
 
@@ -35,18 +35,18 @@ see \code{\link[=profileThreshold]{profileThreshold()}}.}
 \item{n}{number of data points. Only for \code{method = "F"}.}
 
 \item{p}{number of estimated mean parameters, that is without the
-error-model parameters. Only for \code{method = "F"}. \link{remlLeverage} reports the
-effective count, which is what to pass when directions are non-identifiable.}
+error-model parameters. Only for \code{method = "F"}. With non-identifiable
+directions, the effective number returned by \link{remlLeverage} is to be used.}
 }
 \value{
 A data frame with one row per parameter and columns \code{name},
 \code{value} (the value at the optimum), \code{lower} and \code{upper}. A bound is \code{NA}
-or infinite when the profile on that side is too short or does not rise
+or infinite if the profile on that side is too short or does not increase
 toward the threshold.
 }
 \description{
-Reads confidence intervals off profile likelihoods. Where a
-profile does not reach the threshold, the last part of it is extrapolated
+Computes confidence intervals from profile likelihoods. If a
+profile does not reach the threshold, the last part is extrapolated
 linearly.
 }
 \seealso{

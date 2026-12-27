@@ -5,21 +5,21 @@ csl: ieee.csl
 link-citations: true
 ---
 
-What a dMod [@kaschek2019dmod] script has to change for dMod2.
+This article describes the changes required to run a dMod [@kaschek2019dmod] script with dMod2.
 
 ## Unchanged interface
 
-Function objects and algebra are the same: `Xs()`, `Xf()`, `Y()`, `P()`, `Pexpl()`, `Pimpl()`,
+The function objects and their algebra are unchanged: `Xs()`, `Xf()`, `Y()`, `P()`, `Pexpl()`, `Pimpl()`,
 `normL2()`, `constraintL2()`, `datapointL2()`, with `*` for concatenation, `+` for conditions or
 objective terms, and `normL2(data, g * x * p)`. `eqnlist()`, `addReaction()`, `define()`,
-`insert()`, `branch()`, `trust()`, `mstrust()`, `profile()` and `plot*()` keep names
-and main arguments. dMod2 has `getSymbols()` and `replaceSymbols()`, so `library(cOde)` is not
-needed.
+`insert()`, `branch()`, `trust()`, `mstrust()`, `profile()` and `plot*()` retain their names
+and main arguments. dMod2 provides `getSymbols()` and `replaceSymbols()`, so `library(cOde)` is not
+required.
 
 ## Substitution syntax
 
-`define()` and `insert()` take `"lhs <- rhs"`; `"lhs ~ rhs"` is an
-error naming the new form. `repar()` is internal: `define()` sets an entry, `insert()`
+`define()` and `insert()` expect the form `"lhs <- rhs"`; `"lhs ~ rhs"` raises an
+error that states the new form. `repar()` is internal: `define()` sets an entry, `insert()`
 replaces a symbol wherever it occurs.
 
 | dMod | dMod2 |
@@ -31,8 +31,8 @@ replaces a symbol wherever it occurs.
 Placeholders in `...`, branch table columns in scope, unnamed logical condition selectors and
 `conditionMatch` are unchanged.
 
-`~` writes effect formulas: on a branched transformation, `insert()` takes an unquoted formula
-and replaces the symbol by a linear predictor over the branch table columns, fixed and random
+The operator `~` denotes effect formulas: on a branched transformation, `insert()` accepts an unquoted formula
+and replaces the symbol by a linear predictor over the branch table columns, with fixed and random
 effects in lme4 notation:
 
 ```{r, eval = FALSE}
@@ -43,14 +43,14 @@ trafo <- insert(trafo, v ~ wt + (1 | gr(ID, dist = spikeSlab())))
 randomEffects(trafo)
 ```
 
-See [Sparse deviations](guide-sparse-deviations.html) and
+Details are given in [Sparse deviations](guide-sparse-deviations.html) and
 [Nonlinear mixed-effects models](guide-nlme.html).
 
 ## Backend and compilation
 
 The default `odemodel(backend = "cppDE")` generates C++ code through
 [cppDE](https://dmodverse.github.io/cppDE/); `"Sundials"` runs CVODES through `cppDE::cvode()`,
-`"deSolve"` keeps the dMod path with code compiled by cOde.
+`"deSolve"` retains the dMod implementation with code compiled by cOde.
 
 Every function object is compiled. With `compile = FALSE` only sources are written, and one
 `compile()` builds them into one shared object:
@@ -78,7 +78,7 @@ compile(x, g, p, output = "model")
 :::
 ::::
 
-Files go to `outdir`, default `getOption("dMod2.outdir")`, else the working directory.
+Files are written to `outdir`, by default `getOption("dMod2.outdir")` or, if unset, the working directory.
 
 | dMod | dMod2 |
 |---|---|
@@ -91,7 +91,7 @@ Files go to `outdir`, default `getOption("dMod2.outdir")`, else the working dire
 
 ## Renamed arguments
 
-Dotted argument names are lowerCamelCase.
+Dotted argument names have been converted to lowerCamelCase.
 
 | dMod | dMod2 | in |
 |---|---|---|
@@ -109,20 +109,21 @@ Dotted argument names are lowerCamelCase.
 
 ## Optimization
 
-`trust()` drops `parscale`, `fterm`, `mterm`; thresholds go to `tolControl`, step settings to
-`stepControl`.
+The arguments `parscale`, `fterm` and `mterm` of `trust()` have been removed; thresholds are specified in `tolControl`,
+step settings in `stepControl`.
 
 | dMod | dMod2 |
 |---|---|
 | `trust(..., fterm = , mterm = )` | `trust(..., tolControl = list(ftol = , mtol = , gtol = ))` |
 | `trust(parscale = )` | removed |
-| Gauss-Newton Hessian only | `hessianMethod = c("gn", "bfgs", "sr1", "exact")` |
+| Gauss-Newton Hessian only | `hessianMethod`, `phases`, see [trust region](methods-trust.html) |
 | `mstrust(..., studyname = "fits")` | `mstrust(..., name = "fits", resultPath = ".")` |
 | `mstrust(cores = )` | `cores = n`, or `c(fits = , conditions = )` |
 
 ## Profile likelihood
 
-`profile(obj, pars, whichPar)` keeps `method`, `stepControl`, `algoControl` and defaults. Changes:
+`profile(obj, pars, whichPar)` retains `method`, `stepControl`, `algoControl` and the defaults. The following table lists
+the changes:
 
 | dMod | dMod2 |
 |---|---|
@@ -135,16 +136,16 @@ Dotted argument names are lowerCamelCase.
 | none | attribute `"ends"`: steps and stop reason per side |
 | none | `sparse = "auto"`: sparse Hessian where available |
 
-`confint()` uses the data term by default, `val.column = "value"` the whole objective; see
-[Profile likelihood](methods-profiles.html) for the method. Stop reasons in `"ends"` are threshold,
+`confint()` uses the data term by default and the full objective with `val.column = "value"`; the method is described
+in [Profile likelihood](methods-profiles.html). Stop reasons in `"ends"` are threshold,
 limit, step limit or error.
 
 ## Steady states
 
-`Pimpl()` solves by pseudo-transient continuation in C++ instead of `rootSolve::multiroot()`.
-On an eqnlist, `flow = TRUE` (default) returns the stable steady state reached by the flow;
-settings such as `positive` go to `controlsPTC`. `P(eqnlist)` without `method` is implicit,
-`steadyStates()` derives an analytic transformation.
+`Pimpl()` computes steady states by pseudo-transient continuation in C++ instead of `rootSolve::multiroot()`.
+For an eqnlist, `flow = TRUE` (default) returns the stable steady state reached by the flow;
+settings such as `positive` are specified in `controlsPTC`. `P(eqnlist)` without `method` yields an implicit
+transformation, `steadyStates()` derives an analytic transformation.
 
 ## Removed functions
 
@@ -159,13 +160,14 @@ settings such as `positive` go to `controlsPTC`. `P(eqnlist)` without `method` i
 
 ## Changed defaults
 
-These run without error but give results different from dMod.
+The following changes do not raise an error but yield results that differ from those of dMod.
 
 - `odemodel()`: cppDE (BDF) instead of deSolve `lsoda`; trajectories differ within tolerances.
 - `Y()`: `attachInput = FALSE`, `g * x` returns observables only.
-- `P()`: an eqnlist as `trafo` gives an implicit transformation.
+- `P()`: an eqnlist as `trafo` yields an implicit transformation.
 - `trust()`: `iterlim = 1000` instead of `100`, `tolControl` with `ftol = mtol = gtol = 1e-6`;
-  `mstrust()` passes both on.
+  `mstrust()` passes both on. Gauss-Newton is followed by BFGS once the radius has remained unchanged for 20
+  iterations; `hessianMethod = "gn"` selects Gauss-Newton alone.
 - `mstrust()`: `retry = TRUE` restarts a fit that errors, up to `nTries = 10` attempts.
 - `compile()`: `cores = detectFreeCores()` instead of `1`.
 - `confint()`: `val.column = "data"` instead of `"value"`, a prior no longer narrows the interval.
@@ -173,7 +175,6 @@ These run without error but give results different from dMod.
 
 ## Further reading
 
-- [Get started](dMod2.html): one small model end to end.
 - [Guide](guide-model.html): a published model from setup to
   [optimization](guide-optimization.html) and [profile likelihood](guide-profiles.html).
 - [Installation and troubleshooting](installation.html): compilers, Python, SBML.

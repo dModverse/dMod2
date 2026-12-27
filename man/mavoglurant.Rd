@@ -32,7 +32,7 @@ Journal 18(1):196-209.
 \description{
 Plasma concentration of mavoglurant (\code{cp}) in 120 subjects after an
 intravenous infusion of 10 min (20 min in one occasion); 78 subjects were
-dosed on two occasions. Time counts from the start of the infusion of each
+dosed on two occasions. Time is relative to the start of the infusion of each
 occasion.
 }
 \examples{
@@ -41,7 +41,7 @@ head(mavoglurant)
 }
 \seealso{
 The example project
-\href{https://dmodverse.github.io/dMod2/articles/pharmacometrics.html}{Theophylline, warfarin and mavoglurant}
+\href{https://github.com/dModverse/dMod2/tree/master/examples/pharmacometrics}{Theophylline, warfarin and mavoglurant}
 fits a two-compartment model with variability between occasions.
 }
 \keyword{data}

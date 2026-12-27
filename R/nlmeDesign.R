@@ -423,7 +423,9 @@
 .choleskyFactor <- function(layout, pars) {
   L <- matrix(0, layout$K, layout$K, dimnames = list(layout$stems, layout$stems))
   v <- pars[layout$cholPars]
-  L[layout$loc] <- ifelse(layout$isDiag, exp(v), v)
+  v <- ifelse(layout$isDiag, exp(v), v)
+  # several places of one parameter where a grouping has several groups per unit
+  L[layout$loc] <- if (is.null(layout$at)) v else v[layout$at]
   L
 }
 

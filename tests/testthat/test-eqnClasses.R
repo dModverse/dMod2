@@ -113,3 +113,14 @@ test_that("nullZ returns the rref null space basis", {
   B <- rbind(c(1, 2, 3), c(2, 4, 6))
   expect_equal(B %*% dMod2:::.nullZ(B), matrix(0, 2, 2))
 })
+
+
+test_that("a negative term that vanishes with a product is the backward reaction", {
+  parts <- function(r, products) dMod2:::.reactionParts(r, products)
+  expect_equal(parts("kf*A*B - kr*C", "C"), c(forward = "kf * A * B", backward = "kr * C"))
+  expect_equal(parts("k*(1 - b)", "X"), c(forward = "k*(1 - b)", backward = "0"))
+  expect_equal(parts("I - g*V - s", "V"), c(forward = "I - s", backward = "g * V"))
+  expect_equal(parts("k*A - r*B", character(0)), c(forward = "k*A - r*B", backward = "0"))
+  f <- addReaction(eqnlist(), "A + B", "C", "kf*A*B - kr*C") |> addReaction("", "A", "k*(1 - b)")
+  expect_equal(f$rates, c("kf*A*B - kr*C", "k*(1 - b)"))
+})

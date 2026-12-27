@@ -27,19 +27,19 @@ defined only for a subset of conditions.}
 
 \item{times}{Optional time points at which the prediction is evaluated in
 addition to the data times: a numeric vector for all conditions, which then
-share one grid, or a list named by condition, which gives each condition
-a separate grid. The prediction of a condition starts at the first time of
-the grid, where the initial values take effect, so a single time per condition
+share one grid, or a list named by condition, which defines a separate
+grid per condition. The prediction of a condition starts at the first time of
+the grid, where the initial values apply, so a single time per condition
 sets the start of that condition. A model built with \code{odemodel(..., includeTimeZero = TRUE)},
-the default, has 0 in every grid and so starts at 0 at the latest.
-Fixed-time events before the start do not fire. Event times should be
+the default, includes 0 in every grid and thus starts at 0 at the latest.
+Fixed-time events before the start are not executed. Event times should be
 included if the model uses events.}
 
 \item{attrName}{Character string. The objective value is additionally
-returned as an attribute of this name, and the sum of squares behind it
-under \code{chi2}. Adding objectives pools the terms sharing an \code{attrName},
-so \code{chi2} stays one number; where two \code{attrName}s meet it splits into
-\verb{chi2_<attrName>} per contribution.}
+returned as an attribute of this name, and the corresponding sum of squares
+as \code{chi2}. In a sum of objectives the terms with the same \code{attrName} are
+pooled into a single \code{chi2}; with different \code{attrName}s one
+\verb{chi2_<attrName>} is returned per contribution.}
 
 \item{optBLOQ}{\code{"M3"} (default, the probability of lying below the limit
 under the t distribution) or \code{"M1"} (censored rows dropped).}
@@ -51,9 +51,9 @@ usable in \code{\link[=trust]{trust()}}, \code{\link[=mstrust]{mstrust()}}, \cod
 \description{
 Builds the objective of a fit whose residuals follow a Student-t
 distribution with \code{df} degrees of freedom and scale given by the error
-model or the data's \code{sigma}: the \verb{-2 log} likelihood of the data, summed
-over the conditions. The tails are heavier than those of \code{\link[=normL2]{normL2()}}, so
-single outliers move the fit less; the limit of large \code{df} is \code{\link[=normL2]{normL2()}}.
+model or the \code{sigma} of the data: the \verb{-2 log} likelihood of the data, summed
+over the conditions. The tails are heavier than those of \code{\link[=normL2]{normL2()}}, which
+reduces the influence of single outliers; the limit of large \code{df} is \code{\link[=normL2]{normL2()}}.
 }
 \examples{
 ## A straight line with two gross outliers: the Student-t fit stays on the line

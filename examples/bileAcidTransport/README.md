@@ -1,158 +1,98 @@
 # Bile acid transport
 
-Shows: `distributedComputing()`, `localNode()`, `profile()`, `datapointL2()`, `confint()`.
+How fast do hepatocytes take up bile acid, export it into the buffer and into the canaliculi,
+and how fast does it flow back from the canaliculi when the tight junctions are opened? The
+project fits a four-reaction model to two conditions, finds a structural non-identifiability in
+the profiles, removes it, and ends with a prediction band from prediction profiles. The
+multistarts run as background tasks through `distributedComputing()`.
 
-The model, the multistart and the first profiles are on the
-[Get started](https://dmodverse.github.io/dMod2/articles/dMod2.html) page. This project runs the
-multistart as tasks through `distributedComputing()`, removes the structural non-identifiability of
-the profiles by a steady-state start and a fixed scale, and ends with a prediction band from
-prediction profiles.
+## Model
 
-## Files
-
-| file | content |
+| reaction | rate |
 |---|---|
-| `analysis.R` | the whole analysis, from the data to the prediction band; the parts below are taken from it |
+| TCA_buffer → TCA_cell (uptake) | `k_import*TCA_buffer` |
+| TCA_cell → TCA_buffer (sinusoidal export) | `k_export_sinus*TCA_cell` |
+| TCA_cell → TCA_cana (canalicular export) | `k_export_cana*TCA_cell` |
+| TCA_cana → TCA_buffer (reflux) | `k_reflux*TCA_cana` |
+
+Observed are `s*TCA_buffer` and `s*(TCA_cell + TCA_cana)`: the cells are measured together with
+the canaliculi. With open junctions the reflux has a separate rate, `k_reflux_open`. All
+parameters are estimated on log10.
+
+## Data
+
+`data(badata)`: bile acid in buffer and cells at 8 time points between 0.1 and 41, with closed
+and with open junctions, 32 points.
+
+## Results
+
+**Free start.** 50 fits from random starts. Half of them end in the best optimum (objective
+256.06), the others in two worse ones (305.13 and 492.3). One fit at the best value stops on the
+trust radius and counts as not converged.
+
+![Waterfalls of the two multistarts](Plots/waterfall.png)
+
+The profiles of the scale `S` and of the initial amounts `TCA_CELL` and `TCA_CANA` are flat in
+the data; only the prior bounds them. Along the profile of `S` the two initial amounts move
+against it with slope -1: the scale and the initial amounts are one direction.
+
+![Profiles of the free start](Plots/profilesFree.png)
+
+![Paths along the profile of S](Plots/pathsS.png)
+
+**Steady-state start.** The canaliculi start in balance with the cells,
+`TCA_cana = TCA_cell*k_export_cana/k_reflux`, and the scale is fixed to 1. All 50 fits reach one
+optimum (objective 255.29). `K_REFLUX_OPEN` stays open towards instantaneous reflux, so the last
+step fixes it to `10^6`. The fit from the best steady-state fit reaches 255.25 and converges.
+
+![Profiles of the steady-state start and with fixed reflux](Plots/profilesSteadyState.png)
+
+95% confidence intervals with fixed reflux (log10):
+
+| parameter | value | lower | upper |
+|---|---|---|---|
+| K_EXPORT_CANA | -1.257 | -1.847 | -0.668 |
+| K_EXPORT_SINUS | -0.763 | -Inf | -0.618 |
+| K_IMPORT | -0.717 | -0.813 | -0.635 |
+| K_REFLUX | -0.915 | -1.463 | -0.341 |
+| TCA_CELL | 2.569 | 2.546 | 2.591 |
+
+`K_EXPORT_SINUS` is open towards slow export: below about -2 the data cannot tell sinusoidal
+export from none.
+
+![Fit with fixed reflux](Plots/fit.png)
+
+**Prediction band.** The cellular bile acid at time t becomes a parameter, tied to the model by
+one extra data point; the profile of that parameter gives the confidence interval of the
+prediction (Kreutz et al. 2012). At t = 20 the prediction is 298.2, the 95% interval
+[287.8, 309.6].
+
+![95% prediction band, closed junctions](Plots/band.png)
 
 ## Run
 
-With this folder as working directory: `source("analysis.R")`. The code below is shown without
-being run; the fits, profiles and figures come from running the script.
+`main.R` runs the project: `Models/` defines the model, `Scripts/` computes, saves to `Results/`
+and draws `Plots/`. Saved results are read, missing ones computed. Open `bileAcidTransport.Rproj`
+and run it, or step through the scripts from the project root:
 
+| script | does | writes |
+|---|---|---|
+| `Models/model.R` | data, model, the three parametrizations and objectives | |
+| `Scripts/fit.R` | multistarts as tasks through `distributedComputing()`, fit with fixed reflux | `Results/fits.rds` |
+| `Scripts/profiles.R` | profiles of the three parametrizations, confidence intervals | `Results/profiles.rds` |
+| `Scripts/prediction.R` | prediction profiles and the band | `Results/prediction.rds` |
+| `Scripts/plots.R` | the figures above | `Plots/*.png` |
 
+Each script after `model.R` sources it when needed. Generated sources and shared objects go to
+`wd/`, job folders of `distributedComputing()` to `ba_fits_folder/` and `ba_fits_ss_folder/`
+while the tasks run. All steps together take about three minutes on four cores.
 
-## Multistart as tasks
+## References
 
-
-``` r
-# Multistart ----
-# distributedComputing() saves the objects named in `input`, copies them with the
-# code and the shared objects of the model to a job folder in the working
-# directory and runs the code there in the background, as one task on the local
-# machine. In the task, `cores` holds the cores of `on`, and mstrust() runs ten
-# fits per core; on Windows the commands run in the sh of Rtools.
-# ?distributedComputing shows how to send the same code to
-# other machines with sshNodes() or to a SLURM cluster with slurmCluster().
-job <- distributedComputing(
-  mstrust(obj, pouter, sd = 4, fits = 10 * cores, cores = cores),
-  on = localNode(.cores), jobname = "ba_fits", input = c("obj", "pouter")
-)
-job
-
-# wait() reports the tasks done, running or failed until none runs. get() joins
-# the parlists of the tasks; purge() deletes the job folders.
-job$wait(interval = 5)
-fits <- as.parframe(job$get())
-job$purge(local = TRUE)
-plotValues(fits)
-```
-
-## Steady-state start and fixed scale
-
-The profiles of `S`, `TCA_CELL` and `TCA_CANA` are flat in the data. A steady-state start of the
-canaliculi and a fixed scale remove the direction:
-
-
-``` r
-# Steady state ----
-# The canaliculi start in balance with the cells, at the reflux of closed
-# junctions, since they open only at time 0. The scale is fixed to 1, which
-# removes the direction.
-trafo <- eqnvec() |>
-  define("x <- x", x = innerpars) |>
-  define("TCA_buffer <- 0") |>
-  define("TCA_cana <- TCA_cell*k_export_cana/k_reflux") |>
-  insert("x <- 10^y", x = .currentSymbols, y = toupper(.currentSymbols)) |>
-  branch(conditions = c("closed", "open")) |>
-  define("k_reflux <- 10^K_REFLUX_OPEN", conditionMatch = "open") |>
-  insert("S <- 0")
-p <- P(trafo, modelname = "ba_trafo_ss", compile = TRUE)
-
-outerpars <- getParameters(p)
-pouter    <- structure(rep(-1, length(outerpars)), names = outerpars)
-obj  <- normL2(data, g*x*p, attrName = "data") +
-  constraintL2(pouter, sigma = 20, attrName = "prior")
-
-# `wait = TRUE` waits for the tasks, returns their results and deletes the job.
-fits <- distributedComputing(
-  mstrust(obj, pouter, sd = 4, fits = 10 * cores, cores = cores),
-  on = localNode(.cores), jobname = "ba_fits_ss", input = c("obj", "pouter"),
-  wait = TRUE
-)
-plotValues(fits)
-bestfit <- as.parvec(fits)
-
-profiles <- profile(obj, bestfit, whichPar = names(bestfit), method = "integrate",
-                    cores = .cores, limits = c(lower = -5, upper = 5),
-                    stepControl = list(stop = "data"),
-                    algoControl = list(reoptimize = TRUE))
-plotProfile(profiles, mode %in% c("data", "prior"))
-```
-
-
-``` r
-# Fixed reflux ----
-# K_REFLUX_OPEN stays practically non-identifiable: the profile is open towards
-# instantaneous reflux, so the reflux of open junctions is fixed to a fast rate.
-# K_EXPORT_SINUS stays open towards slow export below the 68% level.
-trafo <- eqnvec() |>
-  define("x <- x", x = innerpars) |>
-  define("TCA_buffer <- 0") |>
-  define("TCA_cana <- TCA_cell*k_export_cana/k_reflux") |>
-  insert("x <- 10^y", x = .currentSymbols, y = toupper(.currentSymbols)) |>
-  branch(conditions = c("closed", "open")) |>
-  define("k_reflux <- 10^6", conditionMatch = "open") |>
-  insert("S <- 0")
-p <- P(trafo, modelname = "ba_trafo_final", compile = TRUE)
-
-obj     <- normL2(data, g*x*p, attrName = "data")
-bestfit <- trust(obj, bestfit[getParameters(p)], rinit = 1)$argument
-#+ fig.height = 3.5
-plot((g*x*p)(times, bestfit, deriv = FALSE), data) + labs(color = "junctions")
-
-# the parameters with their 95% confidence intervals, on log10
-profiles <- profile(obj, bestfit, whichPar = names(bestfit), method = "integrate",
-                    cores = .cores, limits = c(lower = -5, upper = 5),
-                    algoControl = list(reoptimize = TRUE))
-confint(profiles, level = 0.95)
-```
-
-## Prediction band
-
-
-``` r
-# Prediction profile ----
-# The cellular bile acid at time t becomes a parameter v, tied to the model by a
-# data point with a small sigma. Along the profile of v the data term is the
-# prediction profile, and the profile interval the confidence interval of the prediction.
-.predict <- function(t) {
-  objv <- normL2(data, g*x*p, times = t, attrName = "data") +
-    datapointL2(name = "cellular", time = t, parameter = "v", sigma = 0.1,
-                attrName = "validation", condition = "closed")
-  pred <- (g*x*p)(t, bestfit, deriv = FALSE)[["closed"]]
-  v0   <- unname(pred[pred[, "time"] == t, "cellular"])
-  fit  <- trust(objv, c(v = v0, bestfit), rinit = 1)
-  profile(objv, fit$argument, "v", method = "integrate",
-          stepControl = list(stop = "data"),
-          algoControl = list(reoptimize = TRUE))
-}
-
-prof20 <- .predict(20)
-plotProfile(prof20, mode %in% c("validation", "data")) + labs(x = "cellular bile acid at t = 20")
-confint(prof20, val.column = "data")
-
-# the interval at several times, drawn as a band around the prediction
-.band <- do.call(rbind, lapply(c(0:10, seq(12.5, 50, by = 2.5)), function(t)
-  data.frame(time = t, confint(.predict(t), val.column = "data")[c("lower", "upper")])))
-
-.pred <- subset(as.data.frame((g*x*p)(times, bestfit, deriv = FALSE)),
-                condition == "closed" & name == "cellular")
-ggplot(.pred, aes(time, value)) +
-  geom_ribbon(data = .band, aes(x = time, ymin = lower, ymax = upper),
-              inherit.aes = FALSE, alpha = 0.3) +
-  geom_line() +
-  geom_point(data = .band, aes(y = lower), shape = 4) +
-  geom_point(data = .band, aes(y = upper), shape = 4) +
-  theme_dMod2() +
-  labs(x = "time", y = "cellular bile acid", title = "closed junctions: prediction band")
-```
+- Raue A, Kreutz C, Maiwald T, Bachmann J, Schilling M, Klingmüller U, Timmer J (2009).
+  Structural and practical identifiability analysis of partially observed dynamical models by
+  exploiting the profile likelihood. Bioinformatics 25:1923-1929.
+  [doi:10.1093/bioinformatics/btp358](https://doi.org/10.1093/bioinformatics/btp358)
+- Kreutz C, Raue A, Timmer J (2012). Likelihood based observability analysis and confidence
+  intervals for predictions of dynamic models. BMC Systems Biology 6:120.
+  [doi:10.1186/1752-0509-6-120](https://doi.org/10.1186/1752-0509-6-120)

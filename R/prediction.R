@@ -18,8 +18,8 @@
 #'
 #' `pars` is a named numeric vector. If it has a `deriv` attribute, as the
 #' output of a parameter transformation does, the derivatives are taken with
-#' respect to the parameters behind it. A composition is called according to
-#' the resulting class:
+#' respect to the parameters of that attribute. A composition is called
+#' according to the resulting class:
 #' `g * x * p` is a prediction function, `(g * x * p)(times, pars)`.
 #'
 #' The other arguments are named:
@@ -36,9 +36,9 @@
 #' * `sweep`: objective functions only. `"forward"` (default) propagates the
 #'   sensitivities through the chain; `"reverse"` computes the gradient in one
 #'   backward pass, whose cost does not grow with the number of parameters.
-#'   `"reverse"` needs every function of the chain built with
+#'   `"reverse"` requires every function of the chain to be built with
 #'   `derivMode = "reverse"`, and with `"forward-reverse"` for `deriv2 = TRUE`.
-#' * `conditions`: character vector, the conditions to evaluate. Default all
+#' * `conditions`: character vector, the conditions to evaluate. Default: all
 #'   conditions of the function.
 #' * `env`: environment for intermediate results. Default `NULL`, a new one.
 #'   An objective function stores the prediction there as `prediction` and
@@ -47,8 +47,8 @@
 #'   Default `getOption("dMod2.cores", 1L)`.
 #'
 #' Prediction, observation and parameter functions accept `hessian` and
-#' `sweep` and ignore them. With `deriv = TRUE` an objective function returns
-#' this Hessian:
+#' `sweep` without effect. With `deriv = TRUE`, the Hessian returned by an
+#' objective function is:
 #'
 #' \tabular{llll}{
 #'   \code{sweep} \tab \code{hessian} \tab \code{deriv2 = FALSE} \tab \code{deriv2 = TRUE} \cr
@@ -61,21 +61,20 @@
 #'
 #' `hessian = "sparse"` returns the Gauss-Newton Hessian of the forward sweep
 #' as a sparse `Matrix`, assembled from the blocks of the conditions; [trust()]
-#' factorizes it where the argument `sparse` takes the sparse path, and [`vcov()`][vcov.objlist]
+#' factorizes it where the argument `sparse` selects the sparse path, and [`vcov()`][vcov.objlist]
 #' solves it for the columns of `which`.
 #'
 #' `hessian = "expected"` returns, in place of the Gauss-Newton Hessian of the
 #' forward sweep, the expected (Fisher) information of the likelihood:
 #' `2 / sigma^2` in the prediction and `4 / sigma^2` in sigma per data point,
 #' positive semidefinite also where an error model depends on the parameters.
-#' The Gauss-Newton Hessian keeps the exact curvature of the loss in the
-#' prediction and sigma, which is indefinite there and shows the optimizer a
-#' saddle.
+#' The Gauss-Newton Hessian contains the exact curvature of the loss in the
+#' prediction and sigma, which is indefinite in this case and exposes saddle
+#' points to the optimizer.
 #'
-#' With `deriv = FALSE` it returns the value alone.
+#' With `deriv = FALSE`, an objective function returns the value only.
 #'
-#' @seealso [controls()] to change the settings of a function after it is
-#'   built.
+#' @seealso [controls()] for changing the settings of an existing function.
 #' @name dModfn
 #' @keywords documentation
 NULL
@@ -83,41 +82,42 @@ NULL
 
 #' Prediction Function of an ODE Model with Sensitivities
 #'
-#' @description Turns an [odemodel()] into a prediction function that
+#' @description Constructs a prediction function from an [odemodel()]. The function
 #' integrates the states and, with `deriv = TRUE`, their sensitivities.
 #'
-#' @param odemodel An [odemodel()]. The backend of the model decides which method runs.
+#' @param odemodel An [odemodel()]. The backend of the model determines the method.
 #' @param forcings `data.frame` with columns `name` (character or factor),
 #'   `time` and `value`, one row per data point of a forcing declared in
 #'   `odemodel(forcings = )`. See section Forcings.
 #' @param events `deSolve` backend only. An [eventlist], or a `data.frame`
-#'   [as.eventlist()] accepts. Applied to the states only, the sensitivities
-#'   are not corrected, so define events in [odemodel()] unless the prediction
-#'   is used for simulation alone. The other backends take events only from
-#'   [odemodel()].
+#'   [as.eventlist()] accepts. These events act on the states only, without a
+#'   correction of the sensitivities; they are suitable for pure simulation. In
+#'   all other cases, events are defined in [odemodel()]. The other backends
+#'   accept events only from [odemodel()].
 #' @param names Character vector, the states and forcings to return. `NULL`
 #'   returns all states followed by the forcings. On the `cppDE` and `Sundials`
-#'   backends a name that is no state or forcing is dropped, and only an empty
-#'   result is an error; on the `deSolve` backend such a name is an error.
+#'   backends a name that is neither state nor forcing is dropped, and only an
+#'   empty result is an error; on the `deSolve` backend such a name is an error.
 #' @param condition `NULL` for a prediction valid in every condition, or the
-#'   name of the condition it belongs to.
+#'   name of the condition.
 #' @param options Named list of solver options for every solve. See section
 #'   Solver options.
 #' @param optionsSens Named list of solver options for the solves with
-#'   sensitivities, overriding the entries of `options` it names. See section
+#'   sensitivities. The entries override those of `options`. See section
 #'   Solver options.
 #' @param optionsReverse Named list controlling the backward pass of
-#'   `sweep = "reverse"`. Needs `backend = "cppDE"` and a model built with
-#'   `derivMode = "reverse"`. `NULL`, the default, sweeps the step grid of the
-#'   value pass. An unknown entry is an error. Entries:
+#'   `sweep = "reverse"`. Requires `backend = "cppDE"` and a model built with
+#'   `derivMode = "reverse"`. With `NULL`, the default, the sweep uses the step
+#'   grid of the value pass. An unknown entry is an error. Entries:
 #'   * `refine`: `TRUE` checks each step of the sweep against the tolerances
-#'     of the solve and sweeps a failing step again in substeps, see
+#'     of the solve and repeats a failing step in substeps, see
 #'     [cppDE::adjointControl()]. Default `FALSE`. The value and the `chi2`
 #'     attribute of the reverse objective of [normL2()] then include the
-#'     first-order change to the trajectory the sweep differentiates, returned
-#'     as attribute `correction`, and a call with `deriv = FALSE` sweeps as
-#'     well. Forward values, the sweeps of [em()] and [msem()] and multiple
-#'     shooting run without refine; [em()] refuses a prediction with it.
+#'     first-order change to the trajectory differentiated by the sweep, returned
+#'     as attribute `correction`, and a call with `deriv = FALSE` performs the
+#'     sweep as well. Forward values, the sweeps of [em()] and [msem()] and
+#'     multiple shooting are computed without refine; in [em()] a prediction
+#'     with `refine` is an error.
 #'   * `gradtol`: under `refine`, the absolute tolerance on each step's share
 #'     of the gradient. Default `NULL`, no check on the gradient.
 #' @param fcontrol `deSolve` backend only. List with the interpolation
@@ -126,67 +126,67 @@ NULL
 #' @param ... Not used; an argument not named here is an error.
 #'
 #' @section Solver options:
-#' On the `cppDE` and `Sundials` backends the lists take the entries below and
-#' pass them to [cppDE::solveODE()]. An entry not given keeps the default; an
-#' unknown entry is an error, also when set later with [controls()].
+#' On the `cppDE` and `Sundials` backends the lists accept the entries below,
+#' which are passed to [cppDE::solveODE()]. Omitted entries have the default
+#' value; an unknown entry is an error, also when set later with [controls()].
 #'
 #' * `atol`, `rtol`: absolute and relative error tolerance, default `1e-6`.
 #' * `maxsteps`: largest number of steps of one solve, default `1e6`.
 #' * `maxattempts`: consecutive rejected steps before the solve fails,
 #'   default `50`.
-#' * `hini`: first step size, default `0`, which estimates it.
+#' * `hini`: initial step size; with the default `0` it is estimated.
 #' * `roottol`: tolerance of root-triggered events and of
 #'   `rootfunc = "equilibrate"`, default `1e-6`.
-#' * `maxroot`: number of times a root event may fire, default `1`.
+#' * `maxroot`: maximum number of times a root event is triggered, default `1`.
 #' * `onFailure`: `"stop"` (default), `"warn"` or `"silent"` on a failed
 #'   solve. With `"warn"` and `"silent"` the result ends at the time reached,
-#'   so an objective sees fewer data points rather than a failure.
+#'   so an objective function is evaluated on fewer data points instead of failing.
 #' * `traceFile`: CSV file the per-step trace is written to, default `NULL`;
-#'   needs `odemodel(..., stepTrace = TRUE)`.
+#'   requires `odemodel(..., stepTrace = TRUE)`.
 #' * `maxOrder`: upper bound on the order of the multistep methods, 1 to 5
-#'   for `"bdf"` and 1 to 12 for `"adams"`; default `NULL`, the method's own.
+#'   for `"bdf"` and 1 to 12 for `"adams"`; default `NULL`, the maximum of the method.
 #' * `stald`: stability limit detection for `"bdf"`, default `FALSE`; see
 #'   [cppDE::solveODE()].
-#' * `sensErrCon`: `optionsSens` only. `FALSE` takes the sensitivities out of
-#'   the error test, which is cheaper and gives less accurate sensitivities;
+#' * `sensErrCon`: `optionsSens` only. `FALSE` excludes the sensitivities from the
+#'   error test, which reduces the cost and the accuracy of the sensitivities;
 #'   default `TRUE`.
 #'
 #' `options` applies to every solve. The solves with sensitivities, those of
-#' `deriv = TRUE` and of `sweep = "reverse"` with `deriv2 = TRUE`, take
+#' `deriv = TRUE` and of `sweep = "reverse"` with `deriv2 = TRUE`, use
 #' `optionsSens` merged over `options`. A fit with the default forward sweep
-#' therefore runs under `optionsSens`, and the value and backward pass of
-#' `sweep = "reverse"` under `options` alone. The integration method is fixed
+#' therefore uses `optionsSens`, whereas the value and backward pass of
+#' `sweep = "reverse"` use `options` only. The integration method is fixed
 #' when the model is built, `odemodel(..., method = )`.
 #'
 #' On the `deSolve` backend the entries of both lists are arguments of
 #' [deSolve::ode()], among them `method`, `atol`, `rtol`, `maxsteps` and
 #' `hini`, merged the same way. `method` defaults to `"lsoda"` for the solves
-#' without sensitivities and to `"lsodes"` for those with, unless `options` or
-#' `optionsSens` names it.
+#' without sensitivities and to `"lsodes"` for those with sensitivities, unless
+#' specified in `options` or `optionsSens`.
 #'
 #' @section Forcings:
 #' On the `cppDE` and `Sundials` backends each forcing is the monotone cubic
 #' Hermite interpolant (PCHIP) of the forcing data points, see
-#' [cppDE::forcingValues()]. Outside the points it holds the value of the
-#' first and the last one; a single point gives a constant. The integrator
-#' does not stop at the points, so a jump is best given by an event or by
-#' two close points.
+#' [cppDE::forcingValues()]. Outside the range of the points it is
+#' constant at the value of the first or last point; a single point yields a
+#' constant. The integrator does not stop at the points. A jump is therefore
+#' best represented by an event or by two close points.
 #'
 #' On the `deSolve` backend the forcings are interpolated linearly and held
-#' constant outside their data, unless `fcontrol` says otherwise.
+#' constant outside their data, unless specified otherwise in `fcontrol`.
 #'
 #' The forcings are returned after the states, without derivatives, so
-#' observables of [Y()] can contain them. Different forcings per condition
-#' come from one `Xs()` per condition, joined by `+`.
+#' observables of [Y()] can contain them. Condition-specific forcings are
+#' defined by one `Xs()` per condition, combined by `+`.
 #'
 #' @section Controls:
-#' `forcings`, `names` and the solver options are kept, as given, in the
-#' controls of the returned function and read at every solve, so [controls()]
-#' can change them later; on the `deSolve` backend `events` and `fcontrol` as
-#' well. The controls are named after the arguments, `options`, `optionsSens`
+#' `forcings`, `names` and the solver options are stored, as given, in the
+#' controls of the returned function and read at every solve, so they can be
+#' changed with [controls()]; on the `deSolve` backend this includes `events`
+#' and `fcontrol`. The controls are named after the arguments, `options`, `optionsSens`
 #' and `optionsReverse`. A replaced list is merged over the defaults as described
-#' in section Solver options, not over the list it replaces, so an entry it
-#' leaves out returns to the default.
+#' in section Solver options, not over the previous list, so an omitted entry is
+#' reset to the default.
 #'
 #' @return A [prdfn], called as `x(times, pars, ...)`, see section Calling
 #'   a dMod function. It returns a [prdlist] with one [prdframe] per
@@ -1008,12 +1008,12 @@ Xs.cppDE <- function(odemodel, forcings = NULL, events = NULL, names = NULL, con
 
 #' Prediction Function of an ODE Model without Sensitivities
 #'
-#' @description Turns an [odemodel()] into a prediction function that
-#' integrates the states alone. States missing from `pars` start at 0, so
+#' @description Constructs a prediction function from an [odemodel()]. The function
+#' integrates the states only. States missing from `pars` start at 0, so
 #' further quantities, such as fluxes, can be integrated by adding them to the
 #' equations.
 #'
-#' @param odemodel An [odemodel()]. The backend of the model decides which method runs.
+#' @param odemodel An [odemodel()]. The backend of the model determines the method.
 #' @param forcings,events,condition As in [Xs()].
 #' @param options Named list of solver options, as `options` of [Xs()]; see
 #'   section Solver options there. On the `deSolve` backend `method` defaults to
@@ -1185,12 +1185,12 @@ Xf.cppDE <- function(odemodel, forcings = NULL, events = NULL, condition = NULL,
 #'
 #' @param data `data.frame` with columns `name` (the state) and `time`, one
 #'   row per grid point. The row names are the parameter names. An optional
-#'   column `value` holds start values, kept as attribute `pouter` of the
+#'   column `value` contains start values, stored as attribute `pouter` of the
 #'   mapping.
 #' @param condition `NULL` for a prediction valid in every condition, or the
-#'   name of the condition it belongs to.
+#'   name of the condition.
 #' @return A [prdfn], called as `x(times, pars, ...)`, see section Calling a
-#'   dMod function. Outside the grid a state holds the value of the first or
+#'   dMod function. Outside the grid a state has the value of the first or
 #'   the last point. Second-order derivatives are not available.
 #' @inheritSection dModfn Calling a dMod function
 #' @seealso [Xs()]
@@ -1368,30 +1368,30 @@ Xd <- function(data, condition = NULL) {
 #' derivatives, on the output of a prediction function such as [Xs()].
 #'
 #' @param g Named character vector or [eqnvec] defining the observation
-#' function, or a list of those named by condition, which builds one
-#' observation function per condition in a single call. Expressions follow
+#' function, or a list of those named by condition, which yields one
+#' observation function per condition. Expressions follow
 #' [cppDE::expressions].
 #' @param f Equations, anything [as.eqnvec()] accepts, or a prediction
-#'   function. The states and parameters are read off `f`; for a prediction
-#'   function the forcings count as states.
-#' @param states Character vector of states, added to those read off `f`.
+#'   function. The states and parameters are extracted from `f`; for a
+#'   prediction function the forcings are treated as states.
+#' @param states Character vector of states, added to those of `f`.
 #' @param parameters Character vector of parameters, added to the symbols of
 #'   `g` and `f` that are neither states nor `time`.
 #' @param condition `NULL` for an observation function valid in every
-#'   condition, or the name of the condition it belongs to.
-#' @param attachInput Logical, append the incoming states to the output.
-#'   Default `FALSE`; set `TRUE` to plot states alongside observables. Can be
-#'   changed with [controls()].
-#' @param compile Logical. `TRUE` compiles the generated code now, `FALSE`
-#'   (default) leaves it to [compile()]. The function is evaluable only
-#'   compiled.
+#'   condition, or the name of the condition.
+#' @param attachInput Logical, append the input states to the output, e.g. for
+#'   plotting states alongside observables. Default `FALSE`. Can be changed
+#'   with [controls()].
+#' @param compile Logical. `TRUE` compiles the generated code immediately, `FALSE`
+#'   (default) defers the compilation to [compile()]. The function can only be
+#'   evaluated after compilation.
 #' @param modelname Character, the base name of the generated C++ file and
 #'   shared object. Default `NULL`, which is `"obsfn"`, followed by
 #'   `_<condition>`.
 #' @param verbose Logical, print compiler output to the R console.
 #' @param cores Number of parallel jobs used to generate and compile the sources
 #' when `g` is a list, on Windows only to compile them; `NULL` auto-detects.
-#' Ignored for a single observation function, which is one source either way.
+#' Ignored for a single observation function, which consists of one source.
 #' @param derivMode The derivatives to build, one or more of `"forward"`
 #'   (default), `"reverse"`, `"forward-forward"` and `"forward-reverse"`, or
 #'   `"none"`, as in [odemodel()].
@@ -1404,8 +1404,8 @@ Xd <- function(data, condition = NULL) {
 #'     `deriv2 = TRUE`.
 #'   * `"none"`: values only.
 #'
-#'   The second-order directions build `"forward"` as well. A call that asks
-#'   for a derivative not built is an error.
+#'   The second-order directions build `"forward"` as well. A call that
+#'   requests a derivative not built is an error.
 #' @param outdir Character. Directory for the generated C++ source and the
 #'   shared object, default `getOption("dMod2.outdir")`, else the working
 #'   directory.
@@ -1766,7 +1766,7 @@ Y <- function(g, f = NULL, states = NULL, parameters = NULL,
 #' time, without an ODE.
 #'
 #' @param condition `NULL` for a prediction valid in every condition, or the
-#'   name of the condition it belongs to.
+#'   name of the condition.
 #' @return A [prdfn], called as `x(times, pars, ...)`, see section Calling a
 #'   dMod function. The derivatives of the prediction are zero.
 #' @inheritSection dModfn Calling a dMod function

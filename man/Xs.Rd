@@ -33,7 +33,7 @@ Xs(odemodel, ...)
 )
 }
 \arguments{
-\item{odemodel}{An \code{\link[=odemodel]{odemodel()}}. The backend of the model decides which method runs.}
+\item{odemodel}{An \code{\link[=odemodel]{odemodel()}}. The backend of the model determines the method.}
 
 \item{...}{Not used; an argument not named here is an error.}
 
@@ -42,24 +42,24 @@ Xs(odemodel, ...)
 \code{odemodel(forcings = )}. See section Forcings.}
 
 \item{events}{\code{deSolve} backend only. An \link{eventlist}, or a \code{data.frame}
-\code{\link[=as.eventlist]{as.eventlist()}} accepts. Applied to the states only, the sensitivities
-are not corrected, so define events in \code{\link[=odemodel]{odemodel()}} unless the prediction
-is used for simulation alone. The other backends take events only from
-\code{\link[=odemodel]{odemodel()}}.}
+\code{\link[=as.eventlist]{as.eventlist()}} accepts. These events act on the states only, without a
+correction of the sensitivities; they are suitable for pure simulation. In
+all other cases, events are defined in \code{\link[=odemodel]{odemodel()}}. The other backends
+accept events only from \code{\link[=odemodel]{odemodel()}}.}
 
 \item{names}{Character vector, the states and forcings to return. \code{NULL}
 returns all states followed by the forcings. On the \code{cppDE} and \code{Sundials}
-backends a name that is no state or forcing is dropped, and only an empty
-result is an error; on the \code{deSolve} backend such a name is an error.}
+backends a name that is neither state nor forcing is dropped, and only an
+empty result is an error; on the \code{deSolve} backend such a name is an error.}
 
 \item{condition}{\code{NULL} for a prediction valid in every condition, or the
-name of the condition it belongs to.}
+name of the condition.}
 
 \item{options}{Named list of solver options for every solve. See section
 Solver options.}
 
 \item{optionsSens}{Named list of solver options for the solves with
-sensitivities, overriding the entries of \code{options} it names. See section
+sensitivities. The entries override those of \code{options}. See section
 Solver options.}
 
 \item{fcontrol}{\code{deSolve} backend only. List with the interpolation
@@ -67,18 +67,19 @@ settings of the forcings, \code{method}, \code{rule}, \code{f} and \code{ties} a
 \code{\link[stats:approxfun]{stats::approxfun()}}, passed to \code{\link[deSolve:ode]{deSolve::ode()}} as argument \code{fcontrol}.}
 
 \item{optionsReverse}{Named list controlling the backward pass of
-\code{sweep = "reverse"}. Needs \code{backend = "cppDE"} and a model built with
-\code{derivMode = "reverse"}. \code{NULL}, the default, sweeps the step grid of the
-value pass. An unknown entry is an error. Entries:
+\code{sweep = "reverse"}. Requires \code{backend = "cppDE"} and a model built with
+\code{derivMode = "reverse"}. With \code{NULL}, the default, the sweep uses the step
+grid of the value pass. An unknown entry is an error. Entries:
 \itemize{
 \item \code{refine}: \code{TRUE} checks each step of the sweep against the tolerances
-of the solve and sweeps a failing step again in substeps, see
+of the solve and repeats a failing step in substeps, see
 \code{\link[cppDE:adjointControl]{cppDE::adjointControl()}}. Default \code{FALSE}. The value and the \code{chi2}
 attribute of the reverse objective of \code{\link[=normL2]{normL2()}} then include the
-first-order change to the trajectory the sweep differentiates, returned
-as attribute \code{correction}, and a call with \code{deriv = FALSE} sweeps as
-well. Forward values, the sweeps of \code{\link[=em]{em()}} and \code{\link[=msem]{msem()}} and multiple
-shooting run without refine; \code{\link[=em]{em()}} refuses a prediction with it.
+first-order change to the trajectory differentiated by the sweep, returned
+as attribute \code{correction}, and a call with \code{deriv = FALSE} performs the
+sweep as well. Forward values, the sweeps of \code{\link[=em]{em()}} and \code{\link[=msem]{msem()}} and
+multiple shooting are computed without refine; in \code{\link[=em]{em()}} a prediction
+with \code{refine} is an error.
 \item \code{gradtol}: under \code{refine}, the absolute tolerance on each step's share
 of the gradient. Default \code{NULL}, no check on the gradient.
 }}
@@ -93,77 +94,77 @@ the second-order sensitivities in \code{attr(, "deriv2")},
 backend, model built with \code{derivMode = "forward-forward"}).
 }
 \description{
-Turns an \code{\link[=odemodel]{odemodel()}} into a prediction function that
+Constructs a prediction function from an \code{\link[=odemodel]{odemodel()}}. The function
 integrates the states and, with \code{deriv = TRUE}, their sensitivities.
 }
 \section{Solver options}{
 
-On the \code{cppDE} and \code{Sundials} backends the lists take the entries below and
-pass them to \code{\link[cppDE:solveODE]{cppDE::solveODE()}}. An entry not given keeps the default; an
-unknown entry is an error, also when set later with \code{\link[=controls]{controls()}}.
+On the \code{cppDE} and \code{Sundials} backends the lists accept the entries below,
+which are passed to \code{\link[cppDE:solveODE]{cppDE::solveODE()}}. Omitted entries have the default
+value; an unknown entry is an error, also when set later with \code{\link[=controls]{controls()}}.
 \itemize{
 \item \code{atol}, \code{rtol}: absolute and relative error tolerance, default \code{1e-6}.
 \item \code{maxsteps}: largest number of steps of one solve, default \code{1e6}.
 \item \code{maxattempts}: consecutive rejected steps before the solve fails,
 default \code{50}.
-\item \code{hini}: first step size, default \code{0}, which estimates it.
+\item \code{hini}: initial step size; with the default \code{0} it is estimated.
 \item \code{roottol}: tolerance of root-triggered events and of
 \code{rootfunc = "equilibrate"}, default \code{1e-6}.
-\item \code{maxroot}: number of times a root event may fire, default \code{1}.
+\item \code{maxroot}: maximum number of times a root event is triggered, default \code{1}.
 \item \code{onFailure}: \code{"stop"} (default), \code{"warn"} or \code{"silent"} on a failed
 solve. With \code{"warn"} and \code{"silent"} the result ends at the time reached,
-so an objective sees fewer data points rather than a failure.
+so an objective function is evaluated on fewer data points instead of failing.
 \item \code{traceFile}: CSV file the per-step trace is written to, default \code{NULL};
-needs \code{odemodel(..., stepTrace = TRUE)}.
+requires \code{odemodel(..., stepTrace = TRUE)}.
 \item \code{maxOrder}: upper bound on the order of the multistep methods, 1 to 5
-for \code{"bdf"} and 1 to 12 for \code{"adams"}; default \code{NULL}, the method's own.
+for \code{"bdf"} and 1 to 12 for \code{"adams"}; default \code{NULL}, the maximum of the method.
 \item \code{stald}: stability limit detection for \code{"bdf"}, default \code{FALSE}; see
 \code{\link[cppDE:solveODE]{cppDE::solveODE()}}.
-\item \code{sensErrCon}: \code{optionsSens} only. \code{FALSE} takes the sensitivities out of
-the error test, which is cheaper and gives less accurate sensitivities;
+\item \code{sensErrCon}: \code{optionsSens} only. \code{FALSE} excludes the sensitivities from the
+error test, which reduces the cost and the accuracy of the sensitivities;
 default \code{TRUE}.
 }
 
 \code{options} applies to every solve. The solves with sensitivities, those of
-\code{deriv = TRUE} and of \code{sweep = "reverse"} with \code{deriv2 = TRUE}, take
+\code{deriv = TRUE} and of \code{sweep = "reverse"} with \code{deriv2 = TRUE}, use
 \code{optionsSens} merged over \code{options}. A fit with the default forward sweep
-therefore runs under \code{optionsSens}, and the value and backward pass of
-\code{sweep = "reverse"} under \code{options} alone. The integration method is fixed
+therefore uses \code{optionsSens}, whereas the value and backward pass of
+\code{sweep = "reverse"} use \code{options} only. The integration method is fixed
 when the model is built, \code{odemodel(..., method = )}.
 
 On the \code{deSolve} backend the entries of both lists are arguments of
 \code{\link[deSolve:ode]{deSolve::ode()}}, among them \code{method}, \code{atol}, \code{rtol}, \code{maxsteps} and
 \code{hini}, merged the same way. \code{method} defaults to \code{"lsoda"} for the solves
-without sensitivities and to \code{"lsodes"} for those with, unless \code{options} or
-\code{optionsSens} names it.
+without sensitivities and to \code{"lsodes"} for those with sensitivities, unless
+specified in \code{options} or \code{optionsSens}.
 }
 
 \section{Forcings}{
 
 On the \code{cppDE} and \code{Sundials} backends each forcing is the monotone cubic
 Hermite interpolant (PCHIP) of the forcing data points, see
-\code{\link[cppDE:forcingValues]{cppDE::forcingValues()}}. Outside the points it holds the value of the
-first and the last one; a single point gives a constant. The integrator
-does not stop at the points, so a jump is best given by an event or by
-two close points.
+\code{\link[cppDE:forcingValues]{cppDE::forcingValues()}}. Outside the range of the points it is
+constant at the value of the first or last point; a single point yields a
+constant. The integrator does not stop at the points. A jump is therefore
+best represented by an event or by two close points.
 
 On the \code{deSolve} backend the forcings are interpolated linearly and held
-constant outside their data, unless \code{fcontrol} says otherwise.
+constant outside their data, unless specified otherwise in \code{fcontrol}.
 
 The forcings are returned after the states, without derivatives, so
-observables of \code{\link[=Y]{Y()}} can contain them. Different forcings per condition
-come from one \code{Xs()} per condition, joined by \code{+}.
+observables of \code{\link[=Y]{Y()}} can contain them. Condition-specific forcings are
+defined by one \code{Xs()} per condition, combined by \code{+}.
 }
 
 \section{Controls}{
 
-\code{forcings}, \code{names} and the solver options are kept, as given, in the
-controls of the returned function and read at every solve, so \code{\link[=controls]{controls()}}
-can change them later; on the \code{deSolve} backend \code{events} and \code{fcontrol} as
-well. The controls are named after the arguments, \code{options}, \code{optionsSens}
+\code{forcings}, \code{names} and the solver options are stored, as given, in the
+controls of the returned function and read at every solve, so they can be
+changed with \code{\link[=controls]{controls()}}; on the \code{deSolve} backend this includes \code{events}
+and \code{fcontrol}. The controls are named after the arguments, \code{options}, \code{optionsSens}
 and \code{optionsReverse}. A replaced list is merged over the defaults as described
-in section Solver options, not over the list it replaces, so an entry it
-leaves out returns to the default.
+in section Solver options, not over the previous list, so an omitted entry is
+reset to the default.
 }
 
 \section{Calling a dMod function}{
@@ -181,8 +182,8 @@ returning a \link{prdlist};
 
 \code{pars} is a named numeric vector. If it has a \code{deriv} attribute, as the
 output of a parameter transformation does, the derivatives are taken with
-respect to the parameters behind it. A composition is called according to
-the resulting class:
+respect to the parameters of that attribute. A composition is called
+according to the resulting class:
 \code{g * x * p} is a prediction function, \code{(g * x * p)(times, pars)}.
 
 The other arguments are named:
@@ -200,9 +201,9 @@ Every function of the chain has to be built with
 \item \code{sweep}: objective functions only. \code{"forward"} (default) propagates the
 sensitivities through the chain; \code{"reverse"} computes the gradient in one
 backward pass, whose cost does not grow with the number of parameters.
-\code{"reverse"} needs every function of the chain built with
+\code{"reverse"} requires every function of the chain to be built with
 \code{derivMode = "reverse"}, and with \code{"forward-reverse"} for \code{deriv2 = TRUE}.
-\item \code{conditions}: character vector, the conditions to evaluate. Default all
+\item \code{conditions}: character vector, the conditions to evaluate. Default: all
 conditions of the function.
 \item \code{env}: environment for intermediate results. Default \code{NULL}, a new one.
 An objective function stores the prediction there as \code{prediction} and
@@ -212,8 +213,8 @@ Default \code{getOption("dMod2.cores", 1L)}.
 }
 
 Prediction, observation and parameter functions accept \code{hessian} and
-\code{sweep} and ignore them. With \code{deriv = TRUE} an objective function returns
-this Hessian:
+\code{sweep} without effect. With \code{deriv = TRUE}, the Hessian returned by an
+objective function is:
 
 \tabular{llll}{
 \code{sweep} \tab \code{hessian} \tab \code{deriv2 = FALSE} \tab \code{deriv2 = TRUE} \cr
@@ -226,18 +227,18 @@ this Hessian:
 
 \code{hessian = "sparse"} returns the Gauss-Newton Hessian of the forward sweep
 as a sparse \code{Matrix}, assembled from the blocks of the conditions; \code{\link[=trust]{trust()}}
-factorizes it where the argument \code{sparse} takes the sparse path, and \code{\link[=vcov.objlist]{vcov()}}
+factorizes it where the argument \code{sparse} selects the sparse path, and \code{\link[=vcov.objlist]{vcov()}}
 solves it for the columns of \code{which}.
 
 \code{hessian = "expected"} returns, in place of the Gauss-Newton Hessian of the
 forward sweep, the expected (Fisher) information of the likelihood:
 \code{2 / sigma^2} in the prediction and \code{4 / sigma^2} in sigma per data point,
 positive semidefinite also where an error model depends on the parameters.
-The Gauss-Newton Hessian keeps the exact curvature of the loss in the
-prediction and sigma, which is indefinite there and shows the optimizer a
-saddle.
+The Gauss-Newton Hessian contains the exact curvature of the loss in the
+prediction and sigma, which is indefinite in this case and exposes saddle
+points to the optimizer.
 
-With \code{deriv = FALSE} it returns the value alone.
+With \code{deriv = FALSE}, an objective function returns the value only.
 }
 
 \examples{

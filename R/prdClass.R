@@ -10,9 +10,9 @@ as.prdlist <- function(x, ...) {
 }
 
 #' @export
-#' @param x list of prediction frames. Default `NULL` gives an empty list.
+#' @param x list of prediction frames. Default `NULL` yields an empty list.
 #' @param names character, the list names, e.g. the condition names. Default
-#'   `NULL` keeps `names(x)`.
+#'   `NULL` retains `names(x)`.
 #' @rdname prdlist
 as.prdlist.list <- function(x = NULL, names = NULL, ...) {
 
@@ -126,7 +126,7 @@ plot.prdlist <- function(x, data = NULL, ..., scales = "free", facet = c("wrap",
         row.names = NULL)
 }
 
-#' @param errfn Optional [obsfn], the error model. The `sigma` it predicts is drawn as a band
+#' @param errfn Optional [obsfn], the error model. The predicted `sigma` is drawn as a band
 #'   around the prediction. Default `NULL`.
 #' @export
 #' @rdname plotCombined
@@ -264,7 +264,6 @@ print.prdfn <- function(x, ...) {
   
   conditions <- attr(x, "conditions")
   parameters <- attr(x, "parameters")
-  mappings <- attr(x, "mappings")
   
   cat("Prediction function:\n")
   str(args(x))
@@ -280,7 +279,6 @@ summary.prdfn <- function(object,...) {
   x <- object
   
   conditions <- attr(x, "conditions")
-  parameters <- attr(x, "parameters")
   mappings <- attr(x, "mappings")
   
   cat("Details:\n")
@@ -312,7 +310,6 @@ print.obsfn <- function(x, ...) {
   
   conditions <- attr(x, "conditions")
   parameters <- attr(x, "parameters")
-  mappings <- attr(x, "mappings")
   
   cat("Observation function:\n")
   str(args(x))
@@ -328,7 +325,6 @@ summary.obsfn <- function(object, ...) {
   x <- object
   
   conditions <- attr(x, "conditions")
-  parameters <- attr(x, "parameters")
   mappings <- attr(x, "mappings")
   
   cat("Details:\n")
@@ -385,7 +381,7 @@ summary.obsfn <- function(object, ...) {
 #' Evaluates a prediction function for every row of a parameter frame.
 #'
 #' @param object object of class `prdfn`.
-#' @param ... further arguments going to the prediction function, e.g.
+#' @param ... further arguments passed to the prediction function, e.g.
 #'   `conditions`.
 #' @param times numeric vector of time points.
 #' @param pars a [parframe], e.g. `as.parframe(mstrust(...))` or the result
@@ -445,7 +441,7 @@ predict.prdfn <- function(object, ..., times, pars, data = NULL) {
 #'
 #' @return Object of class `"prdfn"`, i.e. a function
 #' `x(..., fixed, deriv, deriv2, hessian, conditions, env, cores, sweep)` returning a [prdlist].
-#' The arguments `times` and `pars` should be passed via `...`, in this order.
+#' The arguments `times` and `pars` are passed via `...`, in this order.
 #' @inheritSection dModfn Calling a dMod function
 #'
 #' @example inst/examples/prediction.R
@@ -477,7 +473,7 @@ prdfn <- function(P2X, parameters = NULL, condition = NULL) {
 #' functions and parameter transformations by `*`, see [*.fn].
 #' @return Object of class `obsfn`, i.e. a function `x(..., fixed, deriv, deriv2, hessian, conditions, env, cores, sweep)`
 #' which returns a [prdlist]. The arguments `out` (prediction) and `pars` (parameter values)
-#' should be passed via the `...` argument.
+#' are passed via the `...` argument.
 #' @inheritSection dModfn Calling a dMod function
 #' @example inst/examples/prediction.R
 #' @export
@@ -506,9 +502,9 @@ obsfn <- function(X2Y, parameters = NULL, condition = NULL) {
 #'
 #' Prediction lists ([prdlist]) returned by [Xs()], [Xd()] or [Xf()] consist
 #' of prediction frames. A custom prediction function (see `P2X` in [prdfn()])
-#' returns one.
+#' returns a prediction frame.
 #'
-#' @param prediction numeric matrix of model predictions. Default `NULL` gives
+#' @param prediction numeric matrix of model predictions. Default `NULL` yields
 #'   an empty matrix.
 #' @param deriv 3D numeric array `[time, variable, parameter]` of first-order
 #'   sensitivities. Default `NULL`.
@@ -541,7 +537,7 @@ prdframe <- function(prediction = NULL,
 
 #' Prediction List
 #'
-#' @description A prediction list holds model predictions, one [prdframe] per
+#' @description A prediction list contains model predictions, one [prdframe] per
 #' condition or parameter set. Prediction functions return prediction lists.
 #' @param ... for `prdlist()`, objects of class [prdframe]; unnamed entries
 #'   are named `"1"`, `"2"`, ... For `as.prdlist()`, not used.

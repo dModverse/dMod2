@@ -2,13 +2,13 @@
 #'
 #' An eventlist is a data frame with one event per row and the columns `var`,
 #' `time`, `value`, `root` and `method`. Event time and value can be
-#' parameters, which can be estimated. Each event gives either a `time` or a
-#' `root` and has `NA` in the other column, so an event triggered by a root
-#' needs `time = NA` in `addEvent()`. `addEvent()` appends an event and is
-#' pipe-friendly.
+#' parameters, which can be estimated. Each event is defined by either a `time`
+#' or a `root` and has `NA` in the other column, so an event triggered by a root
+#' requires `time = NA` in `addEvent()`. `addEvent()` appends an event and can
+#' be used in a pipe.
 #'
 #' @param var character, the state to which the event is applied.
-#' @param time character or numeric, the time at which the event happens, or
+#' @param time character or numeric, the time at which the event occurs, or
 #'   `NA` for an event triggered by `root`. Default `NULL` in `eventlist()` and
 #'   `0` in `addEvent()`.
 #' @param value character or numeric, the value of the event. Default `NULL`

@@ -15,7 +15,7 @@ plotFluxes(pouter, x, times, fluxEquations, legendTitle = "Fluxes:", ...)
 
 \item{fluxEquations}{Character vector or list of flux expressions in the
 states and inner parameters, e.g. the \code{rates} of an \link{eqnlist}. Names are
-shown in the legend; without names the expressions are.}
+shown in the legend; unnamed expressions are labeled by the expressions themselves.}
 
 \item{legendTitle}{Character, the legend title. Defaults to \code{"Fluxes:"}.}
 
@@ -37,5 +37,5 @@ plotFluxes(pars, x, seq(0, 5, 0.1),
            c(production = "0.2", degradation = "0.5*A"))
 }
 \seealso{
-\code{\link[=subset.eqnlist]{subset.eqnlist()}} to select reactions.
+\code{\link[=subset.eqnlist]{subset.eqnlist()}} for the selection of reactions.
 }

@@ -25,20 +25,20 @@ namespace dmod {
 
 namespace {
 
-// Convenience wrappers around R math: identical numerics to R's stats::*.
+// Wrappers of the R math functions, numerically identical to stats::* of R.
 inline double phi_log(double x) { return R::dnorm(x, 0.0, 1.0, /*log=*/1); }
 inline double Phi(double x)     { return R::pnorm(x, 0.0, 1.0, /*lower=*/1, /*log=*/0); }
 inline double Phi_log(double x) { return R::pnorm(x, 0.0, 1.0, /*lower=*/1, /*log=*/1); }
 
-// G(w1, w2) = phi(w1) / Phi(w2). Computed in log space then exp'd for
-// numerical stability when Phi(w2) underflows.
+// G(w1, w2) = phi(w1) / Phi(w2), computed in log space and exponentiated for numerical
+// stability when Phi(w2) underflows.
 inline double G_by_Phi(double w1, double w2) {
   return std::exp(phi_log(w1) - Phi_log(w2));
 }
 
-// hess_acc (col-major) += sum over rows of W[i] times the row's symmetric
-// [n_par, n_par] block, so row- and col-major indices agree. dgemv once the
-// size pays the BLAS dispatch cost, a plain loop below that.
+// hess_acc (col-major) += sum over rows of W[i] times the symmetric [n_par, n_par] block
+// of the row, so row- and col-major indices agree. dgemv if the size justifies the BLAS
+// dispatch cost, a plain loop otherwise.
 void contract_d2_block(int n_obs, int n_par,
                        const double* d2_block, const double* W,
                        double* hess_acc, std::vector<double>& scratch) {
@@ -241,9 +241,8 @@ void accumulate_aloq_residual(
       }
     }
 
-    // Gradient: A * dwr + B * dw0 + C * dlogs, which is the one shape every
-    // branch of this kernel has. Written this way so the reverse seeds below
-    // are the same arithmetic rather than a second derivation of it.
+    // Gradient: A * dwr + B * dw0 + C * dlogs, the form common to all branches of this
+    // kernel, so that the reverse seeds below follow from the same coefficients.
     const double A = 2.0 * wr;
     const double B = m4beal_aloq ? 2.0 * G_w0 : 0.0;
     const double C = 2.0;
@@ -253,9 +252,8 @@ void accumulate_aloq_residual(
     if (m4beal_aloq) {
       for (int k = 0; k < n_par; ++k) grad_acc[k] += B * dw0[k];
     }
-    // dwr = inv_s * dpred - wr * inv_s * dsigma, dw0 likewise with w0, and
-    // dlogs = inv_s * dsigma, so stopping the chain rule one step earlier is
-    // this.
+    // With dwr = inv_s * dpred - wr * inv_s * dsigma, dw0 likewise with w0, and dlogs =
+    // inv_s * dsigma, the coefficients of dpred and dsigma in the gradient are the seeds.
     if (seed_pred)  seed_pred[i]  += inv_s * (A + B);
     if (seed_sigma) seed_sigma[i] += inv_s * (C - A * wr - B * w0);
 
@@ -467,8 +465,8 @@ void accumulate_bloq_residual(
         grad_acc[k] += A_row * dwr[k] + B_row * dw0[k];
       }
       if (opts.use_deriv2_exact) {
-        // Both dwr and dw0 contribute inv_s * dpred to their d2pred-via-d2wr term;
-        // sum the coefficients accordingly: c1 + (c3 - c2).
+        // Both dwr and dw0 contribute inv_s * dpred to their d2pred-via-d2wr term; the
+        // coefficients add up to c1 + (c3 - c2).
         w_deriv2 = 2.0 * inv_s * (c1 + c3 - c2);
         // d2sigma weight: 2*(c1*d2wr + (c3-c2)*d2w0) propagates -wr/sigma and
         // -w0/sigma respectively onto d2sigma. Net coefficient on d2sigma:
@@ -479,9 +477,9 @@ void accumulate_bloq_residual(
       }
     }
 
-    // The same reduction as the ALOQ branch: dwr and dw0 are linear in dpred
-    // and dsigma, so stopping one step earlier gives the seeds. A censored row
-    // has no dlogs term, hence no C here.
+    // The same reduction as in the ALOQ branch: dwr and dw0 are linear in dpred and
+    // dsigma, and the coefficients of dpred and dsigma are the seeds. A censored row has
+    // no dlogs term, hence no C.
     if (seed_pred)  seed_pred[i]  += inv_s * (A_row + B_row);
     if (seed_sigma) seed_sigma[i] += inv_s * (-A_row * wr - B_row * w0);
 

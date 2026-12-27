@@ -49,9 +49,9 @@ parameter set. Default \code{NULL}.}
 A \code{ggplot} object.
 }
 \description{
-Predicts the model at parameter sets taken along one profile, starting at
-the optimum, and colors the trajectories by the value of the profiled
-parameter.
+Evaluates the prediction function at parameter sets along one profile,
+starting at the optimum. The trajectories are colored by the value of the
+profiled parameter.
 }
 \examples{
 times <- 0:5

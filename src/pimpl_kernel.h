@@ -1,6 +1,6 @@
-// The steady states of Pimpl() in C++: the roots of the Pimpl system by cppDE's pseudo-transient
-// continuation, from the start the parameters give, with their derivatives by the implicit
-// function theorem. A root depends on the parameters, the start and the controls only.
+// The steady states of Pimpl() in C++: the roots of the Pimpl system by the pseudo-transient continuation
+// of cppDE, started from the last root of the same condition and start values and from the start given by
+// the parameters, with the derivatives by the implicit function theorem.
 
 #ifndef DMOD2_PIMPL_KERNEL_H
 #define DMOD2_PIMPL_KERNEL_H
@@ -24,22 +24,23 @@ struct Request {
   State* st = nullptr;
   std::vector<double> pv, guess;
   int order = 0;
+  std::string key;  // the condition; the last root for the same condition and guess is the first start
 };
 
-// The root x [ndep], D [ndep, npar] and D2 [ndep, npar, npar], where the order asked for them
-// and the implicit function theorem gives them.
+// The root x [ndep], D [ndep, npar] and D2 [ndep, npar, npar], if requested by the order and available
+// from the implicit function theorem.
 struct Root {
   std::vector<double> x, D, D2;
   bool hasD = false, hasD2 = false;
 };
 
-// The roots of `req`, repeated values from memory, the others in `threads` threads, the same for
-// every thread count. False with `error` where one is not found; `warnings` collects what R
-// reports.
+// Computes the roots of `req` in `threads` threads, repeated values from memory; the result is independent
+// of the number of threads. Returns false with `error` if a root is not found; `warnings` collects the
+// warnings to be reported by R.
 bool roots(const std::vector<Request>& req, std::vector<Root>& out, int threads, std::string& error,
            std::vector<std::string>& warnings);
 
-// The state behind an external pointer of pimpl_state(), nullptr where it is gone.
+// The state behind an external pointer of pimpl_state(), nullptr if it no longer exists.
 State* stateOf(SEXP xp);
 
 }  // namespace pimpl

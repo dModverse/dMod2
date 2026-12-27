@@ -1,3 +1,121 @@
+# dMod2 0.18.3
+
+* `symmetryDetection()`, `symmetryReduction()` and `discreteSymmetries()` need symident >= 0.19.0,
+  which reads decimal numbers in model expressions as exact fractions. Numbers in `conditions` and
+  the stoichiometry go to symident as R writes them, so `0.1` is `1/10`.
+* Renamed fields of the results, as in symident 0.19.0: a direction has `kind` and, for integer weights,
+  `weights`, but no `type`; `info$bound` is `info$closedFormBound`, `info$elapsed` is `info$seconds`,
+  `probability` in `info$rankStatus` and `info$projection` is `errorBound`, and `symEngine` and
+  `gaugePreference` in `info$settings` are `engine` and `gauge`. `info$discrete$certificate$complete` is
+  `level`, with `"excess"` in place of `"no"`. `symmetryReduction()` returns the `choices` of the pinned
+  coordinates per block in place of `family`.
+* `reconstControl()` has `homotopyWork` and `inputJetOrder`.
+* `print()` of a `symmetryDetection()` or `symmetryReduction()` result lists discrete symmetries only after a
+  global analysis.
+* `steadyStates()` takes a `file` or a model path with `~`.
+* `Pimpl()` starts each root from the last root of the same condition and the same start values
+  (`controlsPTC$warmStart`, default `TRUE`), before the starts it tried so far. Every start
+  converges to `reltol` and `abstol`, so a root depends on the calls before it within these
+  tolerances where the parameters have one root; in a multistable system it stays on the branch it
+  was on. `warmStart = FALSE` restores roots independent of the calls before them.
+* The inner mode search of `em()` stops at the tolerance: `innerControl$iterlim` is 1000 by default
+  (before 30, and 100 over several groupings), so a slow group no longer stops early with modes, and
+  a FOCEI value, that depend on where the search started. FOCEI over several groupings warns where a
+  group still reaches the limit.
+* `getEquations()` of a product `p1 * p2` of two `parfn` returns the equations of `p1` with those
+  of `p2` inserted, per condition, and `NULL` where an operand is an implicit steady state.
+  `exportPEtab()` therefore writes such a product, for example a closed-form steady state times the
+  trafo per condition, and refuses one it cannot write as explicit equations.
+* `em(method = "saem")` with normal random effects reports convergence by the Monte Carlo gap of
+  the averaging alone, also where the burn-in ends at `nBurnin`.
+* `em(method = "saem")` with normal random effects ends with draws at fixed parameters: their mean score is the
+  gradient of the marginal likelihood, and a Newton step with the quadrature Hessian follows where it is
+  significant. The Monte Carlo gap takes the variance of the mean score from the autocorrelation of the draws
+  (Geyer's initial monotone sequence); a fit converges once the gap is below `mcTol`, the draws span 50
+  autocorrelation times, the last step lowers -2 log L by at most `4 * mcTol` and the Hessian is positive definite.
+* The burn-in of SAEM keeps an exponentially weighted average of the quadratic models of past iterations.
+* The independence proposals of SAEM are multivariate Cauchy at the conditional modes, so a chain leaves a state of
+  small mass far from the mode.
+* SAEM and Laplace-EM report -2 log L at the estimate on adaptive grids, as the quadrature method
+  does.
+* The quadrature grids of `em()` move from the conditional mode to the posterior mean and covariance
+  they compute until both agree with the grid (`control$quadrature$maxRecenter`, default 5), also
+  per subset of spike-and-slab random effects, so a posterior with a skewed or curved ridge is
+  integrated where it has mass. A move that leaves a nonpositive sum or raises the level error
+  above the tolerance is taken back, and the difference between the two grids enters the level
+  error. The certificate samples at the grid center and
+  covariance; the M-step of Omega and tau over spike-and-slab subsets takes the moments of the
+  quadrature.
+* The quadrature method of `em()` stops with `"resolution"` only where the decrease a step predicts
+  on the frozen nodes lies within the level error and within the jump from the frozen to the
+  rebuilt nodes; a rise after a larger predicted decrease halves the step.
+* The results of the quadrature method, SAEM and Laplace-EM evaluate the second derivatives at the
+  estimate once, on grids of a tenth of `control$quadrature$tol`: the smallest eigenvalues of the Hessian,
+  which set the largest standard errors, need finer grids than -2 log L.
+* `em()` and `msem()` fit nested groupings, such as `(1 | ID) + (1 | ID:OCC)`, by quadrature, SAEM and
+  Laplace-EM as well as by FOCEI; crossed groupings are fitted by FOCEI.
+* The nodes of quadrature, SAEM and Laplace-EM integrate sensitivities along the parameters alone that reach
+  the states. The Hessian of the data at a node is forward over reverse from four such parameters on,
+  also for models without `"forward-forward"`; `control$derivMode` sets the mode.
+* `em()` takes `cores` from the option `dMod2.cores` by default.
+* `trust()`, and with it `mstrust()`, `profile()` and `em()`, protects the Hessian of the result from a garbage
+  collection during the return, which could overwrite it or end the session.
+* `control$quadrature$hessian = FALSE` leaves the Hessian at the estimate out of fits by quadrature,
+  SAEM and Laplace-EM. `msem()` fits every start of these methods without it and computes it for
+  the best fit.
+* The table `multistart` of `msem()` holds the estimates of every start, the seconds per fit and,
+  for SAEM, the Monte Carlo gap. Printing an `msem()` fit counts the starts within 0.1 of the best,
+  the failed and the unconverged ones.
+* The error estimate of an adaptive quadrature grid sums the absolute values of the terms of the
+  forward neighbors, so terms of opposite sign no longer cancel. Groups whose error exceeds
+  `tol / G` within `maxNodes` show as capped.
+* FOCEI over one grouping reports `stopReason` (`"fvalue"`, `"preddiff"`, `"stagnation"` or
+  `"iterlim"`), also in the table of `msem()`.
+* The inner `trust()` steps of `em()` no longer warn that a fit is not converged; the fit reports
+  convergence in `converged` and `stopReason`.
+* `inst/extdata/kok/outframe_KokMSB2020.rds` is removed; the fits of the example project are in
+  `examples/kokMSB2020/Results/`.
+* Each project in `examples/` has the folders `Models/`, `Scripts/`, `Results/`, `Plots/` and, where
+  needed, `Data/`; `main.R` runs the project.
+* `plotValues()` draws the panels of a list square, in several rows from four collections on.
+* `plotRandomEffects()` draws square panels.
+* `trust()` and `trustL1()` report a run that ends on stagnation as converged only if the gradient is also
+  small along directions of negative curvature.
+* `trust()` reads a sparse Hessian without row and column names by position, as a dense one.
+* FOCEI over one grouping reports a run that ends on stagnation as converged only where the full Newton
+  step predicts a decrease of -2 log L of at most the square root of `mtol`.
+* `residuals(type = "CWRES")` of an `em()` fit is `NA` for a reading at or below the limit of quantification and
+  leaves such readings out of the linearization of the group; `plotResiduals()` omits them.
+* The docs of `symmetryReduction()` and the symmetry articles call the result of the reduction a reparametrization.
+* `walltime` of `steadyStates()` interrupts the solver at any step on platforms with `SIGALRM`;
+  expressions not yet simplified then stay as they are.
+* The spectrum of a `Pimpl()` steady state, used by `constraintStability()`, groups a defective
+  eigenvalue of any multiplicity into one cluster whose members take the real part and gradient of
+  the cluster mean.
+* A negative term of a rate that vanishes when a product of the reaction is 0, such as `kr*C` in
+  `kf*A*B - kr*C` for `A + B -> C`, is the backward reaction. `importSbml()` and `importPEtab()`
+  write it as a separate reaction with the reversed stoichiometry, and the steady-state analysis
+  of `Pimpl()` lets such a reaction run in both directions. Other negative terms, such as a switch
+  `k*(1 - b)`, stay in the rate.
+* The steady-state analysis of `Pimpl()` decides whether a rate vanishes identically at generic
+  values of the symbols, so a rate with a switch such as `k*(1 - b)` keeps the reaction, and the
+  product of the reaction is not taken as zero at rest.
+* `importSbml()` keeps a species with `boundaryCondition` or `constant` set unchanged by
+  reactions; rate rules and events still change it.
+* `importPEtab()` accepts a preequilibration whose condition rows set a model parameter to a
+  parameter of the parameter table or to a formula in such parameters.
+* `importPEtab()` keeps a parameter of the parameter table that is named like a noise or observable
+  placeholder as a parameter.
+* `Pimpl()` solves steady states of models whose rates are not finite with every state at 0, such
+  as a rate divided by a state.
+* The steady-state analysis of `Pimpl()` keeps the last species of a conserved moiety out of the
+  states zero at rest, names a conserved total apart from the states, and `importPEtab()` computes the
+  totals of a preequilibration from the start values of all states, those zero at rest included.
+* `exportPEtab()` writes compartment volumes that the parameter transformation sets per condition to
+  the condition table, and takes priors in the new argument `priors`, written to the parameter table.
+  `importSbml()` keeps a compartment of size 1 that `keep` names as volume symbol, so a condition table
+  that sizes such a compartment reaches the model.
+
 # dMod2 0.18.2
 
 * `symmetryDetection()` and `symmetryReduction()` need symident >= 0.18.3. `discreteSymmetries()` and

@@ -133,8 +133,8 @@ pimpl_stats <- function(xp, reset = FALSE) {
     .Call(`_dMod2_pimpl_stats`, xp, reset)
 }
 
-pimpl_root <- function(xp, pv, guess, order) {
-    .Call(`_dMod2_pimpl_root`, xp, pv, guess, order)
+pimpl_root <- function(xp, pv, guess, order, key) {
+    .Call(`_dMod2_pimpl_root`, xp, pv, guess, order, key)
 }
 
 pimpl_spectrum <- function(xp, pv, x, onset, rel) {
@@ -147,6 +147,10 @@ pimpl_live <- function(xp) {
 
 sparseGridGK <- function(K, level) {
     .Call(`_dMod2_sparseGridGK`, K, level)
+}
+
+unique_rows <- function(x, cols) {
+    .Call(`_dMod2_unique_rows`, x, cols)
 }
 
 graph_reach <- function(from, to, sources, sinks) {

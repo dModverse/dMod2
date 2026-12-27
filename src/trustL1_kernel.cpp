@@ -1,25 +1,26 @@
 // trust-region optimizer with L1 penalty
 //
-// Minimizes  objfun(theta) + sum_i lambda_i * |theta_i - mu_i|
-// (or one-sided  lambda_i * max(0, mu_i - theta_i)) over a subset of
-// parameters named in mu, on top of the Moré-Sorensen subproblem in
+// Minimizes  objfun(theta) + sum_i lambda_i * |theta_i - mu_i| (or one-sided  lambda_i *
+// max(0, mu_i - theta_i)) over a subset of parameters named in mu, based on the
+// Moré-Sorensen subproblem in trust_subproblem.h. The inner loop contains two L1-specific
+// modifications:
 // trust_subproblem.h. Two L1-specific interventions sit in the inner loop:
 //
-//  1. L1 active set: a penalized coordinate sitting exactly on the kink
-//     theta_i = mu_i is dropped from the reduced subproblem whenever
+//  1. L1 active set: a penalized coordinate exactly on the kink
+//     theta_i = mu_i is excluded from the reduced subproblem if
 //     |grad_obj_i| <= lambda_i (two-sided) resp. 0 <= grad_obj_i <= lambda_i
-//     (one-sided). There the L1 force holds the coordinate on the kink.
+//     (one-sided). In this case the L1 term fixes the coordinate at the kink.
 //
-//  2. Kink clamping: after the trust step is added to theta, any penalized
-//     coordinate that crossed the kink is snapped back to mu_i, so the next
-//     iteration can re-examine the active set. The assignment is verbatim:
-//     downstream sparsity tests read an exact equality.
+//  2. Kink clamping: after the trust-region step is added to theta, any penalized
+//     coordinate that crossed the kink is reset to mu_i, so that the next
+//     iteration can re-evaluate the active set. The value is assigned exactly,
+//     as subsequent sparsity tests check for exact equality.
 //
-// Box bounds are handled by `boundary`, exactly as in trust_kernel.cpp:
-// "reflective" applies the Coleman-Li scaling to the coordinates that survive
-// the L1 active set, "clip" is componentwise clipping. The kink active
-// set is orthogonal to that choice and is used by both: L1 sparsity needs
-// coordinates to land exactly on mu, which an interior method cannot deliver.
+// Box bounds are treated according to `boundary`, as in trust_kernel.cpp: "reflective"
+// applies the Coleman-Li scaling to the coordinates outside the L1 active set, "clip" is
+// componentwise clipping. The kink active set is independent of that choice and used by
+// both: L1 sparsity requires coordinates exactly at mu, which an interior method cannot
+// attain.
 
 #include <Rcpp.h>
 #include "trust_subproblem.h"
@@ -50,8 +51,8 @@ using dmod::trust_driver::subproblem_label;
 namespace {
 
 // L1 metadata from the named (mu, lambda) pair. `side` overrides `one_sided` per
-// coordinate: 0 two-sided, -1 one-sided lambda * max(0, mu - theta), +1 gate
-// lambda * max(0, theta - mu) that keeps theta >= mu and leaves the kink upward.
+// coordinate: 0 two-sided, -1 one-sided lambda * max(0, mu - theta), +1 gate lambda *
+// max(0, theta - mu), which enforces theta >= mu and leaves the kink upward.
 struct L1Spec {
   std::vector<unsigned char> has;
   std::vector<double>        mu;
@@ -106,8 +107,8 @@ struct L1Spec {
     }
     return s;
   }
-  // Subgradient of the penalty. At the kink the coordinate is pinned by the
-  // active set and dropped, so the zero returned there is never used.
+  // Subgradient of the penalty. At the kink the coordinate is fixed by the active set and
+  // excluded, so the zero returned there is never used.
   double grad(int i, double th_i) const {
     if (!has[i]) return 0.0;
     const double d = th_i - mu[i];
@@ -128,7 +129,7 @@ struct L1Spec {
       default: return std::fabs(grad_obj_i) <= lambda[i];
     }
   }
-  // Snap any coordinate that crossed the kink back onto mu, verbatim.
+  // Resets any coordinate that crossed the kink exactly to mu.
   void clamp(const std::vector<double>& th, std::vector<double>& th_try) const {
     for (std::size_t i = 0; i < th.size(); ++i) {
       if (!has[i]) continue;
@@ -138,9 +139,9 @@ struct L1Spec {
   }
 };
 
-// One reduced coordinate of the subproblem: a free coordinate, or a class of
-// fused block members moving together. `pen` is the penalty subgradient of the
-// class, summed over the class members, on the branch the class is about to take.
+// One reduced coordinate of the subproblem: a free coordinate, or a class of fused block
+// members with a common value. `pen` is the penalty subgradient of the class, summed over
+// the class members, on the branch in the direction of the step.
 struct RCoord {
   std::vector<int> mem;
   double ps = 1.0;
@@ -148,8 +149,8 @@ struct RCoord {
   bool single = true;   // a coordinate outside every block
 };
 
-// Fusion blocks: lambda * sum_{p<q} w_pq |theta_p - theta_q| plus lambda * w_pa
-// |theta_p - a| toward an optional anchor. Equal members move as one class; a
+// Fusion blocks: lambda * sum_{p<q} w_pq |theta_p - theta_q| plus lambda * w_pa |theta_p
+// - a| toward an optional anchor. Equal members form one class with a common step; a
 // class at the anchor stays pinned until a subset of it is released.
 struct FuseBlock {
   std::vector<int>    idx;
@@ -232,9 +233,9 @@ struct FuseSpec {
     return 0.0;
   }
 
-  // Classes of every block as reduced coordinates. A class splits, or a pinned
-  // one releases a subset, when the subset's net force exceeds the penalty
-  // across the cut; with equal weights the worst cut is a prefix by force.
+  // Classes of every block as reduced coordinates. A class is split, or a subset of a
+  // pinned class released, if the net force on the subset exceeds the penalty across the
+  // cut; with equal weights the worst cut is a prefix by force.
   void classes(const std::vector<double>& th, const std::vector<double>& g,
                const std::vector<double>& ps, std::vector<RCoord>& rc) const {
     for (const FuseBlock& B : blocks) {
@@ -314,15 +315,15 @@ struct FuseSpec {
     std::vector<int> S, R;
     if (best_dir < 0) { S.assign(o.begin(), o.begin() + best_j); R.assign(o.begin() + best_j, o.end()); }
     else              { S.assign(o.end() - best_j, o.end());     R.assign(o.begin(), o.end() - best_j); }
-    // The released subset takes the branch it leaves on; the cut terms hold it
-    // back with their full capacity.
+    // The released subset is assigned to the branch of the release direction; the cut
+    // terms act against the release with their full capacity.
     make(S, pen_of(S) + (best_dir < 0 ? -best_cap : best_cap));
     if (!pinned && !R.empty()) make(R, pen_of(R) + (best_dir < 0 ? best_cap : -best_cap));
   }
 
-  // Shorten the step to the first point where two classes of a block, or a
-  // class and the class anchor, meet, and fuse them there. Values are set verbatim
-  // so the next iteration reads the fusion as exact equality.
+  // Shortens the step to the first point where two classes of a block, or a class and the
+  // class anchor, coincide, and fuses them there. Values are assigned exactly, so that
+  // the next iteration detects the fusion by exact equality.
   void truncate(const std::vector<double>& th, std::vector<double>& tt) const {
     double tmin = 1.0;
     int bb = -1, pp = -1, qq = -1;
@@ -355,8 +356,8 @@ struct FuseSpec {
     }
   }
 
-  // Members of a class share one value; anything that nudged them apart
-  // (push_interior) is undone toward the first member.
+  // Members of a class have one common value; deviations introduced by push_interior are
+  // reset to the value of the first member.
   void equalize(const std::vector<RCoord>& rc, std::vector<double>& tt) const {
     for (const RCoord& c : rc) {
       if (c.single) continue;
@@ -367,8 +368,8 @@ struct FuseSpec {
 
 // ---- Coleman-Li trust-region-reflective on the L1-active coordinates ----
 
-// An iteration is `propose` (reduced subproblem, step, kink clamp) then `accept`
-// (objective at the trial point); the one R callback sits between them.
+// An iteration consists of `propose` (reduced subproblem, step, kink clamp) and `accept`
+// (objective at the trial point), with a single R callback between them.
 
 // Settings of a solve.
 struct RefTune {
@@ -388,8 +389,9 @@ struct RefState {
   bool accept = true, converged = false, bail = false, done = false;
   int iter = 0, n_iter = 0, n_fail = 0, n_stall = 0;
   std::string stop_reason = "iterlim";
-  // The convergence stop held back by ref_newton_small() since the last accepted step that changed
-  // the value by ftol or more; a run that then ends on the radius ends on that stop.
+  // The convergence stop rejected by ref_newton_small() since the last accepted step that
+  // changed the value by ftol or more; if the run then ends on the radius, this stop is
+  // reported.
   const char* vetoed = nullptr;
 
   std::vector<RCoord> rc;
@@ -433,7 +435,7 @@ double pen_value(const RefState& s, const std::vector<double>& th) {
   return s.fuse ? v + s.fuse->value(th) : v;
 }
 
-// Seed the iteration from the objective at parinit.
+// Initializes the iteration from the objective at parinit.
 void ref_seed(RefState& s, double val_obj, const double* grad, const double* H,
               double rinit) {
   const int K = s.K;
@@ -451,9 +453,9 @@ void ref_build(RefState& s, const RefTune& t) {
   const double sgn = t.minimize ? 1.0 : -1.0;
   s.f_used = t.minimize ? s.val : -s.val;
 
-  // Reduced space: drop the coordinates pinned at their L1 kink and the
-  // pinned fusion classes; a free class is one coordinate. Box bounds are
-  // handled by the scaling, not by dropping.
+  // Reduced space: excludes the coordinates pinned at their L1 kink and the pinned fusion
+  // classes; a free class is one coordinate. Box bounds are treated by the scaling, not
+  // by exclusion.
   s.rc.clear();
   for (int i = 0; i < K; ++i) {
     if (s.fuse && s.fuse->block_of[i] >= 0) continue;
@@ -498,12 +500,12 @@ void ref_build(RefState& s, const RefTune& t) {
                  s.absv.data(), s.jv.data());
   for (int ii = 0; ii < Kred; ++ii) s.sqrtv[ii] = std::sqrt(s.absv[ii]);
 
-  // Pinned coordinates are stationary by the active-set test, so the
-  // optimality measure only has to cover the reduced space.
+  // Pinned coordinates are stationary by the active-set test, so the optimality measure
+  // is restricted to the reduced space.
   s.opt_measure = 0.0;
   for (int ii = 0; ii < Kred; ++ii)
     s.opt_measure = std::max(s.opt_measure, std::fabs(s.absv[ii] * s.gr[ii]));
-  // Set before the convergence break, which is exactly when it matters.
+  // Set before the convergence break, so that the flags are valid at convergence.
   const double btol = std::max(t.gtol, 1e-10);
   std::fill(s.at_bound.begin(), s.at_bound.end(), 0);
   for (int ii = 0; ii < Kred; ++ii) {
@@ -529,16 +531,17 @@ void ref_build(RefState& s, const RefTune& t) {
     eigen_sym_local(s.Bhat.data(), Kred, s.eigvals.data(), s.eigvecs.data());
 }
 
-// A convergence stop also needs the full Newton step on the positive part of the reduced model
-// to predict at most mtol; mtol = 0 drops the condition.
-bool ref_newton_small(const RefState& s, const RefTune& t) {
+// A convergence stop also requires that the full Newton step on the positive part of the
+// reduced model predicts at most mtol; mtol = 0 disables the condition.
+bool ref_newton_small(const RefState& s, const RefTune& t, bool negative = false) {
   if (t.mtol <= 0.0) return true;
   const int Kred = static_cast<int>(s.rc.size());
-  return newton_decrease_eigen(Kred, s.ghat.data(), s.eigvals.data(), s.eigvecs.data()) <= t.mtol;
+  return newton_decrease_eigen(Kred, s.ghat.data(), s.eigvals.data(), s.eigvecs.data(),
+                               negative) <= t.mtol;
 }
 
-// Build the reduced subproblem and take a step. Returns false when the state
-// stopped before proposing anything (gradient convergence).
+// Builds the reduced subproblem and computes a step. Returns false if the state stopped
+// before a step was proposed (gradient convergence).
 bool ref_propose(RefState& s, const RefTune& t) {
   const int K = s.K;
   if (s.accept) {
@@ -582,8 +585,8 @@ bool ref_propose(RefState& s, const RefTune& t) {
     const double th = (s.zr[ii] + s.s_step[ii]) / c.ps;
     for (int i : c.mem) s.z_try[i] = s.ps[i] * th;
   }
-  // See trust_kernel.cpp. mu is validated strictly inside the box, so this
-  // never disturbs a pinned kink.
+  // See trust_kernel.cpp. mu is validated to be strictly inside the box, so a pinned kink
+  // is never affected.
   push_interior(K, s.z_try, s.lbz, s.ubz);
   for (int i = 0; i < K; ++i) s.theta_try[i] = s.z_try[i] / s.ps[i];
   s.l1.clamp(s.theta, s.theta_try);
@@ -593,8 +596,8 @@ bool ref_propose(RefState& s, const RefTune& t) {
   }
   for (int i = 0; i < K; ++i) s.z_try[i] = s.ps[i] * s.theta_try[i];
 
-  // Rescore the model at the step actually taken: the kink clamp shortens
-  // individual coordinates after the stepback has chosen a candidate.
+  // Evaluates the model again at the actual step: the kink clamp shortens individual
+  // coordinates after the stepback has selected a candidate.
   s.shat_real.assign(Kred, 0.0);
   bool rescore = true;
   for (int ii = 0; ii < Kred; ++ii) {
@@ -613,7 +616,7 @@ bool ref_propose(RefState& s, const RefTune& t) {
   return true;
 }
 
-// Fold in the objective at theta_try. Returns false when the loop must stop.
+// Processes the objective at theta_try. Returns false if the loop must stop.
 bool ref_accept(RefState& s, const RefTune& t, bool eval_ok, double val_obj_try,
                 const double* grad_try, const double* H_try_colmajor) {
   const int K = s.K;
@@ -641,7 +644,7 @@ bool ref_accept(RefState& s, const RefTune& t, bool eval_ok, double val_obj_try,
     }
   }
 
-  // Count rejected steps that also left the objective flat.
+  // Counts consecutive rejected steps with a flat objective.
   if (s.accept || !eval_ok || dval >= t.ftol) s.n_stall = 0;
   else                                        s.n_stall++;
   if (s.accept && eval_ok && dval >= t.ftol) s.vetoed = nullptr;
@@ -668,7 +671,8 @@ bool ref_accept(RefState& s, const RefTune& t, bool eval_ok, double val_obj_try,
 
   if (s.bail) { s.done = true; return false; }
   if (s.accept && eval_ok) {
-    // "fvalue" and "preddiff" read the step taken and also need ref_newton_small() at the new iterate
+    // "fvalue" and "preddiff" are based on the last step and also require
+    // ref_newton_small() at the new iterate
     const char* soft = (dval < t.ftol) ? "fvalue" : (std::fabs(s.m_value) < t.mtol) ? "preddiff" : nullptr;
     if (soft) ref_build(s, t);
     if (soft && ref_newton_small(s, t)) { s.converged = true; s.stop_reason = soft; s.done = true; return false; }
@@ -681,21 +685,22 @@ bool ref_accept(RefState& s, const RefTune& t, bool eval_ok, double val_obj_try,
     else s.stop_reason = "radius";
     s.done = true; return false;
   }
-  // stagnation is convergence where the model predicts at most mtol or a convergence stop was held back
+  // stagnation is convergence if the model predicts at most mtol, including along
+  // negative curvature, or if a convergence stop was rejected
   if (s.n_stall >= kStallLimit) {
     ref_build(s, t);
-    s.converged = s.vetoed != nullptr || ref_newton_small(s, t);
+    s.converged = s.vetoed != nullptr || ref_newton_small(s, t, true);
     s.stop_reason = "stagnation"; s.done = true; return false;
   }
   return true;
 }
 
-// Assemble one solve's return value.
+// Assembles the return value of one solve.
 List ref_result(RefState& s, const RefTune& t, const CharacterVector& parnames) {
   const int K = s.K;
   NumericVector arg_out(s.theta.begin(), s.theta.end());
   arg_out.names() = parnames;
-  // The combined gradient, so the result is self-consistent with `value`.
+  // The combined gradient, consistent with `value`.
   NumericVector grad_out(K);
   for (int i = 0; i < K; ++i)
     grad_out[i] = s.grad_obj[i] + s.l1.grad(i, s.theta[i]) +
@@ -745,8 +750,8 @@ List trustL1_reflective(Function objfun, NumericVector parinit,
   for (int i = 0; i < K; ++i) {
     if (!(pl[i] < pu[i]))
       stop("trustL1: parlower must lie strictly below parupper");
-    // The kink is a target the iterate must be able to sit on exactly, so it
-    // has to be reachable from inside the box.
+    // The iterate must be able to attain the kink exactly, so the kink has to be
+    // reachable from inside the box.
     if (l1.has[i] && !(pl[i] < l1.mu[i] && l1.mu[i] < pu[i]))
       stop("trustL1: mu must lie strictly inside [parlower, parupper]");
   }

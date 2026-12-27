@@ -20,10 +20,10 @@ plotPaths(
 \item{...}{Logical expressions to subset the plotted data.}
 
 \item{whichPar}{Character or index vector, the profiled parameters whose
-paths are drawn. \code{NULL} (default) takes all.}
+paths are drawn. \code{NULL} (default) selects all.}
 
 \item{sort}{Logical. \code{TRUE} sorts each pair of parameters so that a pair
-appears once; \code{FALSE} (default) keeps both orders.}
+appears once; \code{FALSE} (default) draws both orders.}
 
 \item{relative}{Logical. \code{TRUE} (default) shifts each path to start at the
 optimum.}

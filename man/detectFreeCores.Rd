@@ -18,9 +18,9 @@ when it is given, with attributes
 }
 \description{
 Estimates the free cores as the number of cores minus the 1-minute load
-average, at least 1. With \code{machine = NULL} inside a SLURM job, they are the
-cores the job was given (\code{SLURM_CPUS_ON_NODE}) and the job processes are
-bound to. Works on Linux and macOS, locally or on remote
+average, at least 1. With \code{machine = NULL} inside a SLURM job, the result is
+the number of cores that are allocated to the job (\code{SLURM_CPUS_ON_NODE}) and to
+which the job processes are bound. Linux and macOS are supported, locally or on remote
 machines via \code{ssh}. On the local Windows machine the load is the processor
 load since the previous call, over at least 0.25 s and at most a minute. Under
 \verb{R CMD check} with \verb{_R_CHECK_LIMIT_CORES_} set, the result is at most 2.

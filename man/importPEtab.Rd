@@ -25,7 +25,7 @@ importPEtab(
 passed to \code{\link[=odemodel]{odemodel()}}.}
 
 \item{compile}{Logical. If \code{TRUE} (default), the generated sources are
-compiled. \code{FALSE} leaves them uncompiled for inspection.}
+compiled. With \code{FALSE} they are only written, for inspection.}
 
 \item{cores}{Number of parallel compilation jobs, passed to \code{\link[=compile]{compile()}}.
 Default \code{1}.}
@@ -35,21 +35,22 @@ name of the YAML file.}
 
 \item{derivMode}{Derivative directions to build, passed to \code{\link[=odemodel]{odemodel()}},
 \code{\link[=Y]{Y()}} and \code{\link[=P]{P()}}: \code{"forward"} (default), \code{"reverse"},
-\code{c("forward", "reverse")} or \code{"none"}. \code{"reverse"} and \code{"none"} need
-\code{backend = "cppDE"} or \code{"Sundials"}; with \code{"none"} the objective has to be
+\code{c("forward", "reverse")} or \code{"none"}. \code{"reverse"} and \code{"none"} require
+\code{backend = "cppDE"} or \code{"Sundials"}; with \code{"none"} the objective must be
 called with \code{deriv = FALSE}. First order only.}
 
 \item{options, optionsSens}{Lists passed to \code{\link[=Xs]{Xs()}}: the solver options of
 every solve and their overrides for the solves with sensitivities.
-Default \code{NULL}, the backend's defaults.}
+Default \code{NULL}, the defaults of the backend.}
 
-\item{sparse}{\code{NULL} (default) lets the cppDE or Sundials backend choose a
-sparse (KLU) or dense linear solver; \code{TRUE} or \code{FALSE} sets it.}
+\item{sparse}{\code{TRUE} or \code{FALSE} selects a sparse (KLU) or dense linear
+solver; with \code{NULL} (default) the cppDE or Sundials backend selects it.}
 
-\item{stability}{If \code{TRUE} (default), a problem with preequilibration gets a
-\code{\link[=constraintStability]{constraintStability()}} term per steady state in \code{obj}, zero on a stable
-one away from the stability boundary; the steady states are then built with second derivatives. \code{FALSE}
-leaves the term out.}
+\item{stability}{If \code{TRUE} (default), \code{obj} of a problem with
+preequilibration includes a \code{\link[=constraintStability]{constraintStability()}} term per steady state,
+which is zero for a stable steady state away from the stability boundary.
+The steady states are then built with second derivatives. With \code{FALSE} the
+term is omitted.}
 
 \item{outdir}{Directory of the generated sources and shared objects, one
 source per condition. Default \code{getOption("dMod2.outdir")}, else the
@@ -61,12 +62,12 @@ A list of class \code{"petabproblem"} with components \code{dataList},
 \code{g * x * p}), \code{obj}, \code{stability}, \code{bestfit}, \code{parlower} and \code{parupper}.
 \code{stability} is the \code{\link[=constraintStability]{constraintStability()}} term in \code{obj}, or \code{NULL}. With several
 models, \code{reactions}, \code{odemodel}, \code{g}, \code{x} and \code{p} are lists by model id.
-\code{obj} has the PEtab fixed parameters set; \code{bestfit} is the PEtab
+The PEtab fixed parameters are set in \code{obj}; \code{bestfit} is the PEtab
 \code{nominalValue} of each estimated parameter on the PEtab \code{parameterScale},
 with the scales in the attribute \code{"petab_scales"}, and \code{parlower} and
 \code{parupper} are the bounds on that scale. The attribute \code{"petab_meta"} of the
-list holds what \code{\link[=exportPEtabObject]{exportPEtabObject()}} needs, among it the fixed parameters
-as \code{fixed}, on the linear scale.
+list contains the information required by \code{\link[=exportPEtabObject]{exportPEtabObject()}}, including
+the fixed parameters as \code{fixed}, on the linear scale.
 }
 \description{
 Reads a PEtab v1 or v2 problem, a YAML file with an SBML model and TSV

@@ -1,5 +1,6 @@
 // Dimension-adaptive sparse-grid quadrature (Gerstner and Griebel 2003) on the nested Genz-Keister rules
-// of quadrature.cpp: the old indices of a downward closed set make the grid, the active ones the error.
+// of quadrature.cpp: the old indices, a downward closed set, define the grid, the active indices the error
+// estimate.
 // Terms sum w exp(l(z) - l(0) + z'z), the ratio of the integrand exp(l) to the Gaussian at the mode.
 
 #include <Rcpp.h>
@@ -124,8 +125,8 @@ class AdaptiveGrid {
     return lv;
   }
 
-  // forward neighbors of `i` not yet in the set whose backward neighbors are all old become active;
-  // above maxLevel they estimate the error but never become old
+  // forward neighbors of `i` not yet in the set become active if all their backward neighbors are old;
+  // above maxLevel they contribute to the error estimate but never become old
   bool addNeighbors(const Index& i) {
     bool added = false;
     for (int k = 0; k < K; ++k) {
@@ -144,7 +145,8 @@ class AdaptiveGrid {
     return added;
   }
 
-  // the indices of `closed` old, their forward neighbors whose backward neighbors are all old active
+  // marks the indices of `closed` as old and their forward neighbors with only old backward neighbors as
+  // active
   void start(const std::set<Index>& closed) {
     for (const Index& i : closed) { add(i); terms[i].old = true; }
     for (const Index& i : closed) addNeighbors(i);
@@ -165,7 +167,7 @@ class AdaptiveGrid {
     return m;
   }
 
-  // log values of the nodes of pending(), in that order; the waiting terms are then computed
+  // stores the log values of the nodes of pending(), in that order, and computes the waiting terms
   void absorb(const NumericMatrix& z, const NumericVector& lv) {
     if (z.ncol() != K || lv.size() != z.nrow())
       Rcpp::stop("adaptive grid: absorb() needs a K-column node matrix and one log value per row.");
@@ -192,7 +194,7 @@ class AdaptiveGrid {
     waiting.clear();
   }
 
-  // the number of evaluated nodes after the forward neighbors of `i` wait
+  // the number of evaluated nodes after the forward neighbors of `i` are added
   int prospective(const Index& i) const {
     std::set<Key> extra;
     for (int k = 0; k < K; ++k) {
@@ -207,15 +209,15 @@ class AdaptiveGrid {
     return static_cast<int>(values.size() + extra.size());
   }
 
-  // the active terms become old, the integral their last refinement: at a budget the change they
-  // make stays the error estimate
+  // the active terms become old and enter the integral; at a node budget their contribution remains the
+  // error estimate
   void accept() {
     for (auto& kv : terms) if (kv.second.computed) kv.second.old = true;
   }
 
-  // the active term of largest |delta| becomes old and the forward neighbors whose backward neighbors
-  // are all old wait: 1; 0 where no active term up to maxLevel is left, 2 where the evaluated nodes
-  // would exceed `maxNodes`
+  // marks the active term of largest |delta| as old and adds the forward neighbors with only old backward
+  // neighbors to the waiting terms. Returns 1, or 0 without an active term up to maxLevel, or 2 if the
+  // evaluated nodes would exceed `maxNodes`
   int refine(double maxNodes) {
     std::vector<std::pair<double, Index>> act;
     for (const auto& kv : terms)
@@ -224,7 +226,7 @@ class AdaptiveGrid {
     std::sort(act.begin(), act.end(), [](const std::pair<double, Index>& a, const std::pair<double, Index>& b) {
       return a.first > b.first;
     });
-    // the old set grows by the largest active term even where it has no forward neighbor left
+    // the largest active term becomes old even without a remaining forward neighbor
     if (act.empty()) return 0;
     if (prospective(act.front().second) > maxNodes) return 2;
     for (const auto& a : act) {
@@ -234,14 +236,15 @@ class AdaptiveGrid {
     return 1;
   }
 
-  // the integral of the old terms, the change by the active ones, their number, and the shell: the
-  // terms of the old maximal indices, the change from the grid below where no active term is left
+  // the integral of the old terms, the change by the active terms, the sum of their absolute values, their
+  // number, and the shell: the terms of the old maximal indices, which is the change from the grid below
+  // if no active term is left
   List status() const {
-    double total = 0.0, error = 0.0, shell = 0.0;
+    double total = 0.0, error = 0.0, absError = 0.0, shell = 0.0;
     int level = 0, active = 0;
     for (const auto& kv : terms) {
       if (!kv.second.computed) continue;
-      if (!kv.second.old) { error += kv.second.delta; ++active; continue; }
+      if (!kv.second.old) { error += kv.second.delta; absError += std::fabs(kv.second.delta); ++active; continue; }
       total += kv.second.delta;
       level = std::max(level, levelOf(kv.first));
       bool maximal = true;
@@ -253,7 +256,7 @@ class AdaptiveGrid {
       }
       if (maximal) shell += kv.second.delta;
     }
-    return List::create(_["total"] = total, _["error"] = std::fabs(error), _["change"] = error, _["shell"] = shell,
+    return List::create(_["total"] = total, _["error"] = std::fabs(error), _["change"] = error, _["absChange"] = absError, _["shell"] = shell,
                         _["active"] = active, _["l0"] = l0,
                         _["nodes"] = static_cast<int>(values.size()), _["level"] = level);
   }

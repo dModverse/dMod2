@@ -31,14 +31,14 @@
 \item{fitted}{Objective function \code{fitted(pars, fixed, ...)} returning a
 list with \code{value}, \code{gradient} and \code{hessian}. Numeric
 attributes of the result, such as \code{"data"} and \code{"prior"}, are
-kept as columns of the profile, except \code{chi2} and \code{chi2_*}.}
+returned as columns of the profile, except \code{chi2} and \code{chi2_*}.}
 
 \item{pars}{Named numeric parameter vector at the optimum.}
 
 \item{whichPar}{Numeric or character vector, the parameters to profile.}
 
 \item{alpha}{Significance level; the profile stops where the objective has
-risen by \code{qchisq(1 - alpha, 1)}. Default \code{0.05}.}
+increased by \code{qchisq(1 - alpha, 1)}. Default \code{0.05}.}
 
 \item{limits}{Numeric of length 2, the lower and upper deviation from
 \code{pars[whichPar]} at which a profile stops. Default
@@ -54,15 +54,15 @@ Defaults are given as \code{"integrate"} / \code{"optimize"}.
 \code{1e-4} / \code{1e-2}.}
 \item{\code{min}, \code{max}}{Bounds on the step size. \code{1e-4} and
 \code{Inf} for both methods.}
-\item{\code{atol}}{The step shrinks by a factor 1.5 when actual and
-predicted change of the objective differ by more than \code{atol}.
+\item{\code{atol}}{The step is reduced by a factor 1.5 if the actual and
+predicted changes of the objective differ by more than \code{atol}.
 \code{1e-2} / \code{1e-1}.}
-\item{\code{rtol}}{The step doubles when the difference is below
+\item{\code{rtol}}{The step is doubled if the difference is below
 \code{0.3 * atol}, or below \code{0.3 * rtol} relative to the actual
 change. \code{1e-2} / \code{1e-1}.}
 \item{\code{limit}}{Maximum number of steps per side. \code{500} /
 \code{100}.}
-\item{\code{stop}}{Component of the objective whose rise is compared
+\item{\code{stop}}{Component of the objective whose increase is compared
 with \code{delta}: \code{"value"} or the name of a numeric attribute
 such as \code{"data"}. \code{"value"} for both methods.}
 }}
@@ -73,17 +73,17 @@ Defaults are given as \code{"integrate"} / \code{"optimize"}.
 \item{\code{gamma}}{Initial factor of the correction toward the
 optimum of the other parameters. \code{1} / \code{0}.}
 \item{\code{W}}{Matrix in the path equation, \code{"hessian"} or
-\code{"identity"}. \code{"hessian"} is the exact Hessian where
-\code{fitted} returns one with \code{deriv2 = TRUE}, as a model built
-with second derivatives does, otherwise the one \code{fitted} returns,
+\code{"identity"}. \code{"hessian"} is the exact Hessian if
+\code{fitted} returns one with \code{deriv2 = TRUE}, as for a model built
+with second derivatives, otherwise the default Hessian of \code{fitted},
 for \code{\link[=normL2]{normL2()}} the Gauss-Newton matrix; \code{deriv2 = FALSE} in
-\code{...} keeps that one. With \code{"identity"} a step moves the
+\code{...} selects the latter. With \code{"identity"} a step changes the
 profiled parameter alone and the others are reoptimized at every step.
 \code{"hessian"} / \code{"identity"}.}
 \item{\code{reoptimize}}{Whether every step is followed by a fit of the
 other parameters with \code{\link[=trust]{trust()}}. \code{TRUE} for both methods.}
 \item{\code{correction}}{Relative correction above which \code{gamma}
-is halved; below half of it \code{gamma} doubles up to the initial
+is halved; below half of it \code{gamma} is doubled up to the initial
 value. \code{1} for both methods.}
 \item{\code{reg}}{Where the Hessian bordered by the constraint is
 numerically singular, the path equation is solved by a pseudoinverse
@@ -99,21 +99,21 @@ for \code{"optimize"}. Any other argument of \code{\link[=trust]{trust()}} can b
 \item{verbose}{Logical, print progress. Default \code{FALSE}.}
 
 \item{cores}{Number of parallel workers over parameters, or
-\code{c(pars = , conditions = )} to also give each worker a condition axis,
-which selects a PSOCK backend. Keep the product with the threads of each
-objective evaluation below the number of cores. Default \code{1}.}
+\code{c(pars = , conditions = )} to parallelize each worker over the conditions
+as well, which selects a PSOCK backend. The product with the threads of each
+objective evaluation should stay below the number of cores. Default \code{1}.}
 
 \item{cautiousMode}{Logical. If \code{TRUE}, every step is written to
 \code{profiles-interRes/<parameter>-<side>.R} in the working directory,
-and the files are kept. Default \code{FALSE}.}
+and the files are retained. Default \code{FALSE}.}
 
 \item{side}{\code{"both"} (default), \code{"left"} or \code{"right"}, the
 side of the optimum to profile.}
 
-\item{delta}{Rise in the objective at which a profile stops. Default
-\code{NULL}, which uses \code{qchisq(1 - alpha, 1)}. Pass
-\code{\link[=profileThreshold]{profileThreshold()}} with the arguments later given to
-\code{\link[=confint.parframe]{confint.parframe()}}, so the profile reaches that threshold.}
+\item{delta}{Increase of the objective at which a profile stops. Default
+\code{NULL}, which uses \code{qchisq(1 - alpha, 1)}. With
+\code{\link[=profileThreshold]{profileThreshold()}}, called with the arguments later passed to
+\code{\link[=confint.parframe]{confint.parframe()}}, the profile extends to that threshold.}
 
 \item{sparse}{\code{"auto"} (default), \code{TRUE} or \code{FALSE}: the
 path equation and the reoptimizations on the sparse Hessian of
@@ -139,7 +139,7 @@ the objective that ended the side.
 }
 \description{
 Computes the profile likelihood of one or more parameters around an
-optimum. \code{method = "integrate"} follows the profile path by Euler steps of
+optimum. \code{method = "integrate"} computes the profile path by Euler steps of
 the path equation of the Lagrangian; \code{method = "optimize"} re-optimizes the
 other parameters at every step. A method of \code{\link[stats:profile]{stats::profile()}} for dMod
 objective functions and plain R functions.

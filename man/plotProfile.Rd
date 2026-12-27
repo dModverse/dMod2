@@ -39,13 +39,13 @@ profiles are cut off. Defaults to 5.}
 With a \code{value} column, a point is drawn at the difference of \code{value} to
 the lowest objective value at the optima of the profiles, otherwise at 0.}
 
-\item{ncol}{Number of columns of the plot grid. \code{NULL} (default) lets
-\code{\link[ggplot2:facet_wrap]{ggplot2::facet_wrap()}} choose.}
+\item{ncol}{Number of columns of the plot grid. \code{NULL} (default) leaves the
+choice to \code{\link[ggplot2:facet_wrap]{ggplot2::facet_wrap()}}.}
 
 \item{threshold}{Numeric, the horizontal lines and y-axis breaks above the
 optimum, which is always drawn. Defaults to the chi-square thresholds for
-68\%, 90\% and 95\%. Names are used as axis labels. Pass the value of
-\code{\link[=profileThreshold]{profileThreshold()}} to match \code{\link[=confint.parframe]{confint.parframe()}}.}
+68\%, 90\% and 95\%. Names are used as axis labels. With the
+value of \code{\link[=profileThreshold]{profileThreshold()}}, the lines match \code{\link[=confint.parframe]{confint.parframe()}}.}
 }
 \value{
 A \code{ggplot} object with the plotted data frame as attribute \code{"data"}.

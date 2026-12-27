@@ -28,7 +28,7 @@ NULL
 #'   `sigma`, `lloq` (lower limit of quantification, `-Inf` throughout) and
 #'   `condition`.
 #' @seealso The example project
-#'   [Bile acid transport](https://dmodverse.github.io/dMod2/articles/bileAcidTransport.html)
+#'   [Bile acid transport](https://github.com/dModverse/dMod2/tree/master/examples/bileAcidTransport)
 #'   builds and fits the model.
 #' @examples
 #' data(badata)
@@ -57,7 +57,7 @@ NULL
 #'     parameters.}
 #'   \item{`epo_level`}{Epo dose.}
 #'   \item{`ActD`}{1 where actinomycin D was added, else 0. The PEtab copy
-#'     of the problem codes it the other way round.}
+#'     of the problem uses the inverse coding.}
 #'   \item{`CISoe`, `SOCS3oe`, `SHP1oe`}{1 where CIS, SOCS3 or SHP1 is
 #'     overexpressed, else 0.}
 #' }
@@ -70,7 +70,7 @@ NULL
 #' `Bachmann_MSB2011`, which is installed with the package, see
 #' `system.file("extdata", "petab_bachmann", package = "dMod2")`.
 #' @seealso The example project
-#'   [JAK2-STAT5 signaling (Bachmann 2011)](https://dmodverse.github.io/dMod2/articles/bachmannMSB2011.html)
+#'   [JAK2-STAT5 signaling (Bachmann 2011)](https://github.com/dModverse/dMod2/tree/master/examples/bachmannMSB2011)
 #'   builds and fits the model.
 #' @examples
 #' data(bachmann)
@@ -97,7 +97,7 @@ NULL
 #' Values as distributed in the PEtab benchmark collection, model
 #' `Boehm_JProteomeRes2014`.
 #' @seealso The example project
-#'   [STAT5 dimerization (Boehm 2014)](https://dmodverse.github.io/dMod2/articles/boehmJProteomeRes2014.html)
+#'   [STAT5 dimerization (Boehm 2014)](https://github.com/dModverse/dMod2/tree/master/examples/boehmJProteomeRes2014)
 #'   builds and fits the model.
 #' @examples
 #' data(boehm)
@@ -113,11 +113,11 @@ NULL
 
 #' Combine Data Frames or Matrices by Rows
 #'
-#' Binds data frames or matrices by rows after adding the columns each one
-#' lacks: `NA` for data frames, 0 for matrices.
+#' Binds data frames or matrices by rows. Missing columns are filled with `NA`
+#' for data frames and with 0 for matrices.
 #'
 #' @param ... Data frames or matrices, with column names that need not
-#'   overlap. `NULL` entries are dropped.
+#'   overlap. `NULL` entries are ignored.
 #'
 #' @return A data frame or matrix with the union of the column names.
 #' @examples
@@ -207,8 +207,7 @@ combine <- function(...) {
 #' Bind a Named List of Data Frames into One Data Frame
 #'
 #' Adds to each data frame a column `condition` with the name of the data
-#' frame in the list and
-#' binds them by rows.
+#' frame in the list and binds the data frames by rows.
 #'
 #' @param mylist A named list of data frames; a column missing in one of them
 #'   is `NA` there.
@@ -256,7 +255,7 @@ lbind <- function(mylist) {
 #' transduction. Mol Syst Biol 16:e8955, \doi{10.15252/msb.20198955}. Values
 #' as fitted for the Huh7.5 core model of the publication.
 #' @seealso The example project
-#'   [IFN-alpha sensitization (Kok 2020)](https://dmodverse.github.io/dMod2/articles/kokMSB2020.html)
+#'   [IFN-alpha sensitization (Kok 2020)](https://github.com/dModverse/dMod2/tree/master/examples/kokMSB2020)
 #'   builds the model.
 #' @examples
 #' data(kok)
@@ -271,8 +270,8 @@ NULL
 #'
 #' Plasma concentration of warfarin (`cp`, mg/L) and prothrombin complex
 #' activity (`pca`, percent of normal) in 32 subjects after one oral dose at
-#' time 0. The four concentrations recorded as 0, at 0.5 h, are left out; their
-#' limit of quantification is not known.
+#' time 0. The four concentrations recorded as 0, at 0.5 h, are excluded;
+#' the limit of quantification is not known.
 #'
 #' @format A data frame with 479 rows, one per reading, and 10 columns:
 #' \describe{
@@ -297,7 +296,7 @@ NULL
 #'   initiation of warfarin therapy without a loading dose. Circulation
 #'   38:169-177.
 #' @seealso The example project
-#'   [Theophylline, warfarin and mavoglurant](https://dmodverse.github.io/dMod2/articles/pharmacometrics.html)
+#'   [Theophylline, warfarin and mavoglurant](https://github.com/dModverse/dMod2/tree/master/examples/pharmacometrics)
 #'   fits a PK/PD model.
 #' @examples
 #' data(warfarin)
@@ -312,7 +311,7 @@ NULL
 #'
 #' Plasma concentration of mavoglurant (`cp`) in 120 subjects after an
 #' intravenous infusion of 10 min (20 min in one occasion); 78 subjects were
-#' dosed on two occasions. Time counts from the start of the infusion of each
+#' dosed on two occasions. Time is relative to the start of the infusion of each
 #' occasion.
 #'
 #' @format A data frame with 2427 rows, one per reading, and 13 columns:
@@ -337,7 +336,7 @@ NULL
 #'   model to stabilise the Bayesian analysis of clinical data. The AAPS
 #'   Journal 18(1):196-209.
 #' @seealso The example project
-#'   [Theophylline, warfarin and mavoglurant](https://dmodverse.github.io/dMod2/articles/pharmacometrics.html)
+#'   [Theophylline, warfarin and mavoglurant](https://github.com/dModverse/dMod2/tree/master/examples/pharmacometrics)
 #'   fits a two-compartment model with variability between occasions.
 #' @examples
 #' data(mavoglurant)

@@ -39,8 +39,8 @@ condition. Default \code{NULL} uses all columns except "name", "time",
 \item{keepCovariates}{character, additional columns kept in the
 condition grid. Default \code{NULL}.}
 
-\item{names}{character, the condition names. Default \code{NULL} takes them
-from \code{names(x)}.}
+\item{names}{character, the condition names. Default \code{NULL} uses
+\code{names(x)}.}
 
 \item{condition.grid}{data frame with one row per condition. Default is the
 \code{condition.grid} attribute of \code{x}; if that is \code{NULL}, a grid with the
@@ -63,9 +63,9 @@ The standard columns of the data frames are "name" (observable
 name), "time", "value", "sigma" (uncertainty, can be \code{NA}) and "lloq"
 (lower limit of quantification, \code{-Inf} by default; \code{NA} means no limit).
 
-The attribute \code{condition.grid} holds one row per condition with further
-information such as doses; see \code{\link[=covariates]{covariates()}}. Renaming a datalist renames
-the rows of the condition grid.
+The attribute \code{condition.grid} contains one row per condition with further
+information such as doses; see \code{\link[=covariates]{covariates()}}. Renaming a datalist also
+renames the rows of the condition grid.
 }
 \examples{
 ## Generate datalist from scratch

@@ -40,7 +40,7 @@ diagonal.
 }
 
 An error is raised if \code{x} has no second derivatives; an \code{objlist} without
-Hessian gives \code{NULL}.
+Hessian yields \code{NULL}.
 }
 \description{
 Extract the Second Derivatives of an Object

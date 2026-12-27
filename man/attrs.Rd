@@ -9,7 +9,7 @@ attrs(x, which = NULL, keep = TRUE)
 \arguments{
 \item{x}{An object.}
 
-\item{which}{Character vector of attribute names. \code{NULL} (default) stands for
+\item{which}{Character vector of attribute names. \code{NULL} (default) denotes
 \code{"class"}, \code{"dim"}, \code{"dimnames"}, \code{"names"}, \code{"col.names"} and
 \code{"row.names"}.}
 

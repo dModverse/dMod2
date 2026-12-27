@@ -38,36 +38,36 @@ condition.}
 For an \code{fn}, \code{controls(x)} prints the available controls and returns
 them invisibly, a list with one entry per function; for an \code{objfn}, it
 returns their names. With \code{name}, the value of the control, or \code{NULL} if no
-function holds it. The setter returns \code{x}.
+function has it. The setter returns \code{x}.
 }
 \description{
-Reads and changes the settings an object of class \code{objfn},
-\code{parfn}, \code{prdfn} or \code{obsfn} was built with. \code{controls(x)} lists the
+Returns or changes the settings of an object of class \code{objfn},
+\code{parfn}, \code{prdfn} or \code{obsfn}. \code{controls(x)} lists the
 available controls; with \code{name}, the value of that control is returned or
 replaced. Elements of a list or data frame value can be changed with \code{$} or
 \verb{[]}.
 }
 \details{
-A control belongs to the function built with it and is shared by
-every sum or composition that contains this function. Changing it on one of
-them changes it for all of them.
+A control is a property of the function built with it and is shared
+by all sums and compositions that contain this function. A change in one of
+them applies to all of them.
 
-On an \code{fn}, the lookup covers the functions \code{x} is made of, e.g. the
+For an \code{fn}, the lookup covers the functions \code{x} is composed of, e.g. the
 factors of \code{g * x * p}. \code{condition} restricts it to the functions defined
-for that condition; a function built without a condition counts for every
+for that condition; a function built without a condition applies to every
 condition. With \code{condition = NULL}, the getter returns the value of the
-first function that holds the control and the setter changes every function
-that holds it. On an \code{objfn}, including sums, scaled objectives and
+first function that has the control and the setter changes every function
+that has it. For an \code{objfn}, including sums, scaled objectives and
 objectives composed with a parameter transformation, the lookup covers the
 objective terms and the functions they evaluate: the prediction and error
 model given to \code{\link[=normL2]{normL2()}} and the parameter transformation of an
-\code{objfn * parfn}. The solver tolerances of an objective can so be changed
-without the prediction function it was built from. A control of the
-objective term itself is found first. Setting a control that no function
-holds is an error, as is an unknown condition.
+\code{objfn * parfn}. The solver tolerances of an objective can thus be changed
+without access to the prediction function it was built from. A control of the
+objective term itself takes precedence. Setting a control that no function
+has is an error, as is an unknown condition.
 
 The second positional argument is \code{name} for an \code{objfn} and \code{condition}
-for an \code{fn}; name both arguments to avoid confusion.
+for an \code{fn}; passing both arguments by name avoids ambiguity.
 }
 \examples{
 old <- options(dMod2.outdir = tempdir())

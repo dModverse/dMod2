@@ -51,6 +51,11 @@ as.objlist <- function(p) {
 #'
 #' @return An [objlist].
 #' @seealso [normL2()]
+#' @examples
+#' times <- 0:4
+#' pred <- prdframe(cbind(time = times, A = exp(-times)), parameters = c(k = 1))
+#' data <- data.frame(name = "A", time = 1:3, value = c(0.4, 0.1, 0.06), sigma = 0.05)
+#' evalConditionResidual(data, pred, deriv = FALSE)
 #' @keywords internal
 #' @export
 evalConditionResidual <- function(dataI, predictionI,
@@ -201,36 +206,36 @@ evalConditionResidual <- function(dataI, predictionI,
 #'   defined only for a subset of conditions.
 #' @param times Optional time points at which the prediction is evaluated in
 #'   addition to the data times: a numeric vector for all conditions, which then
-#'   share one grid, or a list named by condition, which gives each condition
-#'   a separate grid. The prediction of a condition starts at the first time of
-#'   the grid, where the initial values take effect, so a single time per condition
+#'   share one grid, or a list named by condition, which defines a separate
+#'   grid per condition. The prediction of a condition starts at the first time of
+#'   the grid, where the initial values apply, so a single time per condition
 #'   sets the start of that condition. A model built with `odemodel(..., includeTimeZero = TRUE)`,
-#'   the default, has 0 in every grid and so starts at 0 at the latest.
-#'   Fixed-time events before the start do not fire. Event times should be
+#'   the default, includes 0 in every grid and thus starts at 0 at the latest.
+#'   Fixed-time events before the start are not executed. Event times should be
 #'   included if the model uses events.
 #' @param attrName Character string. The objective value is additionally
-#'   returned as an attribute of this name, and the sum of squares behind it
-#'   under `chi2`. Adding objectives pools the terms sharing an `attrName`,
-#'   so `chi2` stays one number; where two `attrName`s meet it splits into
-#'   `chi2_<attrName>` per contribution.
+#'   returned as an attribute of this name, and the corresponding sum of squares
+#'   as `chi2`. In a sum of objectives the terms with the same `attrName` are
+#'   pooled into a single `chi2`; with different `attrName`s one
+#'   `chi2_<attrName>` is returned per contribution.
 #' @param optBLOQ Character. NONMEM-style treatment of below-LOQ rows
 #'   (those with `value <= lloq` in the data). One of `"M1"` (drop BLOQ rows
 #'   from the objective), `"M3"` (censored log-likelihood, default), `"M4NM"`
 #'   or `"M4BEAL"` (truncated variants; require non-negative LOQ).
 #' @param multipleShootingControl `NULL` (default), `TRUE` or a list, which
-#'   turns on multiple shooting in [trust()]; `TRUE` is `list()`, every entry
-#'   at the default. Can be changed, or switched off with `NULL`, by
-#'   `controls(obj, "multipleShootingControl") <-`, also on a sum holding the
+#'   enables multiple shooting in [trust()]; `TRUE` is `list()`, every entry
+#'   at the default. Can be changed, or disabled with `NULL`, by
+#'   `controls(obj, "multipleShootingControl") <-`, also on a sum containing the
 #'   objective. An unknown entry is an error. Entries:
 #'   * `nodes`: `"auto"` (default), `"transitions"`, or node times, a numeric
-#'     vector for all conditions or a list named by condition. `"auto"` cuts
-#'     segments where they grow, fail or miss their data; `"transitions"`
-#'     places a node before every fast change of the data and keeps the
-#'     layout fixed, and without a fast change in the data it is `"auto"`.
+#'     vector for all conditions or a list named by condition. `"auto"` splits
+#'     a segment that exceeds `growth` or `misfit` or whose integration fails;
+#'     `"transitions"` places a node before every fast change of the data with
+#'     a fixed layout, and is equivalent to `"auto"` without a fast change.
 #'   * `growth`: largest spectral radius of a segment's propagation matrix
 #'     that `"auto"` accepts, default `10`.
 #'   * `misfit`: root mean square of a segment's weighted residuals above
-#'     which `"auto"` cuts it, default `3`.
+#'     which `"auto"` splits it, default `3`.
 #'   * `charts`: named character, `"log10"`, `"linear"` or `"angle"` per
 #'     state, the coordinate of the node values. Default `NULL`, all linear.
 #'   * `scale`: named numeric, the scale of each state's gaps and node steps.
@@ -238,11 +243,11 @@ evalConditionResidual <- function(dataI, predictionI,
 #'     the data or, unobserved, in a simulation at the start.
 #'   * `init`: start of the node values, `"data"` (default), `"spline"`,
 #'     `"simulation"`, or a list as `fit$multipleShooting$nodes` returns it,
-#'     which needs explicit `nodes`.
-#'   * `minPoints`: fewest data points either half of a cut segment keeps.
-#'     Default one more than the number of states.
+#'     which requires explicit `nodes`.
+#'   * `minPoints`: minimum number of data points in either half of a split
+#'     segment. Default one more than the number of states.
 #'   * `breaks`: node times at which continuity is not enforced, for all
-#'     conditions or a list named by condition. Default `NULL`. Needs
+#'     conditions or a list named by condition. Default `NULL`. Requires
 #'     `hessianMethod = "gn"` in [trust()].
 #'
 #'   `x` has to be a chain `g * x * p` with one prediction function from
@@ -255,18 +260,18 @@ evalConditionResidual <- function(dataI, predictionI,
 #' section Calling a dMod function. It returns an [objlist] whose value is
 #' the sum of the weighted squared residuals and, for error models and
 #' censored data, of the further terms of `-2 log` likelihood. With
-#' `multipleShootingControl` the objective called as a function is still the
-#' single-shooting one; [trust()] and [mstrust()] optimize it by multiple
-#' shooting, also as a summand.
+#' `multipleShootingControl` a direct call still evaluates the single-shooting
+#' objective; [trust()] and [mstrust()] optimize it by multiple shooting, also
+#' as a summand.
 #'
 #' @details
-#' Combine objectives with `+`, see [sumobjfn].
+#' Objectives are combined with `+`, see [sumobjfn].
 #'
 #' A chain `g * x * p` with `x` from [Xs()] of the cppDE backend, [Xt()] or,
 #' for values alone, [Xf()], `g` and `errmodel` from [Y()], and `p` a product
 #' of [Pexpl()] and [Pimpl()] transformations or absent is evaluated in C++,
-#' in parallel over the conditions on `getOption("dMod2.cores")`, to the
-#' values and derivatives of the evaluation in R. Any other model is
+#' in parallel over the conditions on `getOption("dMod2.cores")` cores, with the
+#' same values and derivatives as the evaluation in R. Any other model is
 #' evaluated in R, as is every model under `options(dMod2.evaluation = "R")`.
 #'
 #' @inheritSection dModfn Calling a dMod function
@@ -290,9 +295,9 @@ normL2 <- function(data, x, errmodel = NULL, times = NULL,
 #' @description
 #' Builds the objective of a fit whose residuals follow a Student-t
 #' distribution with `df` degrees of freedom and scale given by the error
-#' model or the data's `sigma`: the `-2 log` likelihood of the data, summed
-#' over the conditions. The tails are heavier than those of [normL2()], so
-#' single outliers move the fit less; the limit of large `df` is [normL2()].
+#' model or the `sigma` of the data: the `-2 log` likelihood of the data, summed
+#' over the conditions. The tails are heavier than those of [normL2()], which
+#' reduces the influence of single outliers; the limit of large `df` is [normL2()].
 #'
 #' @inheritParams normL2
 #' @param df Degrees of freedom, a positive finite number, fixed during the fit.
@@ -585,10 +590,8 @@ normT <- function(data, x, errmodel = NULL, df, times = NULL, attrName = "data",
 }
 
 
-# Evaluate single-condition objectives, one parameter vector each and `fixed` for all, with the
-# predictions in one batched request. Falls back to the reference loop on a
-# missing handle, mixed prdfns, a condition owned twice, or a failing batch; `hessian` other than NULL
-# (as "expected") goes to every objective in the reference loop.
+# Single-condition objectives, one parameter vector each, predictions in one batched request; the reference
+# loop on a missing handle, mixed prdfns, a condition owned twice, a failing batch or `hessian` not NULL.
 .objEvalMany <- function(objList, parsList, deriv = TRUE, deriv2 = FALSE,
                          cores = getOption("dMod2.cores", 1L), fixed = NULL, hessian = NULL) {
   n <- length(parsList)
@@ -1022,9 +1025,8 @@ constraintL1.default <- function(mu, sigma = 1, attrName = "prior",
 #' @details
 #' Computes the Cauchy prior on the `-2 log` scale,
 #' \deqn{2\log(\pi\sigma) + 2\log(1 + ((p-\mu)/\sigma)^2).}
-#' The heavy tails make it the tolerant alternative to [constraintL2]: a
-#' parameter far from `mu` is pulled far more weakly than a Gaussian would
-#' pull it.
+#' Due to the heavy tails, a parameter far from `mu` is penalized far more
+#' weakly than by the Gaussian prior [constraintL2].
 #'
 #' @return An objective function of class `objfn`, called as
 #'   `obj(pars, ...)`, see [dModfn]. The objective value is the full `-2 log` density.
@@ -1105,9 +1107,9 @@ constraintGamma <- function(shape, scale = 1, attrName = "prior", condition = NU
 #' @details
 #' Computes the exponential prior on the `-2 log` scale,
 #' \deqn{2p/s + 2\log s.}
-#' It is the gamma prior at shape 1 and pulls a parameter toward 0 with a
-#' constant force, which makes it the smooth one-sided counterpart of an L1
-#' penalty at `mu = 0`. The value is `Inf` for a negative parameter.
+#' It is the gamma prior with shape 1. The gradient of the penalty is constant,
+#' which makes it the smooth one-sided counterpart of an L1 penalty at
+#' `mu = 0`. The value is `Inf` for a negative parameter.
 #'
 #' @return An objective function of class `objfn`, called as
 #'   `obj(pars, ...)`, see [dModfn]. The objective value is the full `-2 log` density.
@@ -1184,8 +1186,9 @@ constraintChisq <- function(df, attrName = "prior", condition = NULL) {
 #' @details
 #' Computes the Rayleigh prior on the `-2 log` scale,
 #' \deqn{-2\log p + 4\log\sigma + p^2/\sigma^2.}
-#' Unlike the exponential it vanishes at 0, so it keeps a parameter away from
-#' both 0 and large values. The value is `Inf` for a non-positive parameter.
+#' Unlike the exponential density, the Rayleigh density vanishes at 0, so both
+#' values near 0 and large values are penalized. The value is `Inf` for a
+#' non-positive parameter.
 #'
 #' @return An objective function of class `objfn`, called as
 #'   `obj(pars, ...)`, see [dModfn]. The objective value is the full `-2 log` density.
@@ -1230,8 +1233,8 @@ constraintRayleigh <- function(sigma, attrName = "prior", condition = NULL) {
 #' \deqn{\left(\frac{x(t) - v}{\sigma}\right)^2}{((x(t) - v)/sigma)^2}
 #' with the prediction \eqn{x(t)} and the value of `parameter`, \eqn{v}. The
 #' prediction is read from `env`, where [normL2()] stores it, so the
-#' objective is evaluated as summand of an objective that predicts, or with
-#' the `env` of such an objective. `time`, `sigma` and `attrName` can be changed with
+#' objective is evaluated as summand of an objective that computes a prediction,
+#' or with the `env` of such an objective. `time`, `sigma` and `attrName` can be changed with
 #' [controls()].
 #' @return An objective function of class `objfn`, called as
 #'   `obj(pars, ...)`, see section Calling a dMod function. It returns an
@@ -1326,12 +1329,13 @@ datapointL2 <- function(name, time, parameter, sigma = 1,
 
 #' Add Two Objective Lists
 #'
-#' @param e1,e2 [objlist]s, or `NULL`, which returns the other.
-#' @details Gradients and Hessians are matched by parameter name; a parameter
-#' missing in one operand counts as zero there, and a `NULL` Hessian is left
-#' out. Numeric attributes are added, an absent one counting as zero. The
+#' @param e1,e2 [objlist]s, or `NULL`, in which case the other operand is
+#'   returned.
+#' @details Gradients and Hessians are matched by parameter name; entries of a
+#' parameter missing in one operand are zero there, and a `NULL` Hessian is
+#' omitted. Numeric attributes are added, with zero for an absent one. The
 #' `chi2` contributions are summed per `attrName` of their objective: one
-#' `attrName` gives one attribute `chi2`, several give `chi2_<attrName>`
+#' `attrName` yields one attribute `chi2`, several yield one `chi2_<attrName>`
 #' each.
 #' @return An [objlist].
 #' @aliases sumobjlist
@@ -1543,8 +1547,8 @@ summary.objfn <- function(object, ...) {
 #' `lloq`.
 #'
 #' @param data `data.frame` with columns `time`, `name`, `value`, `sigma`
-#'   and `lloq`, one row per data point. Rows with `sigma = NA` take it from
-#'   `err`.
+#'   and `lloq`, one row per data point. For rows with `sigma = NA` the value
+#'   is taken from `err`.
 #' @param out Prediction matrix, a [prdframe]: column `time`, then one column
 #'   per observable. Optional attributes `"deriv"`,
 #'   `[time, name, parameter]`, and `"deriv2"`,
@@ -1557,8 +1561,8 @@ summary.objfn <- function(object, ...) {
 #'   `bloq` and `weighted.0`. Attributes `"deriv"` and `"deriv.err"` are the
 #'   derivatives of the prediction and of `sigma`, `[data point, parameter]`;
 #'   `"deriv2"` and `"deriv2.err"`, `[data point, parameter, parameter]`, the
-#'   second derivatives when `out` or `err` have them. Each is `NULL` when
-#'   missing on the input.
+#'   second derivatives if `out` or `err` provide them. Each is `NULL` if
+#'   missing in the input.
 #'
 #' @seealso [objframe()], [normL2()]
 #' @example inst/examples/res.R
@@ -1665,25 +1669,25 @@ res <- function(data, out, err = NULL) {
 #'
 #' @description An objective list holds an objective value with gradient and
 #' Hessian, as objective functions such as [normL2()], [constraintL2()]
-#' and [datapointL2()] return them. Further numeric attributes are added
-#' along when two objective lists are added with `+`, see [sumobjlist].
+#' and [datapointL2()] return them. Further numeric attributes are summed as
+#' well when two objective lists are added with `+`, see [sumobjlist].
 #'
 #' @param value Numeric of length 1.
 #' @param gradient Named numeric vector, or `NULL`.
 #' @param hessian Matrix with row and column names those of `gradient`, or
 #'   `NULL`.
-#' @details Asked for `hessian = "sparse"`, an objective may return part of
+#' @details With `hessian = "sparse"`, an objective may return part of
 #'   the Hessian in an entry `lowrank`, a list of a matrix `U` with parameter
 #'   rows and a vector `d`: the Hessian is then `hessian + U diag(d) U'`.
 #'
-#'   Asked for `hessian = "structured"`, a data term such as [normL2()]
+#'   With `hessian = "structured"`, a data term such as [normL2()]
 #'   returns the Gauss-Newton Hessian and an entry `structure`, a list of the
 #'   matrix `jacobian`, one row per data point with the derivatives of the
 #'   prediction, and one more for a sigma that depends on parameters, the
 #'   vector `seeds` of the derivatives of the value in these predictions and
 #'   sigmas, and the Gauss-Newton Hessian `hessian` of the data term. `+` stacks
 #'   the rows and adds the Hessians; a term without data rows has none.
-#'   The structured methods of [trust()] read it.
+#'   The entry is used by the structured methods of [trust()].
 #' @return An object of class `objlist`.
 #' @seealso [as.objlist()]
 #' @export

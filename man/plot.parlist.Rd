@@ -7,12 +7,12 @@
 \method{plot}{parlist}(x, path = FALSE, ...)
 }
 \arguments{
-\item{x}{object of class \code{parlist} from \code{\link[=mstrust]{mstrust()}}. Both plots need the
-starting point \code{parinit} that \code{\link[=mstrust]{mstrust()}} adds to each fit; a list of
-\code{\link[=trust]{trust()}} results has none.}
+\item{x}{object of class \code{parlist} from \code{\link[=mstrust]{mstrust()}}. Both plots require the
+starting point \code{parinit} that \code{\link[=mstrust]{mstrust()}} adds to each fit; it is missing
+in a list of \code{\link[=trust]{trust()}} results.}
 
 \item{path}{logical, plot the path of the parameters from the initial
-values to convergence. Default \code{FALSE}. \code{path = TRUE} needs fits run with
+values to convergence. Default \code{FALSE}. \code{path = TRUE} requires fits run with
 \code{mstrust(..., blather = TRUE)}.}
 
 \item{...}{not used.}

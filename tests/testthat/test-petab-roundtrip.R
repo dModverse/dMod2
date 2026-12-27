@@ -225,3 +225,52 @@ test_that("importPEtab(sparse =) pins the linear solver of the model", {
   expect_equal(b$value, a$value, tolerance = 1e-6)
   expect_equal(b$gradient, a$gradient, tolerance = 1e-4)
 })
+
+
+test_that("exportPEtab writes a composed parfn as the flat one with the equations inserted", {
+
+  withr::local_dir(tempdir())
+  if (!.libsbml_works()) skip("libsbml virtualenv not available")
+
+  reactions <- eqnlist() %>%
+    addReaction("A", "B", "k1*A", "A to B") %>%
+    addReaction("B", "A", "k2*B", "B to A")
+  x <- Xs(odemodel(reactions, modelname = "comp_ode", backend = "deSolve"))
+  obs <- eqnvec(y = "B")
+  g <- Y(obs, f = x, modelname = "comp_obs", compile = FALSE)
+  conds <- c("C1", "C2")
+  dose <- c(C1 = "exp(lk1)", C2 = "2*exp(lk1)")
+
+  eqSS <- c(A = "rest_A", B = "k1*rest_A/k2", k1 = "k1", k2 = "k2")
+  pss <- P(eqSS, modelname = "comp_pss", compile = FALSE)
+  pL <- NULL; pFlat <- NULL
+  for (C in conds) {
+    eqL <- c(rest_A = "exp(lA)", k1 = dose[[C]], k2 = "exp(lk2)")
+    pL <- pL + P(eqL, condition = C, modelname = paste0("comp_pL_", C), compile = FALSE)
+    pFlat <- pFlat + P(replaceSymbols(names(eqL), eqL, eqSS), condition = C,
+                       modelname = paste0("comp_flat_", C), compile = FALSE)
+  }
+  compile(g, pss, pL, pFlat, output = "comp_petab")
+  p <- pss * pL
+
+  pars <- c(lA = log(1.5), lk1 = log(0.3), lk2 = log(0.6))
+  times <- c(0.5, 1, 2)
+  data <- as.datalist(do.call(rbind, lapply(conds, function(C)
+    data.frame(name = "y", time = times, value = 1, sigma = 0.1, condition = C))))
+  native <- normL2(data, g * x * pFlat)(pars, deriv = FALSE)$value
+  expect_equal(normL2(data, g * x * p)(pars, deriv = FALSE)$value, native)
+
+  export <- function(pp, tag) {
+    dir <- file.path(tempdir(), paste0("petab_comp_", tag))
+    suppressWarnings(suppressMessages(exportPEtab(data, reactions, obs, pp, pars,
+                                                  dir = dir, overwrite = TRUE)))
+  }
+  yamlComp <- export(p, "comp")
+  yamlFlat <- export(pFlat, "flat")
+  conditions <- function(yaml)
+    read.delim(file.path(dirname(yaml), "conditions_dMod_export.tsv"), stringsAsFactors = FALSE)
+  expect_equal(conditions(yamlComp), conditions(yamlFlat))
+
+  petab <- suppressWarnings(importPEtab(yamlComp, backend = "deSolve", modelname = "comp_imp"))
+  expect_equal(petab$obj(petab$bestfit, deriv = FALSE)$value, native, tolerance = 1e-6)
+})

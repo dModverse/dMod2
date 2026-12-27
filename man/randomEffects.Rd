@@ -25,45 +25,46 @@ per random effect column: \code{symbol}, \code{origin} (the formula), \code{term
 \code{spike} of spike-and-slab terms and \code{stem}, the name stem of the etas),
 \code{blocks} (groups of rows: the normal rows of a block are correlated, the
 rows of a spike-and-slab or Dirichlet-process block share the
-hyperparameters), \code{subjects} (the groups of each
-grouping and the conditions they own), \code{fixed} (the parameters the
-formulas created), \code{etas} (eta names, one row per condition, one column
-per term row), \code{groups} (per stem the group of each condition),
-\code{fixedDesign} (per symbol the model matrix of the fixed effects, one row
-per condition) and \code{etaNames} (\code{NULL} for random effects from \code{\link[=insert]{insert()}}).
+hyperparameters), \code{subjects} (the groups of each grouping and the associated
+conditions), \code{fixed} (the parameters created by the formulas), \code{etas} (eta
+names, one row per condition, one column per term row), \code{groups} (per stem
+the group of each condition), \code{fixedDesign} (per symbol the model matrix of
+the fixed effects, one row per condition) and \code{etaNames} (\code{NULL} for random
+effects from \code{\link[=insert]{insert()}}).
 }
 \description{
-Returns the random-effect structure that \code{\link[=insert]{insert()}} with effect formulas
-attached to a branched transformation: the random terms, their groupings,
-distributions and correlation blocks, and the parameters the formulas
-created. \code{\link[=em]{em()}} takes it as \code{random} and builds the prior of the random
-effects from it. \code{\link[=P]{P()}} keeps the structure, so \code{randomEffects()} takes the
-transformation or the parameter function built from it.
+Returns the random-effect structure attached to a branched transformation by
+\code{\link[=insert]{insert()}} with effect formulas: the random terms, their groupings,
+distributions and correlation blocks, and the parameters created by the
+formulas. The structure is passed to \code{\link[=em]{em()}} as \code{random} and defines the prior
+of the random effects. \code{\link[=P]{P()}} preserves the structure, so \code{randomEffects()}
+accepts the transformation or the parameter function built from it.
 
 An effect formula \code{cl ~ wt + (1 + dose | p | ID)} replaces the symbol \code{cl}
-wherever it occurs in a branch by a linear predictor. The scale of the
-symbol is the one the transformation gives it: after
-\code{insert(trafo, "x <- exp(x)", x = "cl")} the random effects are normal on
-the log scale. The parts of an effect formula:
+wherever it occurs in a branch by a linear predictor. The scale of the symbol
+is determined by the transformation: after
+\code{insert(trafo, "x <- exp(x)", x = "cl")} the random effects are normal on the
+log scale. The parts of an effect formula:
 \describe{
 \item{left-hand side}{one or more symbols of the transformation,
 \code{ka + v ~ ...} applies the right-hand side to each.}
 \item{fixed effects}{the terms outside the bars, coded as by
 \code{\link[stats:model.matrix]{stats::model.matrix()}} (treatment contrasts) over the columns of the
-branch table. The intercept keeps the name of the symbol (\code{cl}), the
+branch table. The intercept retains the name of the symbol (\code{cl}), the
 other columns are \verb{cl_<column>} (\code{cl_wt}, \code{cl_log_wt}).}
 \item{random terms}{\code{(1 | ID)}, \code{(1 + dose | ID)} with a random slope,
 \code{(1 | p | ID)} with an ID \code{p}: terms with the same ID and grouping are
 correlated across formulas, the columns of one term are correlated, other
 terms are independent. \code{gr(ID, dist = spikeSlab())} instead of \code{ID} sets
 the distribution, see \code{\link[=normal]{normal()}}; \code{gr(dist = )} without a grouping
-makes one group \code{all} of all conditions, so that with \verb{0 +} the random
+combines all conditions into one group \code{all}, so that with \verb{0 +} the random
 effect is the parameter itself, as in
-\code{k1 + k2 ~ 0 + (1 | gr(dist = spikeSlab(spike = -Inf)))} for the
-selection of reaction rates on the log scale. The random effect of a group is
+\code{k1 + k2 ~ 0 + (1 | gr(dist = spikeSlab(spike = -Inf)))} for the selection
+of reaction rates on the log scale. The random effect of a group is
 \verb{eta_<symbol>_<group>} for the intercept and
-\verb{eta_<symbol>_<column>_<group>} for a slope; a symbol with random terms
-in a second grouping gets the grouping name in the stem, \verb{eta_cl_center_<group>}.}
+\verb{eta_<symbol>_<column>_<group>} for a slope; a symbol with random terms in
+a second grouping has the grouping name in the stem,
+\verb{eta_cl_center_<group>}.}
 }
 }
 \examples{

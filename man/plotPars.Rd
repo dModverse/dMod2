@@ -24,7 +24,7 @@ plotPars(x, ...)
 \item{...}{Logical expressions to subset \code{x}.}
 
 \item{tol}{A value more than \code{tol} above the lowest value of the current
-step starts a new step. Defaults to 1.}
+step defines the start of a new step. Defaults to 1.}
 
 \item{level}{With an \code{em} fit or a list of them: the level of the Wald
 intervals, see \link[=confint.em]{confint()}. Default 0.95.}
@@ -36,15 +36,15 @@ show, by default all estimated ones.}
 A \code{ggplot} object with the plotted data frame as attribute \code{"data"}.
 }
 \description{
-Draws one box per parameter, colored by the step of the objective value the
-fits belong to.
+Draws one box per parameter, colored by the objective value step of
+the fits.
 }
 \details{
 An \code{em} fit, see \code{\link[=em]{em()}}, or a list of them, as fits of one model by
 several methods: the estimates of fixed effects and hyperparameters with
 Wald intervals, where the fit has standard errors, one row per parameter
 and one color per fit. The fits of a list are labeled by the names of the
-list, else by their method.
+list, otherwise by their method.
 }
 \examples{
 fits <- parframe(data.frame(value = c(10, 10.2, 15, 40), converged = TRUE,

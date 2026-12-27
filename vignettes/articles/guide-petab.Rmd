@@ -8,13 +8,14 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 8, fig.height
 project <- normalizePath("../../examples/oppeltNPJSystBiolAppl2018")
 knitr::opts_knit$set(root.dir = project)
 source("results/stored.R")
-knitr::read_chunk("../../examples/oppeltNPJSystBiolAppl2018/model.R")
-knitr::read_chunk("../../examples/oppeltNPJSystBiolAppl2018/petab.R")
+knitr::read_chunk("../../examples/oppeltNPJSystBiolAppl2018/Models/model.R")
+knitr::read_chunk("../../examples/oppeltNPJSystBiolAppl2018/Scripts/petab.R")
 ```
 
-PEtab is the exchange format for ODE parameter estimation problems: an SBML model plus tables of
-measurements, observables, conditions and parameters, joined by a YAML file. `petab.R` writes the
-guide model at the best fit as a PEtab problem and reads it back, as for problems of the
+PEtab is the exchange format for ODE parameter estimation problems. A PEtab problem consists of an SBML model and
+tables of measurements, observables, conditions and parameters, which are linked by a YAML file. The script `petab.R`
+exports the guide model at the best fit as a PEtab problem and imports it again, in the same way as
+problems of the
 [PEtab benchmark collection](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab).
 
 ```{r setup, echo = FALSE}
@@ -53,40 +54,40 @@ prd <- g * x * pSS * p
 
 ## PEtab export
 
-`exportPEtab()` writes reactions as SBML, observables, errors, data, and the
-[parameter transformation](methods-steady-states.html#def-parameter-transformation) `p` with fixed values and values per condition. PEtab 2, the default, has no parameter scales: values
-of parameters entering as `exp()` are written on linear scale, with a warning. The [gauge](methods-symmetries.html#def-gauge) of
-[Symmetries](guide-symmetries.html) becomes fixed values.
+`exportPEtab()` writes the reactions as SBML, the observables, errors and data, and the
+[parameter transformation](methods-steady-states.html#def-parameter-transformation) `p` with fixed values and values per condition. PEtab 2, the default, does not support parameter scales: values
+of parameters that enter as `exp()` are written on linear scale, with a warning. The
+[gauge](methods-symmetries.html#def-gauge) of [Symmetries](guide-symmetries.html) is exported as fixed values.
 
-- **State at rest.** `steadyState = pSS` gives a pre-equilibration, a
+- **State at rest.** `steadyState = pSS` defines a pre-equilibration, a
   [steady state](methods-steady-states.html#def-steady-state) before time 0, shared by both
   conditions. One species per
-  [conserved total](methods-steady-states.html#conserved-quantities) starts at the total (`NfkIkb`, `Ikk`), all others
+  [conserved total](methods-steady-states.html#conserved-quantities) is initialized at the total (`NfkIkb`, `Ikk`), all others
   at 0.
 - **Event.** `events = events` writes the [event](methods-sensitivities.html#def-event) at time 0 as the `TNF` value of the condition.
-- **Errors.** Imaging readouts get the [error model](methods-objective.html#def-error-model), blots the data standard deviations as noise
-  parameters per measurement.
+- **Errors.** Imaging readouts are assigned the [error model](methods-objective.html#def-error-model); for blots, the
+  standard deviations of the data are written as noise parameters per measurement.
 
 ```{r, include = FALSE}
-invisible(stored("results/fits.rds", "fit.R", envir = new.env()))
+invisible(stored("Results/fits.rds", "Scripts/fit.R", root = ".", envir = new.env()))
 ```
 
 ```{r petabexport, warning = FALSE}
 ```
 
-The export uses the best fit of `fit.R`, loaded from `results/fits.rds`. Each experiment starts
-with the pre-equilibration at $t = -\infty$, then the experiment condition at 0:
+The export uses the best fit of `fit.R`, loaded from `Results/fits.rds`. Each experiment starts
+with the pre-equilibration at $t = -\infty$, followed by the experiment condition at 0:
 
 ```{r}
-read.delim("results/petab/experiments_oppelt.tsv")
-read.delim("results/petab/conditions_oppelt.tsv")
+read.delim("Results/petab/experiments_oppelt.tsv")
+read.delim("Results/petab/conditions_oppelt.tsv")
 ```
 
 ## PEtab import
 
-`importPEtab()` builds `prdfn`, the [`obsfn`s](methods-objective.html#def-obsfn) of observables and errors, the `parfn`, data and
-`objfn`; a pre-equilibration becomes a `Pimpl()`. With `compile = FALSE`, `compile()` builds the
-sources.
+`importPEtab()` constructs the `prdfn`, the [`obsfn`s](methods-objective.html#def-obsfn) of observables and errors, the `parfn`, the data and
+the `objfn`; a pre-equilibration is represented by a `Pimpl()`. With `compile = FALSE`, the sources are compiled
+separately by `compile()`.
 
 ```{r petabimport}
 ```
@@ -102,19 +103,19 @@ compile(g, x, pSS, p, e, petab$prd, petab$e, output = "oppelt_petab_guide", core
 ```{r petabcompare}
 ```
 
-The imported problem reproduces the [data term](methods-objective.html#data-term) of `model.R` at the best fit. `petab$bestfit` holds
-the nominal values on the problem scales, `petab$parlower` and `petab$parupper` the bounds.
+The imported problem reproduces the [data term](methods-objective.html#data-term) of `model.R` at the best fit. `petab$bestfit` contains
+the nominal values on the problem scales, `petab$parlower` and `petab$parupper` contain the bounds.
 
 ## SBML models
 
 `exportSbml()` writes species with compartments, reactions, parameters and initial assignments;
 concentration rates are multiplied by the
-[compartment volume](methods-steady-states.html#def-compartment-volume), `importSbml()` divides again.
+[compartment volume](methods-steady-states.html#def-compartment-volume), and `importSbml()` reverts this by division.
 `importSbml()` returns the equation list in `reactions`, parameter and initial values,
 observables, assignment rules and events:
 
 ```{r}
-sbml <- importSbml("results/petab/oppelt.xml")
+sbml <- importSbml("Results/petab/oppelt.xml")
 names(sbml)
 c(states = length(sbml$reactions$states), reactions = length(sbml$reactions$rates))
 identical(sort(sbml$reactions$states), sort(reactions$states))
@@ -126,9 +127,9 @@ identical(sort(sbml$reactions$states), sort(reactions$states))
 
 - SBML and PEtab run through reticulate with `python-libsbml`; `DMOD_LIBSBML_PYTHON` selects the
   interpreter.
-- PEtab 1 and 2 are read. `exportPEtab(formatVersion = "1")` keeps scales but writes condition
-  expressions that only dMod2 reads.
-- `exportPEtab()` writes events at time 0 that replace a state and refuses others.
+- The import supports PEtab 1 and 2. `exportPEtab(formatVersion = "1")` preserves scales but writes condition
+  expressions that only dMod2 can read.
+- `exportPEtab()` supports events at time 0 that replace a state and rejects all others.
 
 Reference: `exportPEtab()`, `importPEtab()`, `exportSbml()`, `importSbml()`
 
